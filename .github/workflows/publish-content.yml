@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       job_id:
-        description: 'UUID del job en Supabase (tabla jobs)'
+        description: 'ID del documento en Firestore (colección jobs)'
         required: true
         type: string
 
@@ -19,11 +19,15 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Instalar dependencias del pipeline (firebase-admin)
+        working-directory: pipeline
+        run: npm install
+
       - name: Publicar en YT Shorts, IG Reels y TikTok (borrador)
         env:
           JOB_ID: ${{ inputs.job_id }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}

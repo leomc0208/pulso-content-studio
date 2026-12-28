@@ -36,6 +36,10 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Instalar dependencias del pipeline (firebase-admin)
+        working-directory: pipeline
+        run: npm install
+
       - name: Instalar FFmpeg
         if: ${{ !inputs.skip_render }}
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -45,15 +49,15 @@ jobs:
           PILLAR: ${{ inputs.pillar || '' }}
           TOPIC: ${{ inputs.topic || '' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
         run: node pipeline/generate-script.mjs
 
       - name: Renderizar video HyperFrames (1080x1920)
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: node pipeline/render-video.mjs

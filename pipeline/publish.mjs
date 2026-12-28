@@ -1,7 +1,7 @@
 // Agente Publicador: YouTube Shorts (Data API v3), Instagram Reels (Graph API),
-// TikTok (upload-to-inbox borrador gratis) y limpieza de Supabase Storage.
+// TikTok (upload-to-inbox borrador gratis) y limpieza de Firebase Storage.
 
-import { deleteRenderFromStorage, getJob, logEvent, updateAgent, updateJob } from './supabase.mjs';
+import { deleteRenderFromStorage, getJob, logEvent, updateAgent, updateJob } from './firebase.mjs';
 
 const jobId = process.env.JOB_ID;
 if (!jobId) {
@@ -163,7 +163,7 @@ async function main() {
 
   const tt = await sendTikTokDraft(job);
 
-  // Limpiar MP4 temporal en Supabase Storage para no llenar el 1 GB gratis
+  // Limpiar MP4 temporal en Firebase Storage para ahorrar espacio
   if (job.storage_path) {
     await deleteRenderFromStorage(job.storage_path);
   }

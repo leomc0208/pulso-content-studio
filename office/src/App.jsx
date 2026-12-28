@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Check, Play, Plus, RefreshCw, Trash2, Radio } from 'lucide-react';
+import {
+  addDoc,
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  updateDoc,
+} from 'firebase/firestore';
 import PixelOfficeCanvas from './PixelOfficeCanvas.jsx';
-import { isSupabaseEnabled, supabase } from './supabaseClient.js';
+import { db, isFirebaseEnabled } from './firebaseClient.js';
 
 const INITIAL_AGENTS = [
   { id: 'director', name: 'Director', role: 'Orquestador Editorial', status: 'working', current_task: 'Planificando 3 videos de hoy', progress: 45 },
@@ -32,7 +42,7 @@ const INITIAL_JOBS = [
     topic: 'Oficina virtual pixel-art de agentes ($0/mes)',
     hook: 'Construí una oficina virtual que crea mis videos sola a $0/mes',
     caption_youtube: 'Mi oficina virtual de agentes IA con GitHub Actions y HyperFrames',
-    caption_instagram: 'GitHub Actions + Supabase Free + HyperFrames = fábrica de contenido $0.',
+    caption_instagram: 'GitHub Actions + Firebase + HyperFrames = fábrica de contenido $0.',
     caption_tiktok: '¿Quieres que suba el paso a paso? Comenta OFICINA',
     hashtags: ['#BuildInPublic', '#AgentesIA', '#Programador'],
     video_url: null,
@@ -70,34 +80,34 @@ export default function App() {
   const [newPillar, setNewPillar] = useState('pulso');
   const [newTopic, setNewTopic] = useState('');
 
-  // Suscripción en tiempo real a Supabase si está configurado
+  // Suscripción en tiempo real a Cloud Firestore si está configurado
   useEffect(() => {
-    if (!isSupabaseEnabled || !supabase) return;
+    if (!isFirebaseEnabled || !db) return;
 
-    const load = async () => {
-      const [{ data: a }, { data: j }, { data: e }] = await Promise.all([
-        supabase.from('agents').select('*').order('id'),
-        supabase.from('jobs').select('*').order('created_at', { ascending: false }).limit(20),
-        supabase.from('agent_events').select('*').order('created_at', { ascending: false }).limit(40),
-      ]);
-      if (a?.length) setAgents(a);
-      if (j) setJobs(j);
-      if (e) setLogs(e);
-    };
+    const unsubAgents = onSnapshot(collection(db, 'agents'), (snap) => {
+      if (!snap.empty) {
+        setAgents(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      }
+    });
 
-    load();
+    const unsubJobs = onSnapshot(
+      query(collection(db, 'jobs'), orderBy('created_at', 'desc'), limit(20)),
+      (snap) => {
+        setJobs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      }
+    );
 
-    const channel = supabase
-      .channel('pulso-office-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'agents' }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, load)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'agent_events' }, (payload) => {
-        setLogs((prev) => [payload.new, ...prev].slice(0, 40));
-      })
-      .subscribe();
+    const unsubLogs = onSnapshot(
+      query(collection(db, 'agent_events'), orderBy('created_at', 'desc'), limit(40)),
+      (snap) => {
+        setLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      }
+    );
 
     return () => {
-      supabase.removeChannel(channel);
+      unsubAgents();
+      unsubJobs();
+      unsubLogs();
     };
   }, []);
 
@@ -106,8 +116,11 @@ export default function App() {
   };
 
   const handleApprove = async (job) => {
-    if (isSupabaseEnabled && supabase) {
-      await supabase.from('jobs').update({ status: 'approved' }).eq('id', job.id);
+    if (isFirebaseEnabled && db) {
+      await updateDoc(doc(db, 'jobs', job.id), {
+        status: 'approved',
+        updated_at: new Date().toISOString(),
+      });
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'published' } : j)));
@@ -127,8 +140,11 @@ export default function App() {
   };
 
   const handleDiscard = async (job) => {
-    if (isSupabaseEnabled && supabase) {
-      await supabase.from('jobs').update({ status: 'discarded' }).eq('id', job.id);
+    if (isFirebaseEnabled && db) {
+      await updateDoc(doc(db, 'jobs', job.id), {
+        status: 'discarded',
+        updated_at: new Date().toISOString(),
+      });
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'discarded' } : j)));
@@ -139,8 +155,17 @@ export default function App() {
     e.preventDefault();
     const topic = newTopic.trim() || (newPillar === 'pulso' ? 'Tip rápido de Pulso-POS' : 'Avance Build in Public');
 
-    if (isSupabaseEnabled && supabase) {
-      await supabase.from('jobs').insert({ pillar: newPillar, topic, status: 'queued' });
+    if (isFirebaseEnabled && db) {
+      const now = new Date().toISOString();
+      await addDoc(collection(db, 'jobs'), {
+        pillar: newPillar,
+        topic,
+        hook: '',
+        hashtags: [],
+        status: 'queued',
+        created_at: now,
+        updated_at: now,
+      });
     } else {
       const id = `demo-${Date.now()}`;
       setJobs((prev) => [
@@ -173,13 +198,13 @@ export default function App() {
           <div className="brand-mark">P</div>
           <div>
             <h1>Pulso HQ — Oficina Virtual</h1>
-            <span>Agentes + HyperFrames · $0/mes</span>
+            <span>Agentes + HyperFrames · Firebase</span>
           </div>
         </div>
         <div className="topbar-actions">
-          <span className={`mode-pill ${isSupabaseEnabled ? 'live' : ''}`}>
+          <span className={`mode-pill ${isFirebaseEnabled ? 'live' : ''}`}>
             <Radio size={10} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-            {isSupabaseEnabled ? 'Supabase Live' : 'Modo Demo'}
+            {isFirebaseEnabled ? 'Firebase Live' : 'Modo Demo'}
           </span>
           <button className="btn btn-primary" onClick={() => setTab('new')}>
             <Plus size={15} /> Video
@@ -257,7 +282,7 @@ export default function App() {
               {jobs.filter((j) => j.status !== 'discarded').map((job) => (
                 <div className="job-item" key={job.id}>
                   <div className="job-top">
-                    <span className={`badge ${job.pillar}`}>{job.pillar.replace(/_/g, ' ')}</span>
+                    <span className={`badge ${job.pillar}`}>{(job.pillar || 'pulso').replace(/_/g, ' ')}</span>
                     <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status] || job.status}</span>
                   </div>
                   <p className="job-title">{job.topic}</p>

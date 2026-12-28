@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { FALLBACK_TOPICS, PILLARS, pickPillarByRotation } from './config.mjs';
-import { createJob, logEvent, updateAgent, updateJob } from './supabase.mjs';
+import { createJob, logEvent, seedAgentsIfNeeded, updateAgent, updateJob } from './firebase.mjs';
 
 const requestedPillar = process.env.PILLAR || '';
 const requestedTopic = process.env.TOPIC || '';
@@ -71,6 +71,7 @@ function pickFallback(pillar) {
 }
 
 async function main() {
+  await seedAgentsIfNeeded();
   const pillar = requestedPillar && PILLARS[requestedPillar]
     ? PILLARS[requestedPillar]
     : pickPillarByRotation(new Date().getUTCDate() + new Date().getUTCHours());

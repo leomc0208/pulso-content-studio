@@ -110,7 +110,7 @@ export const FALLBACK_TOPICS = {
       hook: 'Construí una oficina virtual pixel-art que hace mis videos sola',
       scenes: [
         { title: 'El equipo IA', body: '6 agentes: Director, Lupa, Pluma, Frame, Onda y Cohete.', duration: 4 },
-        { title: 'Costo $0/mes', body: 'GitHub Actions + Supabase Free + HyperFrames.', duration: 5 },
+        { title: 'Costo $0/mes', body: 'GitHub Actions + Firebase + HyperFrames.', duration: 5 },
         { title: 'Desde el celular', body: 'Reviso el video y apruebo con un solo toque.', duration: 5 },
         { title: 'Build in Public', body: 'Todo lo que construyo para Pulso lo comparto aquí.', duration: 4 },
       ],
