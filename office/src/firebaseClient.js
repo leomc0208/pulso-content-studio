@@ -1,5 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+} from 'firebase/auth';
 
 function parseFirebaseConfig() {
   const raw = import.meta.env.VITE_FIREBASE_CONFIG;
@@ -28,3 +36,36 @@ export const isFirebaseEnabled = Boolean(
 
 const app = isFirebaseEnabled ? initializeApp(firebaseConfig) : null;
 export const db = app ? getFirestore(app) : null;
+export const auth = app ? getAuth(app) : null;
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export async function signInWithGoogle() {
+  if (!auth) throw new Error('Firebase no está configurado');
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    if (
+      err?.code === 'auth/popup-blocked' ||
+      err?.code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      return signInWithRedirect(auth, googleProvider);
+    }
+    throw err;
+  }
+}
+
+export async function finishRedirectSignIn() {
+  if (!auth) return null;
+  try {
+    return await getRedirectResult(auth);
+  } catch {
+    return null;
+  }
+}
+
+export async function signOutUser() {
+  if (!auth) return;
+  await signOut(auth);
+}

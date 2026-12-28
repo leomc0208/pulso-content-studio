@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Check, Play, Plus, RefreshCw, Trash2, Radio } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  LogIn,
+  Play,
+  Plus,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   addDoc,
   collection,
@@ -11,9 +21,16 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import IsometricOfficeStage from './IsometricOfficeStage.jsx';
-import { db, isFirebaseEnabled } from './firebaseClient.js';
+import {
+  auth,
+  db,
+  finishRedirectSignIn,
+  isFirebaseEnabled,
+  signInWithGoogle,
+  signOutUser,
+} from './firebaseClient.js';
 
-const INITIAL_AGENTS = [
+const DEMO_AGENTS = [
   { id: 'director', name: 'Director', role: 'Orquestador Editorial', status: 'working', current_task: 'Planificando 3 videos de hoy', progress: 45 },
   { id: 'investigador', name: 'Lupa', role: 'Investigador de Ideas', status: 'idle', current_task: 'Banco de temas listo', progress: 100 },
   { id: 'guionista', name: 'Pluma', role: 'Guionista & Hooks', status: 'working', current_task: 'Escribiendo hook de fiados', progress: 72 },
@@ -22,92 +39,13 @@ const INITIAL_AGENTS = [
   { id: 'publicador', name: 'Cohete', role: 'Publicador Multi-Red', status: 'idle', current_task: 'YT / IG / TikTok listos', progress: 0 },
 ];
 
-// Mapa real de agentes y sub-módulos (qué está activo hoy vs. planeado)
-const TEAM_DIRECTORY = [
-  {
-    id: 'director',
-    name: 'Director',
-    role: 'Orquestador Editorial',
-    script: 'pipeline/generate-script.mjs + generate-content.yml',
-    does: 'Elige el pilar del día (50% Pulso, 30% Build in Public, 20% Servicios Dev), crea el ticket en Firestore y coordina los turnos del cron 3×/día.',
-    subtasks: [
-      { label: 'Rotación editorial', active: true },
-      { label: 'Cron 9am/2pm/7pm VE', active: true },
-      { label: 'Analista de métricas (Fase 5)', active: false },
-    ],
-  },
-  {
-    id: 'investigador',
-    name: 'Lupa',
-    role: 'Investigador de Ideas',
-    script: 'pipeline/config.mjs + generate-script.mjs',
-    does: 'Selecciona el dolor real de comerciantes o tema dev y entrega el brief al guionista. Usa banco base curado (y Gemini al cargar GEMINI_API_KEY).',
-    subtasks: [
-      { label: 'Banco curado de dolores', active: true },
-      { label: 'Scraping tendencias web', active: false },
-    ],
-  },
-  {
-    id: 'guionista',
-    name: 'Pluma',
-    role: 'Guionista & Hooks',
-    script: 'pipeline/generate-script.mjs',
-    does: 'Redacta el hook de los primeros 3 s, escenas de 4–5 s, CTA y los copies/hashtags específicos para YouTube, Instagram y TikTok.',
-    subtasks: [
-      { label: 'Gemini 2.5 Flash JSON', active: true },
-      { label: 'Copy por plataforma', active: true },
-      { label: 'Pruebas A/B de hooks', active: false },
-    ],
-  },
-  {
-    id: 'visual',
-    name: 'Frame',
-    role: 'Director HyperFrames',
-    script: 'pipeline/render-video.mjs + video-templates/',
-    does: 'Inyecta el guion en la plantilla vertical 1080×1920 con zonas seguras, renderiza MP4 con HyperFrames y lo sube temporalmente a GitHub Releases.',
-    subtasks: [
-      { label: 'Plantilla 9:16 GSAP', active: true },
-      { label: 'Subida GitHub Releases', active: true },
-      { label: 'Capturas reales de Pulso', active: false },
-    ],
-  },
-  {
-    id: 'audio',
-    name: 'Onda',
-    role: 'Audio & Subtítulos',
-    script: 'pipeline/render-video.mjs (placeholder listo)',
-    does: 'Reservado en el flujo para locución (TTS), música de fondo (BGM), efectos (SFX) y subtítulos sincronizados al frame.',
-    subtasks: [
-      { label: 'Estado en Oficina HQ', active: true },
-      { label: 'Kokoro TTS local gratis', active: false },
-      { label: 'BGM / SFX + Captions', active: false },
-    ],
-  },
-  {
-    id: 'publicador',
-    name: 'Cohete',
-    role: 'Publicador Multi-Red',
-    script: 'pipeline/publish.mjs + publish-content.yml',
-    does: 'Publica en YouTube Shorts (público), Instagram Reels (3 pasos HTTPS), manda borrador a TikTok (inbox) y borra el MP4 temporal.',
-    subtasks: [
-      { label: 'YouTube Data API v3', active: true },
-      { label: 'IG Graph API Reels', active: true },
-      { label: 'TikTok Inbox Draft', active: true },
-      { label: 'Auto-limpieza Release', active: true },
-    ],
-  },
-];
-
-const INITIAL_JOBS = [
+const DEMO_JOBS = [
   {
     id: 'demo-job-1',
     pillar: 'pulso',
     topic: 'Cobrar fiados por WhatsApp en 1 toque',
     hook: '¿Todavía llevas los fiados en un cuaderno y pierdes plata?',
-    caption_youtube: 'Cobrar fiados por WhatsApp en 1 toque | Pulso-POS',
-    caption_instagram: 'Deja el cuaderno atrás. Envía el recordatorio exacto por WhatsApp desde Pulso.',
-    caption_tiktok: '¿Cómo cobras tus fiados hoy? Te leo en comentarios 👇',
-    hashtags: ['#PulsoPOS', '#Bodega', '#NegociosVenezuela', '#Fiados'],
+    hashtags: ['#PulsoPOS', '#Bodega', '#Fiados'],
     video_url: null,
     status: 'waiting_approval',
     created_at: new Date().toISOString(),
@@ -117,88 +55,182 @@ const INITIAL_JOBS = [
     pillar: 'build_in_public',
     topic: 'Oficina virtual isométrica de agentes ($0/mes)',
     hook: 'Construí una oficina virtual que crea mis videos sola a $0/mes',
-    caption_youtube: 'Mi oficina virtual de agentes IA con GitHub Actions y HyperFrames',
-    caption_instagram: 'GitHub Actions + Firebase + HyperFrames = fábrica de contenido $0.',
-    caption_tiktok: '¿Quieres que suba el paso a paso? Comenta OFICINA',
-    hashtags: ['#BuildInPublic', '#AgentesIA', '#Programador'],
+    hashtags: ['#BuildInPublic', '#AgentesIA'],
     video_url: null,
     status: 'published',
     created_at: new Date(Date.now() - 3600_000 * 5).toISOString(),
   },
 ];
 
-const INITIAL_LOGS = [
+const DEMO_LOGS = [
   { id: 1, agent_id: 'director', level: 'info', message: 'Rotación editorial: 50% Pulso · 30% Build in Public · 20% Dev', created_at: new Date().toISOString() },
-  { id: 2, agent_id: 'visual', level: 'success', message: 'Render 1080×1920 listo para revisión en Oficina Virtual', created_at: new Date().toISOString() },
-  { id: 3, agent_id: 'guionista', level: 'info', message: 'Redactando hook #2: Control real de caja diaria', created_at: new Date().toISOString() },
+  { id: 2, agent_id: 'visual', level: 'success', message: 'Render 1080×1920 listo para revisión', created_at: new Date().toISOString() },
+];
+
+const TEAM_DIRECTORY = [
+  {
+    id: 'director',
+    name: 'Director',
+    role: 'Orquestador',
+    does: 'Elige el pilar (50% Pulso, 30% Build in Public, 20% Dev) y coordina el cron 3×/día.',
+    subtasks: [
+      { label: 'Rotación editorial', active: true },
+      { label: 'Cron 9/14/19h VE', active: true },
+      { label: 'Métricas (Fase 5)', active: false },
+    ],
+  },
+  {
+    id: 'investigador',
+    name: 'Lupa',
+    role: 'Investigador',
+    does: 'Selecciona el dolor real de comerciantes o tema dev y prepara el brief.',
+    subtasks: [
+      { label: 'Banco curado', active: true },
+      { label: 'Tendencias web', active: false },
+    ],
+  },
+  {
+    id: 'guionista',
+    name: 'Pluma',
+    role: 'Guionista',
+    does: 'Redacta hook (3 s), escenas, CTA y copies/hashtags por red.',
+    subtasks: [
+      { label: 'Gemini 2.5 Flash', active: true },
+      { label: 'Copies YT/IG/TT', active: true },
+      { label: 'A/B hooks', active: false },
+    ],
+  },
+  {
+    id: 'visual',
+    name: 'Frame',
+    role: 'HyperFrames',
+    does: 'Arma el video vertical 1080×1920 y sube el MP4 temporal a GitHub Releases.',
+    subtasks: [
+      { label: 'Plantilla 9:16', active: true },
+      { label: 'GitHub Releases', active: true },
+      { label: 'Capturas de Pulso', active: false },
+    ],
+  },
+  {
+    id: 'audio',
+    name: 'Onda',
+    role: 'Audio',
+    does: 'Espacio reservado para voz (TTS), música, efectos y subtítulos.',
+    subtasks: [
+      { label: 'Rol en oficina', active: true },
+      { label: 'Kokoro TTS gratis', active: false },
+      { label: 'BGM/SFX + subs', active: false },
+    ],
+  },
+  {
+    id: 'publicador',
+    name: 'Cohete',
+    role: 'Publicador',
+    does: 'Publica en YT Shorts e IG Reels, manda borrador a TikTok y borra el MP4 temporal.',
+    subtasks: [
+      { label: 'YouTube API v3', active: true },
+      { label: 'IG Graph API', active: true },
+      { label: 'TikTok Inbox', active: true },
+      { label: 'Auto-limpieza', active: true },
+    ],
+  },
 ];
 
 const STATUS_LABEL = {
-  idle: 'En espera',
-  working: 'Trabajando',
-  waiting_approval: 'Por aprobar',
-  error: 'Error',
   queued: 'En cola',
   scripting: 'Guionizando',
   rendering: 'Renderizando',
+  waiting_approval: 'Por aprobar',
   approved: 'Aprobado',
   publishing: 'Publicando',
   published: 'Publicado',
-  discarded: 'Descartado',
+  error: 'Error',
 };
 
+function friendlyAuthError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/unauthorized-domain') {
+    return 'Agrega "leomc0208.github.io" en Firebase Auth → Dominios autorizados.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Activa Google en Firebase → Authentication → Sign-in method.';
+  }
+  if (code === 'auth/popup-closed-by-user') return null;
+  return err?.message || 'No se pudo iniciar sesión.';
+}
+
 export default function App() {
-  const [agents, setAgents] = useState(INITIAL_AGENTS);
-  const [jobs, setJobs] = useState(INITIAL_JOBS);
-  const [logs, setLogs] = useState(INITIAL_LOGS);
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(!isFirebaseEnabled);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const [agents, setAgents] = useState(DEMO_AGENTS);
+  const [jobs, setJobs] = useState(DEMO_JOBS);
+  const [logs, setLogs] = useState(DEMO_LOGS);
+
   const [selectedId, setSelectedId] = useState('visual');
-  const [tab, setTab] = useState('queue'); // queue | new | team | logs
+  const [tab, setTab] = useState('queue'); // queue | team | logs
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [newPillar, setNewPillar] = useState('pulso');
   const [newTopic, setNewTopic] = useState('');
-  const [dbError, setDbError] = useState(null);
+  const [isLiveSynced, setIsLiveSynced] = useState(false);
 
-  // Suscripción en tiempo real a Cloud Firestore si está configurado
+  // Escucha sesión de Firebase Auth
   useEffect(() => {
-    if (!isFirebaseEnabled || !db) return;
+    if (!isFirebaseEnabled || !auth) return;
+    finishRedirectSignIn();
+    const unsub = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+      if (!currentUser) {
+        setIsLiveSynced(false);
+        setAgents(DEMO_AGENTS);
+        setJobs(DEMO_JOBS);
+        setLogs(DEMO_LOGS);
+      }
+    });
+    return unsub;
+  }, []);
 
-    const handleErr = (err) => {
-      console.warn('Firestore error:', err);
-      setDbError(
+  // Solo suscribirse a Firestore cuando el usuario inició sesión (evita permission-denied)
+  useEffect(() => {
+    if (!isFirebaseEnabled || !db || !user) return;
+
+    const onSnapError = (err) => {
+      setIsLiveSynced(false);
+      setToast(
         err?.code === 'permission-denied'
-          ? 'Firestore conectado, pero tus reglas piden login (Firebase Auth). Mientras tanto se muestran datos de vista previa.'
-          : `Error Firestore: ${err?.message || 'desconocido'}`
+          ? 'Tu usuario no tiene permiso en Firestore. Revisa las reglas.'
+          : err?.message || 'Error conectando con Firestore.'
       );
     };
 
     const unsubAgents = onSnapshot(
       collection(db, 'agents'),
       (snap) => {
-        setDbError(null);
+        setIsLiveSynced(true);
         if (!snap.empty) {
           setAgents(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         }
       },
-      handleErr
+      onSnapError
     );
 
     const unsubJobs = onSnapshot(
       query(collection(db, 'jobs'), orderBy('created_at', 'desc'), limit(20)),
       (snap) => {
-        if (!snap.empty) {
-          setJobs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        }
+        setJobs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
-      handleErr
+      onSnapError
     );
 
     const unsubLogs = onSnapshot(
       query(collection(db, 'agent_events'), orderBy('created_at', 'desc'), limit(40)),
       (snap) => {
-        if (!snap.empty) {
-          setLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        }
+        setLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
-      handleErr
+      onSnapError
     );
 
     return () => {
@@ -206,14 +238,30 @@ export default function App() {
       unsubJobs();
       unsubLogs();
     };
-  }, []);
+  }, [user]);
 
-  const addLocalLog = (agent_id, message, level = 'info') => {
-    setLogs((prev) => [{ id: Date.now() + Math.random(), agent_id, level, message, created_at: new Date().toISOString() }, ...prev].slice(0, 40));
+  const handleSignIn = async () => {
+    setAuthBusy(true);
+    setToast(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = friendlyAuthError(err);
+      if (msg) setToast(msg);
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
+  const handleSignOut = async () => {
+    if (!window.confirm(`¿Cerrar sesión de ${user?.email || 'Google'}?`)) return;
+    await signOutUser();
+  };
+
+  const canWriteLive = isFirebaseEnabled && db && user && isLiveSynced;
+
   const handleApprove = async (job) => {
-    if (isFirebaseEnabled && db && !dbError) {
+    if (canWriteLive) {
       await updateDoc(doc(db, 'jobs', job.id), {
         status: 'approved',
         updated_at: new Date().toISOString(),
@@ -221,23 +269,14 @@ export default function App() {
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'published' } : j)));
-    setAgents((prev) =>
-      prev.map((a) =>
-        a.id === 'publicador'
-          ? { ...a, status: 'working', current_task: `Publicando: ${job.topic}`, progress: 85 }
-          : a.id === 'visual' || a.id === 'director'
-          ? { ...a, status: 'idle', current_task: 'Esperando próximo turno', progress: 0 }
-          : a
-      )
-    );
-    addLocalLog('publicador', `Aprobado y enviado a YT Shorts, IG Reels y borrador TikTok: "${job.topic}"`, 'success');
-    setTimeout(() => {
-      setAgents((prev) => prev.map((a) => (a.id === 'publicador' ? { ...a, status: 'idle', current_task: 'Último envío OK', progress: 100 } : a)));
-    }, 2200);
+    setLogs((prev) => [
+      { id: Date.now(), agent_id: 'publicador', level: 'success', message: `Aprobado: "${job.topic}"`, created_at: new Date().toISOString() },
+      ...prev,
+    ]);
   };
 
   const handleDiscard = async (job) => {
-    if (isFirebaseEnabled && db && !dbError) {
+    if (canWriteLive) {
       await updateDoc(doc(db, 'jobs', job.id), {
         status: 'discarded',
         updated_at: new Date().toISOString(),
@@ -245,14 +284,13 @@ export default function App() {
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'discarded' } : j)));
-    addLocalLog('director', `Video descartado: "${job.topic}"`, 'warning');
   };
 
   const handleCreateJob = async (e) => {
     e.preventDefault();
     const topic = newTopic.trim() || (newPillar === 'pulso' ? 'Tip rápido de Pulso-POS' : 'Avance Build in Public');
 
-    if (isFirebaseEnabled && db && !dbError) {
+    if (canWriteLive) {
       const now = new Date().toISOString();
       await addDoc(collection(db, 'jobs'), {
         pillar: newPillar,
@@ -264,70 +302,82 @@ export default function App() {
         updated_at: now,
       });
     } else {
-      const id = `demo-${Date.now()}`;
       setJobs((prev) => [
         {
-          id,
+          id: `demo-${Date.now()}`,
           pillar: newPillar,
           topic,
-          hook: `Nuevo guion en camino sobre: ${topic}`,
+          hook: `Nuevo guion sobre: ${topic}`,
           hashtags: ['#PulsoPOS'],
           status: 'waiting_approval',
           created_at: new Date().toISOString(),
         },
         ...prev,
       ]);
-      setAgents((prev) => prev.map((a) => (a.id === 'guionista' ? { ...a, status: 'working', current_task: topic, progress: 60 } : a)));
-      addLocalLog('director', `Nuevo ticket creado (${newPillar}): "${topic}"`, 'info');
     }
     setNewTopic('');
+    setSheetOpen(false);
     setTab('queue');
   };
 
   const selectedAgent = agents.find((a) => a.id === selectedId) || agents[0];
-  const pendingCount = jobs.filter((j) => j.status === 'waiting_approval').length;
-  const publishedCount = jobs.filter((j) => j.status === 'published').length;
+  const visibleJobs = jobs.filter((j) => j.status !== 'discarded');
+  const pendingCount = visibleJobs.filter((j) => j.status === 'waiting_approval').length;
+  const connClass = !isFirebaseEnabled ? '' : isLiveSynced ? 'live' : 'warn';
 
-  const statusPillLabel = !isFirebaseEnabled
-    ? 'Modo Demo'
-    : dbError
-    ? 'Auth pendiente'
-    : 'Firebase Live';
-
-  const statusPillClass = !isFirebaseEnabled
-    ? ''
-    : dbError
-    ? 'warn'
-    : 'live';
+  const handleAgentBarClick = () => {
+    if (selectedAgent?.status === 'waiting_approval' || pendingCount > 0) {
+      setTab('queue');
+    } else {
+      setTab('team');
+    }
+  };
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark">P</div>
-          <div>
-            <h1>Pulso HQ</h1>
-            <span>Oficina Virtual 3D · Firebase</span>
-          </div>
+          <h1>Pulso HQ</h1>
+          <span
+            className={`conn-dot ${connClass}`}
+            title={isLiveSynced ? 'Firebase Live' : isFirebaseEnabled ? 'Inicia sesión' : 'Demo'}
+          />
         </div>
+
         <div className="topbar-actions">
-          <span className={`mode-pill ${statusPillClass}`}>
-            <Radio size={10} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-            {statusPillLabel}
-          </span>
-          <button className="btn btn-primary" onClick={() => setTab('new')}>
-            <Plus size={14} /> Video
+          {isFirebaseEnabled && authReady && !user && (
+            <button className="auth-btn" onClick={handleSignIn} disabled={authBusy}>
+              <LogIn size={13} /> {authBusy ? '...' : 'Entrar'}
+            </button>
+          )}
+          {isFirebaseEnabled && user && (
+            <button
+              className="avatar-btn"
+              onClick={handleSignOut}
+              title={`Conectado: ${user.email}`}
+              aria-label="Cuenta conectada"
+            >
+              {user.photoURL ? (
+                <img src={user.photoURL} alt={user.displayName || 'Cuenta'} />
+              ) : (
+                (user.displayName || user.email || 'U')[0].toUpperCase()
+              )}
+            </button>
+          )}
+          <button
+            className="icon-btn icon-btn-primary"
+            onClick={() => setSheetOpen(true)}
+            aria-label="Crear video"
+            title="Crear video"
+          >
+            <Plus size={18} strokeWidth={2.6} />
           </button>
         </div>
       </header>
 
       <main className="workspace">
-        <section className="stage-card">
-          <div className="stage-header">
-            <span>Toca una sala o agente para inspeccionar</span>
-            <span><strong>{pendingCount}</strong> por aprobar · <strong>{publishedCount}</strong> pub.</span>
-          </div>
-
+        <section className="stage-col">
           <IsometricOfficeStage
             agents={agents}
             selectedId={selectedId}
@@ -336,62 +386,47 @@ export default function App() {
             onOpenTab={setTab}
           />
 
-          <div className="legend">
-            <span className="legend-item"><i className="dot idle" /> En espera</span>
-            <span className="legend-item"><i className="dot working" /> Trabajando</span>
-            <span className="legend-item"><i className="dot waiting_approval" /> Por aprobar</span>
-            <span className="legend-item"><i className="dot error" /> Error</span>
-          </div>
-
-          <div className="agents-strip">
-            {agents.map((a) => (
-              <button
-                key={a.id}
-                className={`agent-chip ${selectedId === a.id ? 'selected' : ''}`}
-                onClick={() => setSelectedId(a.id)}
-              >
-                <div className="agent-chip-top">
-                  <span>{a.name}</span>
-                  <i className={`dot ${a.status}`} />
-                </div>
-                <div className="agent-chip-task">{a.current_task || a.role}</div>
-              </button>
-            ))}
-          </div>
+          <button type="button" className="agent-bar" onClick={handleAgentBarClick}>
+            <div className="agent-bar-left">
+              <span className={`dot ${selectedAgent?.status || 'idle'}`} />
+              <div className="agent-bar-text">
+                <strong>{selectedAgent?.name}</strong>
+                <span className="agent-bar-sep">·</span>
+                <span className="agent-bar-task">
+                  {selectedAgent?.current_task || selectedAgent?.role}
+                </span>
+              </div>
+            </div>
+            <span className="agent-bar-cta">
+              {selectedAgent?.status === 'waiting_approval' ? 'Ver' : 'Equipo'}
+              <ChevronRight size={14} />
+            </span>
+          </button>
         </section>
 
         <aside className="sidebar">
-          {dbError && (
-            <div className="notice-banner">
-              {dbError}
+          {toast && (
+            <div className="inline-toast">
+              <span>{toast}</span>
+              <button type="button" onClick={() => setToast(null)} aria-label="Cerrar">
+                <X size={14} />
+              </button>
             </div>
           )}
 
-          <div className="card">
-            <div className="kpi-grid">
-              <div className="kpi">
-                <strong>{pendingCount}</strong>
-                <span>Por aprobar</span>
-              </div>
-              <div className="kpi">
-                <strong>{publishedCount}</strong>
-                <span>Publicados</span>
-              </div>
+          {isFirebaseEnabled && authReady && !user && (
+            <div className="inline-hint">
+              <span>Vista previa · Conecta tu cuenta para datos en vivo</span>
+              <button type="button" onClick={handleSignIn} disabled={authBusy}>
+                Entrar
+              </button>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>
-              <strong style={{ color: 'var(--text)' }}>{selectedAgent?.name}</strong> — {selectedAgent?.role}
-              <br />
-              Estado: <strong style={{ color: '#e2e8f0' }}>{STATUS_LABEL[selectedAgent?.status] || selectedAgent?.status}</strong>
-              {selectedAgent?.current_task ? ` · ${selectedAgent.current_task}` : ''}
-            </div>
-          </div>
+          )}
 
           <div className="tabs">
             <button className={`tab-btn ${tab === 'queue' ? 'active' : ''}`} onClick={() => setTab('queue')}>
-              Cola ({jobs.filter((j) => j.status !== 'discarded').length})
-            </button>
-            <button className={`tab-btn ${tab === 'new' ? 'active' : ''}`} onClick={() => setTab('new')}>
-              + Crear
+              Cola
+              {pendingCount > 0 && <span className="tab-count">{pendingCount}</span>}
             </button>
             <button className={`tab-btn ${tab === 'team' ? 'active' : ''}`} onClick={() => setTab('team')}>
               Equipo
@@ -402,110 +437,127 @@ export default function App() {
           </div>
 
           {tab === 'queue' && (
-            <div className="card">
-              <h2>Cola de contenido</h2>
-              {jobs.filter((j) => j.status !== 'discarded').map((job) => (
-                <div className="job-item" key={job.id}>
-                  <div className="job-top">
-                    <span className={`badge ${job.pillar}`}>{(job.pillar || 'pulso').replace(/_/g, ' ')}</span>
-                    <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status] || job.status}</span>
+            <div className="panel-list">
+              {visibleJobs.length === 0 ? (
+                <div className="empty-state">No hay videos en la cola todavía.</div>
+              ) : (
+                visibleJobs.map((job) => (
+                  <div className="job-item" key={job.id}>
+                    <div className="job-top">
+                      <span className={`badge ${job.pillar || 'pulso'}`}>
+                        {(job.pillar || 'pulso').replace(/_/g, ' ')}
+                      </span>
+                      <span className={`badge ${job.status}`}>
+                        {STATUS_LABEL[job.status] || job.status}
+                      </span>
+                    </div>
+                    <p className="job-title">{job.topic}</p>
+                    {job.hook && <p className="job-hook">{job.hook}</p>}
+                    {job.video_url && (
+                      <video className="job-video" src={job.video_url} controls playsInline preload="metadata" />
+                    )}
+                    <div className="job-actions">
+                      {job.status === 'waiting_approval' && (
+                        <>
+                          <button className="btn btn-primary" onClick={() => handleApprove(job)}>
+                            <Check size={14} /> Aprobar
+                          </button>
+                          <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
+                            <Trash2 size={14} />
+                          </button>
+                        </>
+                      )}
+                      {job.status === 'published' && job.youtube_url && (
+                        <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">
+                          <Play size={14} /> Ver Short
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <p className="job-title">{job.topic}</p>
-                  <p className="job-hook">{job.hook}</p>
-                  {job.video_url && (
-                    <video className="job-video" src={job.video_url} controls playsInline preload="metadata" />
-                  )}
-                  <div className="job-actions">
-                    {job.status === 'waiting_approval' && (
-                      <>
-                        <button className="btn btn-primary" onClick={() => handleApprove(job)}>
-                          <Check size={14} /> Aprobar y Publicar
-                        </button>
-                        <button className="btn btn-danger" onClick={() => handleDiscard(job)}>
-                          <Trash2 size={14} />
-                        </button>
-                      </>
-                    )}
-                    {job.status === 'published' && job.youtube_url && (
-                      <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">
-                        <Play size={14} /> Ver Short
-                      </a>
-                    )}
+                ))
+              )}
+            </div>
+          )}
+
+          {tab === 'team' && (
+            <div className="panel-list">
+              {TEAM_DIRECTORY.map((member) => (
+                <div className="team-card" key={member.id}>
+                  <div className="team-card-head">
+                    <strong>{member.name}</strong>
+                    <span className="team-role">{member.role}</span>
+                  </div>
+                  <p className="team-desc">{member.does}</p>
+                  <div className="subagent-grid">
+                    {member.subtasks.map((st) => (
+                      <span key={st.label} className={`subagent-tag ${st.active ? 'active' : ''}`}>
+                        {st.active ? '● ' : '○ '}{st.label}
+                      </span>
+                    ))}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {tab === 'new' && (
-            <form className="card" onSubmit={handleCreateJob}>
-              <h2>Nuevo ticket de video</h2>
-              <div className="field">
-                <label htmlFor="pillar">Pilar editorial</label>
-                <select id="pillar" value={newPillar} onChange={(e) => setNewPillar(e.target.value)}>
-                  <option value="pulso">Pulso-POS (50%)</option>
-                  <option value="build_in_public">Build in Public (30%)</option>
-                  <option value="dev_services">Servicios Dev (20%)</option>
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="topic">Tema o dolor a atacar</label>
-                <input
-                  id="topic"
-                  placeholder="Ej: Cómo evitar perder dinero en fiados"
-                  value={newTopic}
-                  onChange={(e) => setNewTopic(e.target.value)}
-                />
-              </div>
-              <button className="btn btn-primary" style={{ width: '100%' }} type="submit">
-                <RefreshCw size={14} /> Enviar al Director
-              </button>
-            </form>
-          )}
-
-          {tab === 'team' && (
-            <div className="card">
-              <h2>Equipo de agentes (6 roles)</h2>
-              <div className="team-list">
-                {TEAM_DIRECTORY.map((member) => (
-                  <div className="team-card" key={member.id}>
-                    <div className="team-card-head">
-                      <strong>{member.name}</strong>
-                      <span className="team-role">{member.role}</span>
-                    </div>
-                    <p className="team-desc">{member.does}</p>
-                    <div className="team-file">{member.script}</div>
-                    <div className="subagent-grid">
-                      {member.subtasks.map((st) => (
-                        <span key={st.label} className={`subagent-tag ${st.active ? 'active' : ''}`}>
-                          {st.active ? '● ' : '○ '}{st.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {tab === 'logs' && (
-            <div className="card">
-              <h2>Actividad en vivo</h2>
-              <div className="log-list">
-                {logs.map((log) => (
-                  <div className={`log-row ${log.level || 'info'}`} key={log.id}>
-                    <div className="log-meta">
-                      <span>{log.agent_id}</span>
-                      <span>{new Date(log.created_at).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}</span>
-                    </div>
-                    <div>{log.message}</div>
+            <div className="log-list">
+              {logs.map((log) => (
+                <div className={`log-row ${log.level || 'info'}`} key={log.id}>
+                  <div className="log-meta">
+                    <span>{log.agent_id}</span>
+                    <span>
+                      {new Date(log.created_at).toLocaleTimeString('es-VE', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <div>{log.message}</div>
+                </div>
+              ))}
             </div>
           )}
         </aside>
       </main>
+
+      {sheetOpen && (
+        <div className="sheet-backdrop" onClick={() => setSheetOpen(false)}>
+          <form
+            className="sheet"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleCreateJob}
+          >
+            <div className="sheet-head">
+              <h2>Nuevo video</h2>
+              <button type="button" className="icon-btn" onClick={() => setSheetOpen(false)} aria-label="Cerrar">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="field">
+              <label htmlFor="pillar">Pilar</label>
+              <select id="pillar" value={newPillar} onChange={(e) => setNewPillar(e.target.value)}>
+                <option value="pulso">Pulso-POS (50%)</option>
+                <option value="build_in_public">Build in Public (30%)</option>
+                <option value="dev_services">Servicios Dev (20%)</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="topic">Tema</label>
+              <input
+                id="topic"
+                placeholder="Ej: Cómo evitar perder dinero en fiados"
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <button className="btn btn-primary" style={{ width: '100%' }} type="submit">
+              <RefreshCw size={14} /> Enviar al Director
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
