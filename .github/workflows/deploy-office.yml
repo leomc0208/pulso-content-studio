@@ -29,13 +29,32 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: npm run build
+      - name: Build con Firebase Config
         env:
+          RAW_FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          if [ -n "$RAW_FIREBASE_CONFIG" ]; then
+            NORMALIZED=$(node -e '
+              const raw = (process.env.RAW_FIREBASE_CONFIG || "").trim();
+              try {
+                console.log(JSON.stringify(JSON.parse(raw)));
+              } catch {
+                // Soporta pegar el bloque JS: const firebaseConfig = { apiKey: "..." };
+                const m = raw.match(/\{[\s\S]*\}/);
+                if (m) {
+                  const obj = Function("return (" + m[0] + ")")();
+                  console.log(JSON.stringify(obj));
+                }
+              }
+            ')
+            export VITE_FIREBASE_CONFIG="$NORMALIZED"
+          fi
+          npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: office/dist
