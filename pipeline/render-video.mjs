@@ -3,17 +3,25 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { spawn } from 'node:child_process';
 import { logEvent, updateAgent, updateJob } from './firebase.mjs';
 import { uploadRenderToGitHubRelease } from './media-github.mjs';
-
-const execFileAsync = promisify(execFile);
 
 const scriptPath = process.env.SCRIPT_IN || path.resolve('renders/script.json');
 const templateDir = path.resolve('video-templates/pulso-vertical');
 const workDir = path.resolve('renders/project');
 const outputMp4 = path.resolve('renders/output.mp4');
+
+function runCmd(bin, args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { stdio: 'inherit', ...opts });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${bin} ${args.join(' ')} salió con código ${code}`));
+    });
+  });
+}
 
 function escapeHtml(text = '') {
   return String(text)
@@ -103,10 +111,11 @@ async function main() {
     progress: 50,
   });
 
-  // Render con HyperFrames CLI si está instalado en el entorno (GitHub Actions / VPS / PC)
+  // Render con HyperFrames CLI si no está en modo skip_render
   const shouldRender = process.env.SKIP_RENDER !== 'true';
   let videoUrl = null;
-  let storagePath = null;
+  let releaseId = null;
+  let releaseTag = null;
 
   if (shouldRender) {
     await updateAgent('visual', {
@@ -115,18 +124,25 @@ async function main() {
       progress: 70,
     });
     const hfBin = process.env.HYPERFRAMES_BIN || 'npx';
-    const hfArgs = hfBin === 'npx' ? ['--yes', 'hyperframes'] : [];
-    await execFileAsync(hfBin, [...hfArgs, 'render', workDir, '--quality', 'looks', '-o', outputMp4], {
-      stdio: 'inherit',
+    const hfPkg = process.env.HYPERFRAMES_PKG || 'hyperframes@0.10.80';
+    const hfArgs = hfBin === 'npx' ? ['--yes', hfPkg] : [];
+    await runCmd(hfBin, [...hfArgs, 'browser', 'ensure']);
+    await runCmd(hfBin, [...hfArgs, 'render', '--quality', 'looks', '-o', outputMp4], {
+      cwd: workDir,
     });
 
     const buffer = await fs.readFile(outputMp4);
-    storagePath = `${script.job_id || Date.now()}.mp4`;
-    videoUrl = await uploadRenderToStorage(storagePath, buffer);
-    await logEvent('visual', `MP4 subido (${Math.round(buffer.length / 1024 / 1024 * 10) / 10} MB)`, {
-      jobId: script.job_id,
-      level: 'success',
-    });
+    const uploaded = await uploadRenderToGitHubRelease(script.job_id || Date.now(), buffer);
+    videoUrl = uploaded.videoUrl;
+    releaseId = uploaded.releaseId;
+    releaseTag = uploaded.tagName;
+    await logEvent(
+      'visual',
+      videoUrl
+        ? `MP4 subido a GitHub Releases (${Math.round((buffer.length / 1024 / 1024) * 10) / 10} MB)`
+        : 'MP4 renderizado (falta MEDIA_GITHUB_TOKEN para subir)',
+      { jobId: script.job_id, level: videoUrl ? 'success' : 'warning' }
+    );
   } else {
     await logEvent('visual', `Composición HTML lista (render omitido por SKIP_RENDER=true)`, {
       jobId: script.job_id,
@@ -136,7 +152,8 @@ async function main() {
   await updateJob(script.job_id, {
     status: 'waiting_approval',
     video_url: videoUrl,
-    storage_path: storagePath,
+    release_id: releaseId,
+    release_tag: releaseTag,
   });
 
   await updateAgent('audio', { status: 'idle', current_task: 'Audio listo', progress: 100 });
