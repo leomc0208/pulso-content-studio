@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+    <title>Pulso Vertical Template (9:16)</title>
+    <style>
+      :root {
+        --bg: __BG__;
+        --surface: __SURFACE__;
+        --primary: __PRIMARY__;
+        --accent: __ACCENT__;
+        --text: #F8FAFC;
+        --muted: #CBD5E1;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      html, body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        background:
+          radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--primary) 55%, transparent), transparent 55%),
+          radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 50%),
+          var(--bg);
+      }
+
+      /* Safe area 9:16 (evita botones de TikTok/Reels/Shorts) */
+      .clip {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 200px 110px 320px 96px;
+      }
+
+      .brand-pill {
+        position: absolute;
+        top: 110px;
+        left: 96px;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 28px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 2px solid rgba(248, 250, 252, 0.16);
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        z-index: 20;
+      }
+
+      .brand-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .hook-card, .scene-inner, .cta-card {
+        width: 100%;
+        background: rgba(30, 41, 59, 0.88);
+        border: 2px solid rgba(248, 250, 252, 0.14);
+        border-radius: 44px;
+        padding: 72px 64px;
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.45);
+      }
+
+      .hook-card h1 {
+        font-size: 76px;
+        line-height: 1.08;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+
+      .hook-kicker {
+        display: inline-block;
+        margin-bottom: 28px;
+        color: var(--accent);
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .step-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 96px;
+        height: 96px;
+        border-radius: 28px;
+        background: var(--accent);
+        color: #06281E;
+        font-size: 40px;
+        font-weight: 900;
+        margin-bottom: 36px;
+      }
+
+      .scene-inner h2 {
+        font-size: 68px;
+        line-height: 1.08;
+        font-weight: 800;
+        margin-bottom: 26px;
+      }
+
+      .scene-inner p {
+        font-size: 44px;
+        line-height: 1.32;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .cta-card {
+        text-align: center;
+        background: linear-gradient(160deg, var(--primary), #0F172A);
+        border-color: var(--accent);
+      }
+
+      .cta-card h2 {
+        font-size: 64px;
+        line-height: 1.12;
+        font-weight: 800;
+        margin-bottom: 42px;
+      }
+
+      .cta-button {
+        display: inline-block;
+        background: var(--accent);
+        color: #052E16;
+        font-size: 38px;
+        font-weight: 900;
+        padding: 28px 54px;
+        border-radius: 999px;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="pulso-vertical" data-width="1080" data-height="1920" data-fps="30" data-duration="__TOTAL_DURATION__">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span>__PILLAR_LABEL__</span>
+      </div>
+
+      <!-- HOOK (0 - 3s) -->
+      <div id="hook" class="clip" data-start="0" data-duration="3" data-track-index="1">
+        <div class="hook-card">
+          <span class="hook-kicker">Mira esto</span>
+          <h1>__HOOK__</h1>
+        </div>
+      </div>
+
+      <!-- ESCENAS DINÁMICAS -->
+      <!-- __SCENES__ -->
+
+      <!-- CTA FINAL (últimos 3s) -->
+      <div id="cta" class="clip" data-start="__CTA_START__" data-duration="3" data-track-index="1">
+        <div class="cta-card">
+          <h2>__CTA__</h2>
+          <div class="cta-button">Pruébalo hoy →</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      document.querySelectorAll('.clip').forEach((clip) => {
+        const start = Number(clip.getAttribute('data-start') || 0);
+        const dur = Number(clip.getAttribute('data-duration') || 3);
+        const inner = clip.firstElementChild;
+        if (!inner) return;
+
+        tl.fromTo(
+          inner,
+          { opacity: 0, y: 48, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' },
+          start
+        );
+        tl.to(
+          inner,
+          { opacity: 0, y: -32, scale: 0.98, duration: 0.3, ease: 'power2.in' },
+          Math.max(start + 0.5, start + dur - 0.32)
+        );
+      });
+
+      window.__timelines['pulso-vertical'] = tl;
+    </script>
+  </body>
+</html>

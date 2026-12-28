@@ -1,0 +1,67 @@
+name: Generate Content (3x daily)
+
+on:
+  schedule:
+    # 3 veces al día (hora Venezuela UTC-4): 9am, 2pm, 7pm
+    - cron: '0 13,18,23 * * *'
+  workflow_dispatch:
+    inputs:
+      pillar:
+        description: 'Pilar editorial'
+        required: false
+        type: choice
+        options:
+          - ''
+          - pulso
+          - build_in_public
+          - dev_services
+      topic:
+        description: 'Tema o dolor específico (opcional)'
+        required: false
+        type: string
+      skip_render:
+        description: 'Solo generar guion y HTML sin renderizar MP4'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar FFmpeg
+        if: ${{ !inputs.skip_render }}
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Generar guion (Investigador + Guionista)
+        env:
+          PILLAR: ${{ inputs.pillar || '' }}
+          TOPIC: ${{ inputs.topic || '' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node pipeline/generate-script.mjs
+
+      - name: Renderizar video HyperFrames (1080x1920)
+        env:
+          SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node pipeline/render-video.mjs
+
+      - name: Guardar artifact temporal de respaldo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ github.run_id }}
+          path: renders/
+          retention-days: 2
