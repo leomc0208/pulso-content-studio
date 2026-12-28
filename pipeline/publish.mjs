@@ -1,7 +1,8 @@
 // Agente Publicador: YouTube Shorts (Data API v3), Instagram Reels (Graph API),
-// TikTok (upload-to-inbox borrador gratis) y limpieza de Firebase Storage.
+// TikTok (upload-to-inbox borrador gratis) y limpieza automática de GitHub Releases.
 
-import { deleteRenderFromStorage, getJob, logEvent, updateAgent, updateJob } from './firebase.mjs';
+import { getJob, logEvent, updateAgent, updateJob } from './firebase.mjs';
+import { deleteRenderGitHubRelease } from './media-github.mjs';
 
 const jobId = process.env.JOB_ID;
 if (!jobId) {
@@ -163,9 +164,9 @@ async function main() {
 
   const tt = await sendTikTokDraft(job);
 
-  // Limpiar MP4 temporal en Firebase Storage para ahorrar espacio
-  if (job.storage_path) {
-    await deleteRenderFromStorage(job.storage_path);
+  // Borrar el Release temporal y tag en pulso-temp-media tras publicar
+  if (job.release_id || job.release_tag) {
+    await deleteRenderGitHubRelease(job.release_id, job.release_tag);
   }
 
   await updateJob(jobId, {

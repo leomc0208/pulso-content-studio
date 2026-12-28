@@ -1,14 +1,12 @@
-// Helper de Firebase Admin SDK (Firestore + Firebase Storage) para GitHub Actions
-// Si FIREBASE_SERVICE_ACCOUNT_JSON no está configurado, funciona en modo local sin fallar.
+// Helper de Firebase Admin SDK (SOLO Cloud Firestore — Plan Spark gratis, sin tarjeta)
+// El almacenamiento temporal de videos se hace con GitHub Releases (ver media-github.mjs).
 
 import admin from 'firebase-admin';
 
 const SERVICE_ACCOUNT_RAW = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-const STORAGE_BUCKET = process.env.FIREBASE_STORAGE_BUCKET;
 
 let initialized = false;
 let db = null;
-let bucket = null;
 
 export const SEED_AGENTS = [
   { id: 'director', name: 'Director', role: 'Orquestador Editorial', zone: 'Mesa del Director', status: 'idle', current_task: 'Esperando próximo turno', progress: 0 },
@@ -29,11 +27,9 @@ function ensureInit() {
   if (!admin.apps.length) {
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
-      storageBucket: STORAGE_BUCKET || `${serviceAccount.project_id}.firebasestorage.app`,
     });
   }
   db = admin.firestore();
-  bucket = admin.storage().bucket();
   initialized = true;
   return true;
 }
@@ -94,25 +90,4 @@ export async function updateJob(jobId, patch) {
   if (!ensureInit()) return { id: jobId, ...patch, updated_at: now };
   await db.collection('jobs').doc(jobId).set({ ...patch, updated_at: now }, { merge: true });
   return { id: jobId, ...patch, updated_at: now };
-}
-
-export async function uploadRenderToStorage(storagePath, buffer) {
-  if (!ensureInit() || !bucket) return null;
-  const file = bucket.file(`renders/${storagePath}`);
-  await file.save(buffer, {
-    contentType: 'video/mp4',
-    resumable: false,
-    public: true,
-    metadata: { cacheControl: 'public, max-age=86400' },
-  });
-  return `https://storage.googleapis.com/${bucket.name}/renders/${storagePath}`;
-}
-
-export async function deleteRenderFromStorage(storagePath) {
-  if (!ensureInit() || !bucket || !storagePath) return;
-  try {
-    await bucket.file(`renders/${storagePath}`).delete({ ignoreNotFound: true });
-  } catch (err) {
-    console.warn(`Storage cleanup warning: ${err.message}`);
-  }
 }

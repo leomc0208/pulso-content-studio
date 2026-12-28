@@ -1,11 +1,12 @@
 // Agente Visual (HyperFrames) + Audio: inyecta script.json en la plantilla 9:16,
-// renderiza MP4 (1080x1920), sube a Firebase Storage y notifica a Telegram.
+// renderiza MP4 (1080x1920), sube a GitHub Releases (temporal) y notifica a Telegram.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { logEvent, updateAgent, updateJob, uploadRenderToStorage } from './firebase.mjs';
+import { logEvent, updateAgent, updateJob } from './firebase.mjs';
+import { uploadRenderToGitHubRelease } from './media-github.mjs';
 
 const execFileAsync = promisify(execFile);
 
