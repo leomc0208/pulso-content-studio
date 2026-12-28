@@ -22,7 +22,8 @@ export function isFirebaseConfigured() {
 }
 
 function ensureInit() {
-  if (initialized || !isFirebaseConfigured()) return false;
+  if (initialized) return true;
+  if (!isFirebaseConfigured()) return false;
   const serviceAccount = JSON.parse(SERVICE_ACCOUNT_RAW);
   if (!admin.apps.length) {
     admin.initializeApp({

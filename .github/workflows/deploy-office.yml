@@ -41,15 +41,31 @@ jobs:
           if [ -n "$RAW_FIREBASE_CONFIG" ]; then
             NORMALIZED=$(node -e '
               const raw = (process.env.RAW_FIREBASE_CONFIG || "").trim();
-              try {
-                console.log(JSON.stringify(JSON.parse(raw)));
-              } catch {
-                // Soporta pegar el bloque JS: const firebaseConfig = { apiKey: "..." };
-                const m = raw.match(/\{[\s\S]*\}/);
-                if (m) {
-                  const obj = Function("return (" + m[0] + ")")();
-                  console.log(JSON.stringify(obj));
+              function extractObj(text) {
+                try { return JSON.parse(text); } catch {}
+                // Soporta snippet completo: import { initializeApp } ... const firebaseConfig = { ... };
+                const named = text.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/);
+                if (named) {
+                  return Function("return (" + named[1] + ")")();
                 }
+                const byKey = text.match(/\{[^{}]*"?apiKey"?\s*:\s*["'\''][^"'\'']+["'\''][\s\S]*?\}/);
+                if (byKey) {
+                  return Function("return (" + byKey[0] + ")")();
+                }
+                return null;
+              }
+              const obj = extractObj(raw);
+              if (obj && obj.apiKey && obj.projectId) {
+                console.log(JSON.stringify({
+                  apiKey: obj.apiKey,
+                  authDomain: obj.authDomain,
+                  projectId: obj.projectId,
+                  storageBucket: obj.storageBucket,
+                  appId: obj.appId,
+                }));
+              } else {
+                console.error("No se pudo extraer apiKey/projectId de FIREBASE_CONFIG");
+                process.exit(1);
               }
             ')
             export VITE_FIREBASE_CONFIG="$NORMALIZED"
