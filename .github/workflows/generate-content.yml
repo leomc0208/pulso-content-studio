@@ -25,6 +25,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: write
+
 jobs:
   produce:
     runs-on: ubuntu-latest
@@ -56,8 +59,8 @@ jobs:
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          MEDIA_REPO: leomc0208/pulso-temp-media
-          MEDIA_GITHUB_TOKEN: ${{ secrets.MEDIA_GITHUB_TOKEN }}
+          MEDIA_REPO: ${{ github.repository }}
+          MEDIA_GITHUB_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: node pipeline/render-video.mjs
