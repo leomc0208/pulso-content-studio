@@ -19,7 +19,7 @@ const outputMp4 = path.resolve('renders/output.mp4');
 const hfBin = process.env.HYPERFRAMES_BIN || 'npx';
 const hfPkg = process.env.HYPERFRAMES_PKG || 'hyperframes@0.10.80';
 const hfArgs = hfBin === 'npx' ? ['--yes', hfPkg] : [];
-const ttsVoice = process.env.TTS_VOICE || 'ef_dora';
+const ttsVoice = process.env.TTS_VOICE || 'em_alex';
 const ttsSpeed = process.env.TTS_SPEED || '1.05';
 
 function runCmd(bin, args, opts = {}) {
