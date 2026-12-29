@@ -45,7 +45,7 @@ const DEMO_AGENTS = [
 
 // En vista previa muestra el último render real (se actualiza tras cada piloto verificado)
 const LATEST_REAL_VIDEO =
-  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-emgqFeNKfQJKOaE7UHdO/render-emgqFeNKfQJKOaE7UHdO.mp4';
+  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-Q5CDAVu3mAEkEuKPFbxc/render-Q5CDAVu3mAEkEuKPFbxc.mp4';
 
 const DEMO_JOBS = [
   {
@@ -53,12 +53,12 @@ const DEMO_JOBS = [
     pillar: 'pulso',
     episode_id: 'abono-parcial',
     topic: 'Ep 01 · Cómo registrar un abono parcial',
-    hook: '¿Un cliente te pagó solo la mitad del fiado? Así lo anotas en 4 segundos.',
+    hook: '¿Un cliente te pagó solo parte del fiado? Así lo anotas en 4 segundos.',
     video_url: LATEST_REAL_VIDEO,
     status: 'waiting_approval',
     has_voice: true,
     voice: 'em_alex',
-    duration_seconds: 24.8,
+    duration_seconds: 33.2,
     created_at: new Date().toISOString(),
   },
 ];
