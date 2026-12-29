@@ -45,7 +45,26 @@ jobs:
 
       - name: Instalar FFmpeg y espeak-ng (voz Kokoro en español)
         if: ${{ !inputs.skip_render }}
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng python3-venv
+
+      - name: Cachear entorno Python y modelo Kokoro TTS
+        if: ${{ !inputs.skip_render }}
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/kokoro-venv
+            ~/.cache/hyperframes
+          key: kokoro-tts-${{ runner.os }}-v1
+
+      - name: Instalar kokoro-onnx y soundfile
+        if: ${{ !inputs.skip_render }}
+        run: |
+          if [ ! -x /tmp/kokoro-venv/bin/python ]; then
+            python3 -m venv /tmp/kokoro-venv
+            /tmp/kokoro-venv/bin/pip install --upgrade pip
+            /tmp/kokoro-venv/bin/pip install kokoro-onnx soundfile
+          fi
+          echo "HYPERFRAMES_PYTHON=/tmp/kokoro-venv/bin/python" >> "$GITHUB_ENV"
 
       - name: Generar guion (Investigador + Guionista)
         env:
