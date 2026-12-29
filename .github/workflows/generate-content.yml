@@ -43,9 +43,9 @@ jobs:
         working-directory: pipeline
         run: npm install
 
-      - name: Instalar FFmpeg
+      - name: Instalar FFmpeg y espeak-ng (voz Kokoro en español)
         if: ${{ !inputs.skip_render }}
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
 
       - name: Generar guion (Investigador + Guionista)
         env:
@@ -55,9 +55,11 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node pipeline/generate-script.mjs
 
-      - name: Renderizar video HyperFrames (1080x1920)
+      - name: Renderizar video HyperFrames con voz (1080x1920)
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
+          TTS_VOICE: ef_dora
+          TTS_SPEED: '1.05'
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           MEDIA_REPO: ${{ github.repository }}
           MEDIA_GITHUB_TOKEN: ${{ github.token }}

@@ -36,7 +36,7 @@
       }
 
       /* Safe area 9:16 (evita botones de TikTok/Reels/Shorts) */
-      .clip {
+      div.clip {
         position: absolute;
         inset: 0;
         display: flex;
@@ -156,8 +156,8 @@
         <span>__PILLAR_LABEL__</span>
       </div>
 
-      <!-- HOOK (0 - 3s) -->
-      <div id="hook" class="clip" data-start="0" data-duration="3" data-track-index="1">
+      <!-- HOOK -->
+      <div id="hook" class="clip" data-start="0" data-duration="__HOOK_DUR__" data-track-index="1">
         <div class="hook-card">
           <span class="hook-kicker">Mira esto</span>
           <h1>__HOOK__</h1>
@@ -167,20 +167,23 @@
       <!-- ESCENAS DINÁMICAS -->
       <!-- __SCENES__ -->
 
-      <!-- CTA FINAL (últimos 3s) -->
-      <div id="cta" class="clip" data-start="__CTA_START__" data-duration="3" data-track-index="1">
+      <!-- CTA FINAL -->
+      <div id="cta" class="clip" data-start="__CTA_START__" data-duration="__CTA_DUR__" data-track-index="1">
         <div class="cta-card">
           <h2>__CTA__</h2>
           <div class="cta-button">Pruébalo hoy →</div>
         </div>
       </div>
+
+      <!-- PISTAS DE VOZ (Kokoro TTS en español) -->
+      <!-- __AUDIO__ -->
     </div>
 
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
 
-      document.querySelectorAll('.clip').forEach((clip) => {
+      document.querySelectorAll('div.clip').forEach((clip) => {
         const start = Number(clip.getAttribute('data-start') || 0);
         const dur = Number(clip.getAttribute('data-duration') || 3);
         const inner = clip.firstElementChild;

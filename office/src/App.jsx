@@ -115,10 +115,10 @@ const TEAM_DIRECTORY = [
     id: 'audio',
     name: 'Onda',
     role: 'Audio',
-    does: 'Espacio reservado para voz (TTS), música, efectos y subtítulos.',
+    does: 'Genera la narración en español gratis con Kokoro TTS y ajusta el tiempo de cada escena a la voz.',
     subtasks: [
-      { label: 'Rol en oficina', active: true },
-      { label: 'Kokoro TTS gratis', active: false },
+      { label: 'Kokoro TTS gratis', active: true },
+      { label: 'Sync por escena', active: true },
       { label: 'BGM/SFX + subs', active: false },
     ],
   },
