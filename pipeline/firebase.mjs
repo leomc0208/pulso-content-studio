@@ -9,12 +9,11 @@ let initialized = false;
 let db = null;
 
 export const SEED_AGENTS = [
-  { id: 'director', name: 'Director', role: 'Orquestador Editorial', zone: 'Mesa del Director', status: 'idle', current_task: 'Esperando próximo turno', progress: 0 },
-  { id: 'investigador', name: 'Lupa', role: 'Investigador de Ideas', zone: 'Zona Investigación', status: 'idle', current_task: 'Banco de temas listo', progress: 0 },
-  { id: 'guionista', name: 'Pluma', role: 'Guionista & Hooks', zone: 'Sala de Guiones', status: 'idle', current_task: 'Esperando brief', progress: 0 },
-  { id: 'visual', name: 'Frame', role: 'Director HyperFrames', zone: 'Estudio HyperFrames', status: 'idle', current_task: 'Plantilla 9:16 lista', progress: 0 },
-  { id: 'audio', name: 'Onda', role: 'Audio & Subtítulos', zone: 'Cabina de Audio', status: 'idle', current_task: 'SFX y voz en espera', progress: 0 },
-  { id: 'publicador', name: 'Cohete', role: 'Publicador Multi-Red', zone: 'Muelle de Publicación', status: 'idle', current_task: 'YT / IG / TikTok listos', progress: 0 },
+  { id: 'director', name: 'Planificador', role: 'Plan y Calendario', zone: 'Mesa de Control', status: 'idle', current_task: 'Plan de 24 videos listo', progress: 0 },
+  { id: 'guionista', name: 'Guionista', role: 'Gemini Pro · Guiones', zone: 'Sala de Guiones', status: 'idle', current_task: 'Esperando episodio', progress: 0 },
+  { id: 'visual', name: 'Productor', role: 'HyperFrames + Voz Alex', zone: 'Estudio Central', status: 'idle', current_task: 'Mockup iPhone + SFX listos', progress: 0 },
+  { id: 'qa', name: 'QA', role: 'Errores y Corrección', zone: 'Sala de Revisión', status: 'idle', current_task: 'ffprobe + audio check listos', progress: 0 },
+  { id: 'publicador', name: 'Publicador', role: 'Redes Sociales', zone: 'Muelle de Publicación', status: 'idle', current_task: 'YT / IG / TikTok listos', progress: 0 },
 ];
 
 export function isFirebaseConfigured() {

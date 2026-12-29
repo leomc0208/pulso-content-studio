@@ -6,6 +6,10 @@ on:
     - cron: '0 13,18,23 * * *'
   workflow_dispatch:
     inputs:
+      episode_id:
+        description: 'Episodio exacto (ej. abono-parcial)'
+        required: false
+        type: string
       pillar:
         description: 'Pilar editorial'
         required: false
@@ -66,25 +70,95 @@ jobs:
           fi
           echo "HYPERFRAMES_PYTHON=/tmp/kokoro-venv/bin/python" >> "$GITHUB_ENV"
 
-      - name: Generar guion (Investigador + Guionista)
+      - name: 1-2. Planificador + Guionista (Gemini Pro)
         env:
+          EPISODE_ID: ${{ inputs.episode_id || '' }}
           PILLAR: ${{ inputs.pillar || '' }}
           TOPIC: ${{ inputs.topic || '' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node pipeline/generate-script.mjs
 
-      - name: Renderizar video HyperFrames con voz (1080x1920)
+      - name: 3. Productor de Video (HyperFrames + Alex + SFX)
+        env:
+          SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
+          SKIP_UPLOAD: 'true'
+          TTS_VOICE: em_alex
+          TTS_SPEED: '1.08'
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          MEDIA_REPO: ${{ github.repository }}
+          MEDIA_GITHUB_TOKEN: ${{ github.token }}
+        run: node pipeline/render-video.mjs
+
+      - name: 4. Control de Calidad / Corrector (QA + auto-reintento)
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
           TTS_VOICE: em_alex
-          TTS_SPEED: '1.05'
+          TTS_SPEED: '1.08'
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if ! node pipeline/qa-check.mjs; then
+            echo "QA detectó problema — intentando re-render correctivo..."
+            if [ "$SKIP_RENDER" != "true" ]; then
+              SKIP_UPLOAD=true node pipeline/render-video.mjs
+              node pipeline/qa-check.mjs
+            else
+              exit 1
+            fi
+          fi
+
+      - name: Subir MP4 verificado a GitHub Releases y avisar Telegram
+        if: ${{ !inputs.skip_render }}
+        env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           MEDIA_REPO: ${{ github.repository }}
           MEDIA_GITHUB_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: node pipeline/render-video.mjs
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs/promises";
+            import { execFile } from "node:child_process";
+            import { promisify } from "node:util";
+            import { uploadRenderToGitHubRelease } from "./pipeline/media-github.mjs";
+            import { updateJob, updateAgent, logEvent } from "./pipeline/firebase.mjs";
+            const execFileAsync = promisify(execFile);
+            const script = JSON.parse(await fs.readFile("renders/script.json", "utf8"));
+            const buf = await fs.readFile("renders/output.mp4");
+            let durationSeconds = null;
+            try {
+              const { stdout } = await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", "renders/output.mp4"]);
+              const parsed = parseFloat(stdout.trim());
+              if (Number.isFinite(parsed)) durationSeconds = Math.round(parsed * 10) / 10;
+            } catch {}
+            const up = await uploadRenderToGitHubRelease(script.job_id, buf);
+            await updateJob(script.job_id, {
+              status: "waiting_approval",
+              video_url: up.videoUrl,
+              release_id: up.releaseId,
+              release_tag: up.tagName,
+              has_voice: true,
+              voice: "em_alex",
+              has_real_captures: Boolean(script.has_real_captures),
+              duration_seconds: durationSeconds,
+            });
+            await updateAgent("visual", { status: "waiting_approval", current_task: `Listo: ${script.topic}`, progress: 100 });
+            await logEvent("visual", `MP4 verificado subido (${Math.round(buf.length/1024/1024*10)/10} MB${durationSeconds ? `, ${durationSeconds}s` : ""})`, { jobId: script.job_id, level: "success" });
+            const token = process.env.TELEGRAM_BOT_TOKEN;
+            const chatId = process.env.TELEGRAM_CHAT_ID;
+            if (token && chatId && up.videoUrl) {
+              await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  chat_id: chatId,
+                  text: `🎬 *Nuevo video real listo (QA OK)*\n• ${script.topic}\n[Ver video](${up.videoUrl})`,
+                  parse_mode: "Markdown",
+                }),
+              });
+            }
+            console.log("SUBIDO:", up.videoUrl);
+          '
 
       - name: Guardar artifact temporal de respaldo
         if: always()

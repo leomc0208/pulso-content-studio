@@ -1,0 +1,71 @@
+{
+  "episode_id": "abono-parcial",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "scale": 2
+  },
+  "captured_at": "2026-12-29T02:50:11Z",
+  "customer": "Carlos Benítez",
+  "abono_amount": 15,
+  "payment_method": "Pago Móvil",
+  "steps": [
+    {
+      "img": "01-cobranza.png",
+      "focus": {
+        "scale": 1.22,
+        "x": 11.0,
+        "y": 11.0
+      },
+      "tap": {
+        "x": 31.8,
+        "y": 32.6
+      }
+    },
+    {
+      "img": "02-cliente-sheet.png",
+      "focus": {
+        "scale": 1.28,
+        "x": 14.0,
+        "y": -14.0
+      },
+      "tap": {
+        "x": 29.6,
+        "y": 94.9
+      }
+    },
+    {
+      "img": "03-abono-monto.png",
+      "focus": {
+        "scale": 1.16,
+        "x": 1.5,
+        "y": -9.0
+      },
+      "tap": {
+        "x": 47.8,
+        "y": 76.2
+      }
+    },
+    {
+      "img": "03-abono-monto.png",
+      "focus": {
+        "scale": 1.22,
+        "x": -1.5,
+        "y": -11.0
+      },
+      "tap": {
+        "x": 50.0,
+        "y": 93.8
+      }
+    },
+    {
+      "img": "04-cobranza-actualizada.png",
+      "focus": {
+        "scale": 1.04,
+        "x": 0,
+        "y": 0
+      },
+      "tap": null
+    }
+  ]
+}

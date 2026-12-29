@@ -1,18 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 
-// Coordenadas (%) medidas sobre public/office-diorama.jpg (976x696).
-// tail: 'bottom' (burbuja arriba del agente) | 'top' (burbuja debajo si arriba está el estudio central).
+// Exactamente los 5 agentes reales (sin relleno):
+// 1. Planificador (director) · 2. Guionista (guionista) · 3. Productor (visual)
+// 4. QA / Corrector (qa) · 5. Publicador (publicador)
 const AGENT_BUBBLES = [
-  { id: 'director', name: 'Director', bx: 24, by: 16.5, tx: 27, ty: 35, tail: 'bottom' },
-  { id: 'investigador', name: 'Lupa', bx: 50.5, by: 8.5, tx: 50.5, ty: 24, tail: 'bottom' },
-  { id: 'guionista', name: 'Pluma', bx: 74, by: 14, tx: 72, ty: 28, tail: 'bottom' },
-  { id: 'visual', name: 'Frame', bx: 49.8, by: 34.5, tx: 49.8, ty: 50, tail: 'bottom' },
-  { id: 'publicador', name: 'Cohete', bx: 84.5, by: 29, tx: 82.5, ty: 43, tail: 'bottom' },
-  { id: 'audio', name: 'Onda', bx: 51.5, by: 87.5, tx: 52, ty: 74, tail: 'top' },
+  { id: 'director', name: 'Planificador', bx: 24, by: 16.5, tx: 27, ty: 35, tail: 'bottom' },
+  { id: 'qa', name: 'QA', bx: 50.5, by: 8.5, tx: 50.5, ty: 24, tail: 'bottom' },
+  { id: 'guionista', name: 'Guionista', bx: 74, by: 14, tx: 72, ty: 28, tail: 'bottom' },
+  { id: 'visual', name: 'Productor', bx: 49.8, by: 34.5, tx: 49.8, ty: 50, tail: 'bottom' },
+  { id: 'publicador', name: 'Publicador', bx: 83.5, by: 29, tx: 82.5, ty: 43, tail: 'bottom' },
 ];
 
-function createParticles(count = 20) {
+function createParticles(count = 18) {
   return Array.from({ length: count }, (_, i) => {
     const seed = (i * 73 + 19) % 100;
     return {
@@ -30,12 +30,11 @@ function shortTask(agent) {
   const status = agent?.status || 'idle';
   const task = (agent?.current_task || '').trim();
   if (status === 'waiting_approval') return 'Listo · Por aprobar';
-  if (status === 'error') return task ? task.slice(0, 22) : 'Error en tarea';
+  if (status === 'error') return task ? task.slice(0, 22) : 'Error detectado';
   if (status === 'working') {
     if (!task) return 'Trabajando...';
     return task.length > 24 ? `${task.slice(0, 22)}…` : task;
   }
-  // idle: mostrar si completó algo recientemente
   if (agent?.progress === 100 && task) {
     return task.length > 22 ? `✓ ${task.slice(0, 20)}…` : `✓ ${task}`;
   }
@@ -48,19 +47,14 @@ function statusStateKey(agent) {
   return status;
 }
 
-export default function IsometricOfficeStage({
-  agents,
-  selectedId,
-  onSelectAgent,
-}) {
-  const particles = useMemo(() => createParticles(20), []);
+export default function IsometricOfficeStage({ agents, selectedId, onSelectAgent }) {
+  const particles = useMemo(() => createParticles(18), []);
   const frameAgent = agents.find((a) => a.id === 'visual');
   const frameStatus = frameAgent?.status || 'idle';
 
-  // Zoom y arrastre táctil para explorar la oficina en pantalla completa en iPhone
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef({ active: false, startX: 0, startY: 0, baseX: 0, baseY: 0, moved: false });
+  const dragRef = useRef({ active: false, startX: 0, startY: 0, baseX: 0, baseY: 0 });
 
   const clampPan = (nx, ny, z) => {
     if (z <= 1) return { x: 0, y: 0 };
@@ -79,24 +73,19 @@ export default function IsometricOfficeStage({
   };
 
   const handlePointerDown = (e) => {
-    if (zoom <= 1) return;
-    if (e.target.closest('button')) return;
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      baseX: pan.x,
-      baseY: pan.y,
-      moved: false,
-    };
+    if (zoom <= 1 || e.target.closest('button')) return;
+    dragRef.current = { active: true, startX: e.clientX, startY: e.clientY, baseX: pan.x, baseY: pan.y };
   };
 
   const handlePointerMove = (e) => {
     if (!dragRef.current.active) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragRef.current.moved = true;
-    setPan(clampPan(dragRef.current.baseX + dx, dragRef.current.baseY + dy, zoom));
+    setPan(
+      clampPan(
+        dragRef.current.baseX + (e.clientX - dragRef.current.startX),
+        dragRef.current.baseY + (e.clientY - dragRef.current.startY),
+        zoom
+      )
+    );
   };
 
   const handlePointerUp = () => {
@@ -114,9 +103,7 @@ export default function IsometricOfficeStage({
     >
       <div
         className="diorama-world"
-        style={{
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-        }}
+        style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
       >
         <img
           src="./office-diorama.jpg"
@@ -125,7 +112,6 @@ export default function IsometricOfficeStage({
           draggable={false}
         />
 
-        {/* Partículas cálidas flotando */}
         <div className="diorama-particles" aria-hidden="true">
           {particles.map((p) => (
             <span
@@ -143,10 +129,8 @@ export default function IsometricOfficeStage({
           ))}
         </div>
 
-        {/* Haz holográfico animado en el estudio central */}
         <div className={`holo-beam holo-${frameStatus}`} aria-hidden="true" />
 
-        {/* Tarjetas/globos de mensaje arriba de cada agente */}
         {AGENT_BUBBLES.map((spot) => {
           const agent = agents.find((a) => a.id === spot.id);
           const stateKey = statusStateKey(agent);
@@ -155,7 +139,6 @@ export default function IsometricOfficeStage({
 
           return (
             <div key={spot.id}>
-              {/* Área táctil sobre el propio personaje/escritorio */}
               <button
                 type="button"
                 className="agent-hit-zone"
@@ -163,8 +146,6 @@ export default function IsometricOfficeStage({
                 onClick={() => onSelectAgent(spot.id)}
                 aria-label={`Abrir ${spot.name}`}
               />
-
-              {/* Globo de mensaje con estado en vivo */}
               <button
                 type="button"
                 className={`speech-bubble state-${stateKey} tail-${spot.tail} ${isSelected ? 'selected' : ''}`}
@@ -182,7 +163,6 @@ export default function IsometricOfficeStage({
         })}
       </div>
 
-      {/* Control discreto de zoom en esquina inferior derecha */}
       <div className="zoom-hud" aria-label="Controles de vista">
         <button
           type="button"

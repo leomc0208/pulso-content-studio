@@ -33,16 +33,17 @@ import {
   signOutUser,
 } from './firebaseClient.js';
 
+const ACTIVE_AGENT_IDS = ['director', 'guionista', 'visual', 'qa', 'publicador'];
+
 const DEMO_AGENTS = [
-  { id: 'director', name: 'Director', role: 'Orquestador Editorial', status: 'working', current_task: 'Planificando 3 videos', progress: 45 },
-  { id: 'investigador', name: 'Lupa', role: 'Investigador de Ideas', status: 'idle', current_task: 'Temas listos', progress: 100 },
-  { id: 'guionista', name: 'Pluma', role: 'Guionista & Hooks', status: 'working', current_task: 'Escribiendo hook', progress: 72 },
-  { id: 'visual', name: 'Frame', role: 'Director HyperFrames', status: 'waiting_approval', current_task: 'Video listo para ver', progress: 100 },
-  { id: 'audio', name: 'Onda', role: 'Audio & Subtítulos', status: 'idle', current_task: 'Voz Kokoro lista', progress: 100 },
-  { id: 'publicador', name: 'Cohete', role: 'Publicador Multi-Red', status: 'idle', current_task: 'YT/IG/TT listos', progress: 0 },
+  { id: 'director', name: 'Planificador', role: 'Plan y Catálogo', status: 'idle', current_task: '24 episodios listos', progress: 100 },
+  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini 4', status: 'working', current_task: 'Pulir hook y transiciones', progress: 78 },
+  { id: 'visual', name: 'Productor', role: 'HyperFrames + Alex', status: 'waiting_approval', current_task: 'Ep 01 listo para ver', progress: 100 },
+  { id: 'qa', name: 'QA', role: 'Calidad y Corrector', status: 'idle', current_task: 'OK · 1080×1920 · audio', progress: 100 },
+  { id: 'publicador', name: 'Publicador', role: 'Multi-Red', status: 'idle', current_task: 'YT/IG/TT en espera', progress: 0 },
 ];
 
-// En vista previa muestra también el último render real con voz para poder verlo/escucharlo al instante
+// En vista previa muestra el último render real (se actualiza tras cada piloto verificado)
 const LATEST_REAL_VIDEO =
   'https://github.com/leomc0208/pulso-content-studio/releases/download/render-emgqFeNKfQJKOaE7UHdO/render-emgqFeNKfQJKOaE7UHdO.mp4';
 
@@ -50,86 +51,85 @@ const DEMO_JOBS = [
   {
     id: 'preview-real-voice',
     pillar: 'pulso',
-    topic: 'Cobrar fiados por WhatsApp en 1 toque',
-    hook: '¿Todavía llevas los fiados en un cuaderno y pierdes plata?',
+    episode_id: 'abono-parcial',
+    topic: 'Ep 01 · Cómo registrar un abono parcial',
+    hook: '¿Un cliente te pagó solo la mitad del fiado? Así lo anotas en 4 segundos.',
     video_url: LATEST_REAL_VIDEO,
     status: 'waiting_approval',
     has_voice: true,
+    voice: 'em_alex',
     duration_seconds: 24.8,
     created_at: new Date().toISOString(),
   },
 ];
 
 const DEMO_LOGS = [
-  { id: 1, agent_id: 'audio', level: 'success', message: 'Narración en español lista con Kokoro (6 pistas)', created_at: new Date().toISOString() },
-  { id: 2, agent_id: 'visual', level: 'success', message: 'MP4 con voz listo (3.5 MB, 24.8s)', created_at: new Date().toISOString() },
+  { id: 1, agent_id: 'qa', level: 'success', message: 'QA activo: verifica HTML, 1080×1920, duración y audio no mudo', created_at: new Date().toISOString() },
+  { id: 2, agent_id: 'visual', level: 'success', message: 'Plantilla iPhone real + voz masculina Alex (em_alex) + SFX listos', created_at: new Date().toISOString() },
+];
+
+const EPISODE_OPTIONS = [
+  { id: 'abono-parcial', label: '#01 Cómo registrar un abono parcial (Capturas reales)' },
+  { id: 'nuevo-cliente', label: '#02 Cómo agregar un cliente nuevo (Próximo)' },
+  { id: 'recordatorios-whatsapp', label: '#03 Recordatorios por WhatsApp (Próximo)' },
+  { id: 'conciliar-pago-movil', label: '#11 Conciliar Pago Móvil desde Excel (Próximo)' },
 ];
 
 const TEAM_DIRECTORY = [
   {
     id: 'director',
-    name: 'Director',
-    role: 'Orquestador',
-    does: 'Elige el pilar (50% Pulso, 30% Build in Public, 20% Dev) y coordina el cron 3×/día.',
+    name: 'Planificador',
+    role: 'Plan y Catálogo',
+    does: 'Decide cuántos y qué videos salen hoy del catálogo real de 24 funcionalidades de Pulso-POS.',
     subtasks: [
-      { label: 'Rotación editorial', active: true },
-      { label: 'Cron 9/14/19h VE', active: true },
-      { label: 'Métricas (Fase 5)', active: false },
-    ],
-  },
-  {
-    id: 'investigador',
-    name: 'Lupa',
-    role: 'Investigador',
-    does: 'Selecciona el dolor real de comerciantes o tema dev y prepara el brief.',
-    subtasks: [
-      { label: 'Banco curado', active: true },
-      { label: 'Tendencias web', active: false },
+      { label: 'Catálogo 24 episodios', active: true },
+      { label: 'Cron diario VE', active: true },
+      { label: 'Priorizar capturas', active: true },
     ],
   },
   {
     id: 'guionista',
-    name: 'Pluma',
-    role: 'Guionista',
-    does: 'Redacta hook (3 s), escenas, CTA y copies/hashtags por red.',
+    name: 'Guionista',
+    role: 'Gemini Alto',
+    does: 'El agente clave: crea hooks agresivos, transiciones fluidas sobre cada pantalla real y copies por red.',
     subtasks: [
-      { label: 'Gemini 2.5 Flash', active: true },
+      { label: 'Gemini 4 Carbon/Neon', active: true },
+      { label: 'Fallback Helium/Lite', active: true },
       { label: 'Copies YT/IG/TT', active: true },
-      { label: 'A/B hooks', active: false },
     ],
   },
   {
     id: 'visual',
-    name: 'Frame',
-    role: 'HyperFrames',
-    does: 'Arma el video vertical 1080×1920 y sube el MP4 temporal a GitHub Releases.',
+    name: 'Productor',
+    role: 'Video Real',
+    does: 'Monta las capturas reales de Pulso-POS en un iPhone animado con zoom, toques, SFX y voz masculina Alex.',
     subtasks: [
-      { label: 'Plantilla 9:16', active: true },
-      { label: 'GitHub Releases', active: true },
-      { label: 'Capturas de Pulso', active: false },
+      { label: 'iPhone 9:16 real', active: true },
+      { label: 'Voz Alex (em_alex)', active: true },
+      { label: 'SFX media-use', active: true },
     ],
   },
   {
-    id: 'audio',
-    name: 'Onda',
-    role: 'Audio',
-    does: 'Genera la narración en español gratis con Kokoro TTS y ajusta el tiempo de cada escena a la voz.',
+    id: 'qa',
+    name: 'QA',
+    role: 'Corrector',
+    does: 'Revisa placeholders HTML, resolución 1080×1920, duración y volumen real antes de subir. Si falla, reintenta.',
     subtasks: [
-      { label: 'Kokoro TTS gratis', active: true },
-      { label: 'Sync por escena', active: true },
-      { label: 'BGM/SFX + subs', active: false },
+      { label: 'ffprobe + volumedetect', active: true },
+      { label: 'Auto-reintento x1', active: true },
+      { label: 'Bloqueo sin audio', active: true },
     ],
   },
   {
     id: 'publicador',
-    name: 'Cohete',
-    role: 'Publicador',
-    does: 'Publica en YT Shorts e IG Reels, manda borrador a TikTok y borra el MP4 temporal.',
+    name: 'Publicador',
+    role: 'Multi-Red',
+    does: 'Sube el video aprobado a YouTube Shorts, Instagram Reels, borrador TikTok y limpia el Release temporal.',
     subtasks: [
       { label: 'YouTube API v3', active: true },
       { label: 'IG Graph API', active: true },
       { label: 'TikTok Inbox', active: true },
-      { label: 'Auto-limpieza', active: true },
+      { label: 'Auto-limpieza MP4', active: true },
     ],
   },
 ];
@@ -172,6 +172,7 @@ export default function App() {
   const [tab, setTab] = useState('queue'); // queue | team | logs
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newPillar, setNewPillar] = useState('pulso');
+  const [newEpisode, setNewEpisode] = useState('abono-parcial');
   const [newTopic, setNewTopic] = useState('');
   const [isLiveSynced, setIsLiveSynced] = useState(false);
 
@@ -208,7 +209,13 @@ export default function App() {
       (snap) => {
         setIsLiveSynced(true);
         if (!snap.empty) {
-          setAgents(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          const liveDocs = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .filter((a) => ACTIVE_AGENT_IDS.includes(a.id));
+          const merged = ACTIVE_AGENT_IDS.map(
+            (id) => liveDocs.find((a) => a.id === id) || DEMO_AGENTS.find((a) => a.id === id)
+          ).filter(Boolean);
+          setAgents(merged);
         }
       },
       onSnapError
@@ -291,12 +298,17 @@ export default function App() {
 
   const handleCreateJob = async (e) => {
     e.preventDefault();
-    const topic = newTopic.trim() || (newPillar === 'pulso' ? 'Tip rápido de Pulso-POS' : 'Avance Build in Public');
+    const chosenEpisode = newPillar === 'pulso' ? newEpisode : '';
+    const epObj = EPISODE_OPTIONS.find((ep) => ep.id === chosenEpisode);
+    const topic =
+      newTopic.trim() ||
+      (epObj ? epObj.label.replace(/\s*\(.*\)$/, '') : newPillar === 'pulso' ? 'Tip rápido de Pulso-POS' : 'Avance Build in Public');
 
     if (canWriteLive) {
       const now = new Date().toISOString();
       await addDoc(collection(db, 'jobs'), {
         pillar: newPillar,
+        episode_id: chosenEpisode || null,
         topic,
         hook: '',
         hashtags: [],
@@ -309,6 +321,7 @@ export default function App() {
         {
           id: `demo-${Date.now()}`,
           pillar: newPillar,
+          episode_id: chosenEpisode || null,
           topic,
           hook: `Nuevo guion sobre: ${topic}`,
           hashtags: ['#PulsoPOS'],
@@ -577,18 +590,27 @@ export default function App() {
                 <option value="dev_services">Servicios Dev (20%)</option>
               </select>
             </div>
+            {newPillar === 'pulso' && (
+              <div className="field">
+                <label htmlFor="episode">Episodio</label>
+                <select id="episode" value={newEpisode} onChange={(e) => setNewEpisode(e.target.value)}>
+                  {EPISODE_OPTIONS.map((ep) => (
+                    <option key={ep.id} value={ep.id}>{ep.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="field">
-              <label htmlFor="topic">Tema</label>
+              <label htmlFor="topic">Tema opcional</label>
               <input
                 id="topic"
                 placeholder="Ej: Cómo evitar perder dinero en fiados"
                 value={newTopic}
                 onChange={(e) => setNewTopic(e.target.value)}
-                autoFocus
               />
             </div>
             <button className="btn btn-primary" style={{ width: '100%' }} type="submit">
-              <RefreshCw size={14} /> Enviar al Director
+              <RefreshCw size={14} /> Enviar al Planificador
             </button>
           </form>
         </div>
