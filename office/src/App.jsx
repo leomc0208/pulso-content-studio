@@ -23,7 +23,7 @@ import {
   query,
   updateDoc,
 } from 'firebase/firestore';
-import IsometricOfficeStage from './IsometricOfficeStage.jsx';
+import Office3DStage from './Office3DStage.jsx';
 import {
   auth,
   db,
@@ -36,11 +36,11 @@ import {
 const ACTIVE_AGENT_IDS = ['director', 'guionista', 'visual', 'qa', 'publicador'];
 
 const DEMO_AGENTS = [
-  { id: 'director', name: 'Planificador', role: 'Plan y Catálogo', status: 'idle', current_task: '24 episodios listos', progress: 100 },
-  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini 4', status: 'working', current_task: 'Pulir hook y transiciones', progress: 78 },
-  { id: 'visual', name: 'Productor', role: 'HyperFrames + Alex', status: 'waiting_approval', current_task: 'Ep 01 listo para ver', progress: 100 },
-  { id: 'qa', name: 'QA', role: 'Calidad y Corrector', status: 'idle', current_task: 'OK · 1080×1920 · audio', progress: 100 },
-  { id: 'publicador', name: 'Publicador', role: 'Multi-Red', status: 'idle', current_task: 'YT/IG/TT en espera', progress: 0 },
+  { id: 'director', name: 'Planificador', role: 'Plan y Catálogo', status: 'idle', current_task: 'En pausa · 24 episodios listos', progress: 100 },
+  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini 4', status: 'working', current_task: 'Escribiendo hook y transiciones del Ep #02', progress: 78 },
+  { id: 'visual', name: 'Productor', role: 'HyperFrames + Alex', status: 'waiting_approval', current_task: 'Ep #01 listo para revisar y aprobar', progress: 100 },
+  { id: 'qa', name: 'QA', role: 'Calidad y Corrector', status: 'idle', current_task: 'En pausa · Último QA OK (1080×1920, -23 dB)', progress: 100 },
+  { id: 'publicador', name: 'Publicador', role: 'Multi-Red', status: 'idle', current_task: 'En pausa · Esperando aprobación', progress: 0 },
 ];
 
 // En vista previa muestra el último render real (se actualiza tras cada piloto verificado)
@@ -167,7 +167,7 @@ export default function App() {
   const [jobs, setJobs] = useState(DEMO_JOBS);
   const [logs, setLogs] = useState(DEMO_LOGS);
 
-  const [selectedId, setSelectedId] = useState('visual');
+  const [selectedId, setSelectedId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState('queue'); // queue | team | logs
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -264,14 +264,22 @@ export default function App() {
   const canWriteLive = isFirebaseEnabled && db && user && isLiveSynced;
 
   const handleSelectAgent = (id) => {
-    setSelectedId(id);
-    const ag = agents.find((a) => a.id === id);
-    if (ag?.status === 'waiting_approval' || id === 'visual' || id === 'publicador') {
-      setTab('queue');
-    } else {
-      setTab('team');
-    }
-    setDrawerOpen(true);
+    setSelectedId((prev) => (prev === id ? null : id));
+  };
+
+  const agentStateKey = (agent) => {
+    const s = agent?.status || 'idle';
+    if (s === 'working') return 'working';
+    if (s === 'error') return 'error';
+    if (s === 'waiting_approval') return 'waiting_approval';
+    return 'paused';
+  };
+
+  const agentStateLabel = {
+    working: 'Trabajando',
+    paused: 'En pausa',
+    waiting_approval: 'Por aprobar',
+    error: 'Error',
   };
 
   const handleApprove = async (job) => {
@@ -341,10 +349,17 @@ export default function App() {
   const pendingCount = visibleJobs.filter((j) => j.status === 'waiting_approval').length;
   const connClass = !isFirebaseEnabled ? '' : isLiveSynced ? 'live' : 'warn';
 
+  const selectedMember = selectedId ? TEAM_DIRECTORY.find((m) => m.id === selectedId) : null;
+  const selectedAgent = selectedId ? agents.find((a) => a.id === selectedId) : null;
+  const selectedState = selectedAgent ? agentStateKey(selectedAgent) : 'paused';
+  const selectedLogs = selectedId
+    ? logs.filter((l) => l.agent_id === selectedId).slice(0, 2)
+    : [];
+
   return (
     <div className="app-viewport">
-      {/* Oficina 3D a pantalla completa con globos de estado sobre cada agente */}
-      <IsometricOfficeStage
+      {/* Oficina 3D real interactiva (Three.js) con salas en verde/amarillo y mini-mensajes */}
+      <Office3DStage
         agents={agents}
         selectedId={selectedId}
         onSelectAgent={handleSelectAgent}
@@ -385,6 +400,80 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {/* Tarjeta compacta al pulsar una sala 3D o mini-mensaje */}
+      {selectedMember && !drawerOpen && (
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
+          <div className="inspector-head">
+            <div className="inspector-title">
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <div>
+                <strong>{selectedMember.name}</strong>
+                <span>{selectedMember.role}</span>
+              </div>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className={`inspector-state-pill state-${selectedState}`}>
+                {agentStateLabel[selectedState]}
+              </span>
+              <button
+                type="button"
+                className="inspector-close"
+                onClick={() => setSelectedId(null)}
+                aria-label="Cerrar tarjeta"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+
+          <p className="inspector-task">
+            {selectedAgent?.current_task || 'En espera de la próxima tarea.'}
+          </p>
+          <p className="inspector-role-desc">{selectedMember.does}</p>
+
+          <div className="inspector-progress-track">
+            <div
+              className={`inspector-progress-fill state-${selectedState}`}
+              style={{ width: `${Math.max(4, Math.min(100, selectedAgent?.progress ?? 0))}%` }}
+            />
+          </div>
+
+          {selectedLogs.length > 0 && (
+            <div className="inspector-logs">
+              {selectedLogs.map((l) => (
+                <div className="inspector-log" key={l.id}>{l.message}</div>
+              ))}
+            </div>
+          )}
+
+          <div className="inspector-actions">
+            {(selectedMember.id === 'visual' || selectedMember.id === 'publicador' || selectedState === 'waiting_approval') && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setTab('queue');
+                  setDrawerOpen(true);
+                }}
+              >
+                <Video size={13} /> Ver videos
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ flex: 1 }}
+              onClick={() => {
+                setTab('team');
+                setDrawerOpen(true);
+              }}
+            >
+              Ver equipo
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Acceso rápido discreto para ver el video listo */}
       {pendingCount > 0 && !drawerOpen && (
