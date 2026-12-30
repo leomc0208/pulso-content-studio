@@ -57,11 +57,12 @@ export async function signInWithGoogle() {
 }
 
 export async function finishRedirectSignIn() {
-  if (!auth) return null;
+  if (!auth) return { user: null, error: null };
   try {
-    return await getRedirectResult(auth);
-  } catch {
-    return null;
+    const res = await getRedirectResult(auth);
+    return { user: res?.user || null, error: null };
+  } catch (err) {
+    return { user: null, error: err };
   }
 }
 
