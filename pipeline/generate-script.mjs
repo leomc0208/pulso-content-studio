@@ -93,12 +93,14 @@ PASOS VISUALES REALES EN PANTALLA:
 ${stepSummary || 'Hook -> Abrir pantalla -> Acción principal -> Resultado en vivo -> CTA'}
 
 OBJETIVO:
-- Un hook directo en los primeros 2 segundos que ataque el dolor real del comerciante (máx. 14 palabras).
+- Formato por CAPÍTULOS (ej. "CAP 01 · Cómo liquidar una deuda").
+- Arranca en los primeros 2 segundos con un **ejemplo concreto de la vida cotidiana** en una bodega/abasto/licorería en Venezuela (ej: "Llega Carlos con $32.50 en efectivo para saldar toda su cuenta...", "Son las 8pm y Doña Rosa te pregunta cuánto te debe..."), y muestra **paso a paso cómo Pulso lo resuelve** en la pantalla real.
 - Que el video se entienda 100% SOLO (autocontenido), SIN detenerte a explicar funciones que tienen su propio video en la serie.
-- Cada paso debe sonar CONECTADO con el anterior usando transiciones naturales ("Ahora fíjate...", "En un toque...", "Y lo mejor...").
+- Cada paso debe sonar CONECTADO con el anterior usando transiciones naturales ("Mira lo que pasa...", "En un toque...", "Y listo, al instante...").
 - Subtítulo corto por paso (máx. 10 palabras) y palabra clave a resaltar.
 - CTA final hablado y escrito claro que mencione PulsoPOS.web.app (NO digas "link en bio" ni "modo demo 1-tap"). Usa: "${pillar.cta}".
-- "cover_title": 3 o 4 palabras cortas en MAYÚSCULAS para la portada 3:4 de TikTok (ej: "ABONO EN 4 SEG", "COBRA POR WHATSAPP").
+- "chapter_label": etiqueta corta de capítulo (ej: "CAP 01").
+- "cover_title": 3 o 4 palabras cortas en MAYÚSCULAS para la portada 3:4 de TikTok (ej: "CÓMO LIQUIDAR UNA DEUDA", "COBRA POR WHATSAPP").
 - Copies nativos optimizados para marketing en Venezuela:
   * "caption_tiktok": 3 líneas cortas. Línea 1 (máx 90 chars) con keyword SEO real (control de fiados, tasa BCV, Pago Móvil, bodega, licorería o sistema de ventas). Línea 2 con resultado concreto. Línea 3 con CTA doble: comenta "PULSO" + menciona PulsoPOS.web.app (sin https://).
   * "caption_instagram": copy cercano con resultado claro + PulsoPOS.web.app (link en perfil).
@@ -108,8 +110,9 @@ OBJETIVO:
 Devuelve SOLO JSON válido con esta forma exacta:
 {
   "topic": "${episode?.title || topicHint}",
+  "chapter_label": "CAP ${String(episode?.number || 1).padStart(2, '0')}",
   "cover_title": "3-4 PALABRAS MAYUSCULAS",
-  "hook": "frase gancho hablada y escrita (max 14 palabras)",
+  "hook": "situación cotidiana real + promesa (max 15 palabras)",
   "steps": [
     {
       "badge": "etiqueta corta (max 24 chars)",
@@ -188,6 +191,7 @@ export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed)
     has_real_captures: Boolean(episode.hasRealCaptures),
     model_used: modelUsed || 'episode-curated',
     topic: generated?.topic || episode.title,
+    chapter_label: generated?.chapter_label || episode.chapter_label || `CAP ${String(episode.number || 1).padStart(2, '0')}`,
     cover_title: generated?.cover_title || episode.cover_title || '',
     hook: generated?.hook || episode.hook || episode.context || episode.title,
     cta: generated?.cta || episode.cta || pillar.cta,
@@ -278,6 +282,7 @@ async function main() {
 
   await updateJob(job.id, {
     topic: payload.topic,
+    chapter_label: payload.chapter_label || '',
     cover_title: payload.cover_title || '',
     hook: payload.hook,
     script: payload,

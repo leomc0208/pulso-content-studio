@@ -179,8 +179,40 @@ async function checkVisualFrames(stepWindows, errors, warnings) {
         const frame = await extractRawFrame(full, 0.8, 160, 346);
         const ok = checkFrameIntegrity(frame, 160, 346, `clip:${f}`, errors);
         checked.push({ target: `clip:${f}`, ok });
+        // Revisión estricta de splash/logo fantasma al inicio del primer clip (t=0.05s)
+        if (f === clipFiles[0]) {
+          const first = await extractRawFrame(full, 0.05, 160, 346);
+          const headerCard = analyzeRegion(first, 160, 8, 38, 72, 70);
+          if (headerCard.mean > 115 && headerCard.stdDev < 65) {
+            errors.push(
+              `QA visual [clip:${f}@0.05s]: posible pantalla lavada o logo splash a medio cargar (luma=${headerCard.mean.toFixed(1)}, std=${headerCard.stdDev.toFixed(1)})`
+            );
+          }
+        }
       } catch (err) {
         errors.push(`QA visual [clip:${f}]: ${err.message}`);
+      }
+    }
+  }
+
+  // 1b) Revisar que el póster del hook (01-*.png) no esté lavado a mitad del splash
+  const screensDir = path.join(projectDir, 'assets/screens');
+  if (await exists(screensDir)) {
+    const posters = (await fs.readdir(screensDir)).filter((f) => /^01-.*\.png$/i.test(f));
+    for (const f of posters) {
+      const full = path.join(screensDir, f);
+      try {
+        const pf = await extractRawFrame(full, 0, 160, 346);
+        const ok = checkFrameIntegrity(pf, 160, 346, `poster:${f}`, errors);
+        const headerCard = analyzeRegion(pf, 160, 8, 38, 72, 70);
+        if (headerCard.mean > 115 && headerCard.stdDev < 65) {
+          errors.push(
+            `QA visual [poster:${f}]: posible splash fantasma o baja opacidad (luma=${headerCard.mean.toFixed(1)}, std=${headerCard.stdDev.toFixed(1)})`
+          );
+        }
+        checked.push({ target: `poster:${f}`, ok });
+      } catch (err) {
+        errors.push(`QA visual [poster:${f}]: ${err.message}`);
       }
     }
   }
