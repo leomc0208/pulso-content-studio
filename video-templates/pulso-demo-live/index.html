@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+    <title>Pulso-POS Live Hybrid Demo (9:16)</title>
+    <style>
+      :root {
+        --bg: #070C18;
+        --navy: #0F172A;
+        --blue: #1E3A8A;
+        --emerald: #10B981;
+        --emerald-soft: #6EE7B7;
+        --amber: #F59E0B;
+        --text: #F8FAFC;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      html, body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(30, 58, 138, 0.62), transparent 46%),
+          radial-gradient(circle at 86% 74%, rgba(16, 185, 129, 0.30), transparent 44%),
+          radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.92), transparent 72%),
+          var(--bg);
+      }
+
+      .bg-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+        background-size: 64px 64px;
+        z-index: 1;
+      }
+
+      .glow-orb {
+        position: absolute;
+        left: 50%;
+        top: 44%;
+        width: 820px;
+        height: 820px;
+        margin-left: -410px;
+        margin-top: -410px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(30, 58, 138, 0.56) 0%, rgba(16, 185, 129, 0.16) 46%, transparent 72%);
+        z-index: 2;
+      }
+
+      /* Barra de progreso continua arriba */
+      .progress-track {
+        position: absolute;
+        top: 86px;
+        left: 64px;
+        right: 64px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(248, 250, 252, 0.14);
+        overflow: hidden;
+        z-index: 40;
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #38BDF8 0%, #10B981 100%);
+        transform-origin: left center;
+      }
+
+      .top-bar {
+        position: absolute;
+        top: 118px;
+        left: 64px;
+        right: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 35;
+      }
+
+      .brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 24px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 2px solid rgba(248, 250, 252, 0.18);
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .brand-dot {
+        width: 15px;
+        height: 15px;
+        border-radius: 999px;
+        background: var(--emerald);
+        box-shadow: 0 0 14px var(--emerald);
+      }
+
+      .series-chip {
+        padding: 12px 22px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.16);
+        border: 2px solid rgba(16, 185, 129, 0.5);
+        color: var(--emerald-soft);
+        font-size: 23px;
+        font-weight: 800;
+      }
+
+      div.clip {
+        position: absolute;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+      }
+
+      /* Hook inicial */
+      .hook-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 238px 72px 0;
+      }
+
+      .hook-title {
+        text-align: center;
+        font-size: 56px;
+        line-height: 1.09;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        text-shadow: 0 14px 44px rgba(0, 0, 0, 0.72);
+      }
+      .hook-title .hl { color: var(--emerald); }
+
+      /* iPhone 3D persistente (cero parpadeo entre pasos) */
+      .phone-perspective {
+        position: absolute;
+        left: 50%;
+        top: 274px;
+        width: 536px;
+        height: 1122px;
+        margin-left: -268px;
+        perspective: 1600px;
+        z-index: 12;
+      }
+
+      .phone-shell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 74px;
+        padding: 16px;
+        background: linear-gradient(155deg, #475569 0%, #0F172A 40%, #1E293B 100%);
+        border: 3px solid rgba(248, 250, 252, 0.28);
+        box-shadow:
+          0 54px 120px rgba(0, 0, 0, 0.78),
+          0 0 90px rgba(16, 185, 129, 0.16),
+          inset 0 0 0 2px rgba(0, 0, 0, 0.65);
+      }
+
+      .phone-screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 58px;
+        overflow: hidden;
+        background: #F8FAFC;
+      }
+
+      .phone-island {
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 82px;
+        height: 14px;
+        margin-left: -41px;
+        border-radius: 999px;
+        background: #020617;
+        z-index: 30;
+        opacity: 0.72;
+      }
+
+      .screen-poster,
+      .screen-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
+      }
+
+      .screen-poster { z-index: 1; }
+
+      /* Badge superior del paso */
+      .step-badge-wrap {
+        position: absolute;
+        top: 192px;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        z-index: 30;
+      }
+
+      .step-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 28px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 2px solid var(--emerald);
+        color: #FFFFFF;
+        font-size: 27px;
+        font-weight: 800;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+      }
+
+      .step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        background: var(--emerald);
+        color: #052E16;
+        font-size: 21px;
+        font-weight: 900;
+      }
+
+      /* Callouts flotantes laterales fuera del marco del iPhone (motion graphics + app real) */
+      .side-callout {
+        position: absolute;
+        top: 560px;
+        padding: 16px 20px;
+        border-radius: 22px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 2px solid rgba(110, 231, 183, 0.65);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        font-size: 24px;
+        font-weight: 800;
+        color: #ECFDF5;
+        z-index: 32;
+        width: 236px;
+        line-height: 1.25;
+        text-align: center;
+      }
+      .side-callout.right { right: 18px; }
+      .side-callout.left { left: 18px; top: 820px; border-color: rgba(251, 191, 36, 0.72); color: #FEF3C7; }
+
+      /* Subtítulos cinéticos en zona segura */
+      .caption-wrap {
+        position: absolute;
+        left: 64px;
+        right: 64px;
+        top: 1434px;
+        display: flex;
+        justify-content: center;
+        z-index: 32;
+      }
+
+      .caption-box {
+        max-width: 940px;
+        padding: 26px 36px;
+        border-radius: 30px;
+        background: rgba(8, 13, 25, 0.92);
+        border: 2px solid rgba(248, 250, 252, 0.18);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        text-align: center;
+        font-size: 46px;
+        line-height: 1.18;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .caption-box .hl { color: var(--emerald); }
+
+      /* CTA final */
+      .cta-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 180px 84px 320px;
+        text-align: center;
+        z-index: 40;
+      }
+
+      .cta-card {
+        width: 100%;
+        padding: 72px 56px;
+        border-radius: 48px;
+        background: linear-gradient(165deg, rgba(30, 58, 138, 0.94), rgba(15, 23, 42, 0.98));
+        border: 3px solid var(--emerald);
+        box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+      }
+
+      .cta-kicker {
+        color: var(--emerald-soft);
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 24px;
+      }
+
+      .cta-card h2 {
+        font-size: 62px;
+        line-height: 1.1;
+        font-weight: 900;
+        margin-bottom: 42px;
+      }
+
+      .cta-btn {
+        display: inline-block;
+        padding: 28px 54px;
+        border-radius: 999px;
+        background: var(--emerald);
+        color: #052E16;
+        font-size: 38px;
+        font-weight: 900;
+        box-shadow: 0 18px 46px rgba(16, 185, 129, 0.45);
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="pulso-demo-live"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+      data-duration="__TOTAL_DURATION__"
+    >
+      <div class="bg-grid"></div>
+      <div class="glow-orb"></div>
+
+      <div class="progress-track">
+        <div class="progress-fill"></div>
+      </div>
+
+      <div class="top-bar">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span>__PILLAR_LABEL__</span>
+        </div>
+        <div class="series-chip">__EPISODE_TAG__</div>
+      </div>
+
+      <!-- HOOK INICIAL (con el teléfono real visible desde el segundo 0) -->
+      <div id="hook" class="clip" data-start="0" data-duration="__HOOK_DUR__" data-track-index="1" style="z-index: 25;">
+        <div class="hook-wrap">
+          <h1 class="hook-title">__HOOK_HTML__</h1>
+        </div>
+      </div>
+
+      <!-- IPHONE 3D PERSISTENTE CON VIDEO REAL ADENTRO -->
+      <div class="phone-perspective">
+        <div class="phone-shell">
+          <div class="phone-screen">
+            <div class="phone-island"></div>
+            <img class="screen-poster" src="__POSTER_IMG__" alt="Pulso-POS" />
+            <!-- __LIVE_VIDEOS__ -->
+          </div>
+        </div>
+      </div>
+
+      <!-- OVERLAYS MOTION POR PASO (badges, callouts y subtítulos) -->
+      <!-- __STEP_OVERLAYS__ -->
+
+      <!-- CTA FINAL -->
+      <div id="cta" class="clip" data-start="__CTA_START__" data-duration="__CTA_DUR__" data-track-index="2" style="z-index: 38;">
+        <div class="cta-wrap">
+          <div class="cta-card">
+            <div class="cta-kicker">Pulso-POS · Móvil</div>
+            <h2>__CTA__</h2>
+            <div class="cta-btn">Probar Modo Demo →</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PISTAS DE VOZ (em_alex) Y SFX REALES -->
+      <!-- __AUDIO__ -->
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const totalDur = Number(document.getElementById('root').getAttribute('data-duration') || 30);
+
+      // Barra de progreso fluida durante todo el video
+      const prog = document.querySelector('.progress-fill');
+      if (prog) {
+        tl.fromTo(prog, { scaleX: 0 }, { scaleX: 1, duration: totalDur, ease: 'none' }, 0);
+      }
+
+      // Entrada 3D del iPhone + desplazamiento limpio del Hook hacia el centro del escenario
+      const phone = document.querySelector('.phone-shell');
+      const hookEl = document.getElementById('hook');
+      const ctaEl = document.getElementById('cta');
+      const hookDur = Number(hookEl?.getAttribute('data-duration') || 3.4);
+      const ctaStart = Number(ctaEl?.getAttribute('data-start') || totalDur - 3);
+
+      if (hookEl) {
+        const title = hookEl.querySelector('.hook-title');
+        tl.fromTo(title, { opacity: 0, y: 40, scale: 0.95 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'power3.out' }, 0);
+        tl.to(hookEl.firstElementChild, { opacity: 0, y: -32, duration: 0.28, ease: 'power2.in' }, Math.max(0.5, hookDur - 0.3));
+      }
+
+      if (phone) {
+        tl.fromTo(
+          phone,
+          { y: 280, scale: 0.88, rotationY: -10, rotationX: 5, opacity: 0 },
+          { y: 255, scale: 0.92, rotationY: 0, rotationX: 0, opacity: 1, duration: 0.65, ease: 'back.out(1.25)' },
+          0
+        );
+        // Al terminar el hook, el iPhone sube al protagonismo completo
+        tl.to(
+          phone,
+          { y: 0, scale: 1, duration: 0.55, ease: 'power3.inOut' },
+          Math.max(0.4, hookDur - 0.25)
+        );
+        // Al llegar al CTA final, el iPhone se aleja con elegancia
+        tl.to(
+          phone,
+          { scale: 0.86, opacity: 0.16, y: 40, duration: 0.45, ease: 'power2.inOut' },
+          Math.max(hookDur + 0.5, ctaStart - 0.22)
+        );
+      }
+
+      // Overlays cinéticos de cada paso
+      document.querySelectorAll('div.step-overlay-clip').forEach((clip) => {
+        const start = Number(clip.getAttribute('data-start') || 0);
+        const dur = Number(clip.getAttribute('data-duration') || 4);
+        const badge = clip.querySelector('.step-pill');
+        const caption = clip.querySelector('.caption-box');
+        const callouts = clip.querySelectorAll('.side-callout');
+
+        if (badge) {
+          tl.fromTo(badge, { opacity: 0, y: -22, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'back.out(1.5)' }, start + 0.06);
+        }
+        if (caption) {
+          tl.fromTo(caption, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power3.out' }, start + 0.1);
+        }
+        callouts.forEach((co, idx) => {
+          const fromX = co.classList.contains('right') ? 48 : -48;
+          tl.fromTo(co, { opacity: 0, x: fromX, scale: 0.88 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: 'back.out(1.5)' }, start + 0.48 + idx * 0.28);
+        });
+        tl.to(clip.firstElementChild, { opacity: 0, duration: 0.22, ease: 'power2.in' }, Math.max(start + 0.4, start + dur - 0.24));
+      });
+
+      // CTA final
+      if (ctaEl) {
+        const start = Number(ctaEl.getAttribute('data-start') || 0);
+        const card = ctaEl.querySelector('.cta-card');
+        const btn = ctaEl.querySelector('.cta-btn');
+        tl.fromTo(card, { opacity: 0, y: 48, scale: 0.93 }, { opacity: 1, y: 0, scale: 1, duration: 0.44, ease: 'back.out(1.3)' }, start);
+        tl.fromTo(btn, { scale: 0.92 }, { scale: 1.06, duration: 0.45, ease: 'power2.out' }, start + 0.36);
+      }
+
+      window.__timelines['pulso-demo-live'] = tl;
+    </script>
+  </body>
+</html>

@@ -13,6 +13,7 @@ import { uploadRenderToGitHubRelease } from './media-github.mjs';
 const execFileAsync = promisify(execFile);
 
 const scriptPath = process.env.SCRIPT_IN || path.resolve('renders/script.json');
+const liveTemplateDir = path.resolve('video-templates/pulso-demo-live');
 const demoTemplateDir = path.resolve('video-templates/pulso-demo-iphone');
 const fallbackTemplateDir = path.resolve('video-templates/pulso-vertical');
 const workDir = path.resolve('renders/project');
@@ -138,6 +139,221 @@ async function notifyTelegram(script, videoUrl) {
       parse_mode: 'Markdown',
     }),
   });
+}
+
+async function sliceLiveClip(srcVideo, startSec, endSec, targetDur, outPath) {
+  const srcDur = Math.max(0.4, endSec - startSec);
+  const timingFilter =
+    targetDur > srcDur
+      ? `tpad=stop_mode=clone:stop_duration=${(targetDur - srcDur + 0.3).toFixed(3)}`
+      : `setpts=${(targetDur / srcDur).toFixed(4)}*PTS`;
+  const vf = `trim=start=${startSec.toFixed(3)}:end=${endSec.toFixed(3)},setpts=PTS-STARTPTS,${timingFilter},fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2`;
+  await runCmd('ffmpeg', [
+    '-y',
+    '-i', srcVideo,
+    '-vf', vf,
+    '-t', targetDur.toFixed(3),
+    '-c:v', 'libx264',
+    '-preset', 'fast',
+    '-crf', '20',
+    '-g', '15',
+    '-pix_fmt', 'yuv420p',
+    '-an',
+    '-movflags', '+faststart',
+    outPath,
+  ]);
+}
+
+async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVideoPath) {
+  const episodeDir = path.resolve('video-assets/episodes', script.episode_id || '');
+
+  await fs.rm(workDir, { recursive: true, force: true });
+  await fs.cp(liveTemplateDir, workDir, { recursive: true });
+
+  const assetsDir = path.join(workDir, 'assets');
+  const screensDir = path.join(assetsDir, 'screens');
+  const clipsDir = path.join(assetsDir, 'clips');
+  await fs.mkdir(screensDir, { recursive: true });
+  await fs.mkdir(clipsDir, { recursive: true });
+
+  const posterFile = meta?.steps?.[0]?.img || script.steps?.[0]?.img || '01-cobranza.png';
+  await fs.copyFile(path.join(episodeDir, posterFile), path.join(screensDir, posterFile));
+
+  const steps = (script.steps || []).map((step, i) => {
+    const metaClip = meta?.live_clips?.find((c) => c.id === (step.id || `step-${i + 1}`)) || meta?.live_clips?.[i] || {};
+    return {
+      ...step,
+      id: step.id || `step-${i + 1}`,
+      index: i + 1,
+      liveStart: Number(metaClip.start ?? i * 3),
+      liveEnd: Number(metaClip.end ?? (i + 1) * 3),
+      callouts: metaClip.callouts || step.callouts || [],
+    };
+  });
+
+  const segments = [
+    { kind: 'hook', id: 'hook', speech: script.hook, fallbackDur: 3.4 },
+    ...steps.map((s) => ({
+      ...s,
+      kind: 'step',
+      fallbackDur: Math.max(3.2, round2(s.liveEnd - s.liveStart)),
+    })),
+    { kind: 'cta', id: 'cta', speech: script.cta, fallbackDur: 3.2 },
+  ];
+
+  const voiceTracks = [];
+  const sfxTracks = [];
+
+  if (enableTts) {
+    await logEvent('visual', `Productor sintetizando ${segments.length} locuciones (${ttsVoice}) para demo híbrida`, {
+      jobId: script.job_id,
+    });
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const res = await synthesizeSegment(seg.id, seg.speech, assetsDir, seg.fallbackDur);
+      seg.duration = res.clipDuration;
+      voiceTracks.push({ id: `voice-${seg.id}`, src: res.src, audioDuration: res.audioDuration, segRef: seg });
+      await updateAgent('visual', {
+        status: 'working',
+        current_task: `Voz ${ttsVoice} ${i + 1}/${segments.length}`,
+        progress: Math.round(15 + ((i + 1) / segments.length) * 35),
+      });
+    }
+  } else {
+    segments.forEach((seg) => {
+      seg.duration = seg.fallbackDur;
+    });
+  }
+
+  let cursor = 0;
+  for (const seg of segments) {
+    seg.start = round2(cursor);
+    cursor += seg.duration;
+  }
+  const totalDuration = round2(cursor);
+
+  const hookSeg = segments[0];
+  const stepSegs = segments.filter((s) => s.kind === 'step');
+  const ctaSeg = segments[segments.length - 1];
+
+  // Cortar video real de Playwright en clips sincronizados exactamente a la voz de Alex
+  if (shouldRender) {
+    await updateAgent('visual', {
+      status: 'working',
+      current_task: `Cortando ${stepSegs.length} clips reales de Pulso-POS...`,
+      progress: 56,
+    });
+    for (const s of stepSegs) {
+      const outClip = path.join(clipsDir, `${s.id}.mp4`);
+      await sliceLiveClip(liveVideoPath, s.liveStart, s.liveEnd, s.duration, outClip);
+    }
+  }
+
+  // SFX reales sincronizados
+  sfxTracks.push({
+    id: 'sfx-hook-in',
+    src: 'assets/sfx/whoosh-short.mp3',
+    start: 0.02,
+    duration: 0.8,
+    volume: 0.35,
+  });
+
+  stepSegs.forEach((s) => {
+    if (s.sfx) {
+      const isTap = s.sfx === 'click-soft.mp3' || s.sfx === 'pop.mp3';
+      const sfxStart = isTap
+        ? round2(s.start + Math.min(1.1, s.duration * 0.38))
+        : round2(s.start + (s.sfx === 'chime.mp3' ? 0.35 : 0.05));
+      sfxTracks.push({
+        id: `sfx-${s.id}`,
+        src: `assets/sfx/${s.sfx}`,
+        start: sfxStart,
+        duration: 1.4,
+        volume: s.sfx === 'chime.mp3' ? 0.42 : 0.30,
+      });
+    }
+  });
+
+  sfxTracks.push({
+    id: 'sfx-cta',
+    src: 'assets/sfx/chime.mp3',
+    start: round2(ctaSeg.start + 0.05),
+    duration: 1.8,
+    volume: 0.36,
+  });
+
+  const videosHtml = stepSegs
+    .map(
+      (s, idx) =>
+        `            <video id="vid-${s.id}" class="clip screen-video" src="assets/clips/${s.id}.mp4" data-start="${s.start}" data-duration="${s.duration}" data-track-index="1" muted style="z-index:${2 + idx}"></video>`
+    )
+    .join('\n');
+
+  const overlaysHtml = stepSegs
+    .map((s) => {
+      const calloutsHtml = (s.callouts || [])
+        .slice(0, 2)
+        .map((c) => {
+          const side = c.side === 'left' ? 'left' : 'right';
+          const textHtml = escapeHtml(c.text || '').replace(/\n/g, '<br />');
+          return `          <div class="side-callout ${side}">${textHtml}</div>`;
+        })
+        .join('\n');
+
+      return `
+      <div
+        id="${s.id}"
+        class="clip step-overlay-clip"
+        data-start="${s.start}"
+        data-duration="${s.duration}"
+        data-track-index="2"
+        style="z-index: 26;"
+      >
+        <div>
+          <div class="step-badge-wrap">
+            <div class="step-pill">
+              <span class="step-num">${s.index}</span>
+              <span>${escapeHtml(String(s.badge || '').replace(/^(Paso\s*\d+|Listo)\s*[·:\-]\s*/i, ''))}</span>
+            </div>
+          </div>
+${calloutsHtml}
+          <div class="caption-wrap">
+            <div class="caption-box">${highlightText(s.caption, s.highlight)}</div>
+          </div>
+        </div>
+      </div>`;
+    })
+    .join('\n');
+
+  const audioHtml = [
+    ...voiceTracks.map(
+      (t) =>
+        `      <audio id="${t.id}" class="clip" src="${t.src}" data-start="${t.segRef.start}" data-duration="${t.audioDuration}" data-track-index="3"></audio>`
+    ),
+    ...sfxTracks.map(
+      (s) =>
+        `      <audio id="${s.id}" class="clip" src="${s.src}" data-start="${s.start}" data-duration="${s.duration}" data-volume="${s.volume}" data-track-index="4"></audio>`
+    ),
+  ].join('\n');
+
+  const indexPath = path.join(workDir, 'index.html');
+  let html = await fs.readFile(indexPath, 'utf8');
+  html = html
+    .replaceAll('__TOTAL_DURATION__', String(totalDuration))
+    .replaceAll('__HOOK_DUR__', String(hookSeg.duration))
+    .replaceAll('__CTA_START__', String(ctaSeg.start))
+    .replaceAll('__CTA_DUR__', String(ctaSeg.duration))
+    .replaceAll('__PILLAR_LABEL__', escapeHtml(script.pillar_label || 'Pulso-POS'))
+    .replaceAll('__EPISODE_TAG__', escapeHtml(`EP ${String(script.episode_number || 1).padStart(2, '0')} · EN VIVO`))
+    .replaceAll('__HOOK_HTML__', highlightText(script.hook, '4 segundos'))
+    .replaceAll('__POSTER_IMG__', `assets/screens/${escapeHtml(posterFile)}`)
+    .replaceAll('__CTA__', escapeHtml(script.cta))
+    .replace('<!-- __LIVE_VIDEOS__ -->', videosHtml)
+    .replace('<!-- __STEP_OVERLAYS__ -->', overlaysHtml)
+    .replace('<!-- __AUDIO__ -->', audioHtml);
+
+  await fs.writeFile(indexPath, html, 'utf8');
+  return totalDuration;
 }
 
 async function buildIphoneDemo(script, shouldRender, enableTts) {
@@ -375,15 +591,32 @@ async function main() {
 
   const episodeAssets = path.resolve('video-assets/episodes', script.episode_id || '');
   const hasReal = await exists(episodeAssets);
-  const totalDuration = hasReal
-    ? await buildIphoneDemo(script, shouldRender, enableTts)
-    : await buildFallbackTemplate(script);
+  let meta = null;
+  let liveVideoPath = null;
+  if (hasReal) {
+    const metaPath = path.join(episodeAssets, 'meta.json');
+    if (await exists(metaPath)) {
+      meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+      const candidate = path.join(episodeAssets, meta.live_video_file || 'demo-flow.webm');
+      if (meta.has_live_video && (await exists(candidate))) {
+        liveVideoPath = candidate;
+      }
+    }
+  }
+  const hasLiveVideo = Boolean(liveVideoPath);
+  const renderMode = hasLiveVideo ? 'híbrida en vivo' : hasReal ? 'iPhone real' : 'plantilla base';
+
+  const totalDuration = hasLiveVideo
+    ? await buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVideoPath)
+    : hasReal
+      ? await buildIphoneDemo(script, shouldRender, enableTts)
+      : await buildFallbackTemplate(script);
 
   if (!shouldRender) {
-    await logEvent('visual', `Composición HTML lista (${hasReal ? 'iPhone real' : 'plantilla base'})`, {
+    await logEvent('visual', `Composición HTML lista (${renderMode})`, {
       jobId: script.job_id,
     });
-    console.log(`HTML listo (${totalDuration}s, real=${hasReal})`);
+    console.log(`HTML listo (${totalDuration}s, real=${hasReal}, live=${hasLiveVideo})`);
     return;
   }
 
@@ -408,12 +641,13 @@ async function main() {
       has_voice: enableTts,
       voice: ttsVoice,
       has_real_captures: hasReal,
+      has_live_video: hasLiveVideo,
       duration_seconds: totalDuration,
     });
     await logEvent(
       'visual',
       uploaded.videoUrl
-        ? `MP4 real listo (${Math.round((buffer.length / 1024 / 1024) * 10) / 10} MB, ${totalDuration}s, voz=${ttsVoice})`
+        ? `MP4 ${renderMode} listo (${Math.round((buffer.length / 1024 / 1024) * 10) / 10} MB, ${totalDuration}s, voz=${ttsVoice})`
         : 'MP4 renderizado localmente',
       { jobId: script.job_id, level: 'success' }
     );
@@ -425,7 +659,7 @@ async function main() {
     current_task: `Listo: #${String(script.episode_number || 1).padStart(2, '0')} ${script.topic}`,
     progress: 100,
   });
-  console.log(`Render listo: ${script.job_id} (${totalDuration}s, voz=${ttsVoice}, real=${hasReal})`);
+  console.log(`Render listo: ${script.job_id} (${totalDuration}s, voz=${ttsVoice}, real=${hasReal}, live=${hasLiveVideo})`);
 }
 
 main().catch(async (err) => {

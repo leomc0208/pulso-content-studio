@@ -853,20 +853,18 @@ export default function App() {
                           </a>
                         )}
                         {job.status === 'waiting_approval' && (
-                          <>
-                            <button className="btn btn-primary" onClick={() => handleApprove(job)}>
-                              <Check size={14} /> Aprobar
-                            </button>
-                            <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
-                              <Trash2 size={14} />
-                            </button>
-                          </>
+                          <button className="btn btn-primary" onClick={() => handleApprove(job)}>
+                            <Check size={14} /> Aprobar
+                          </button>
                         )}
                         {job.status === 'published' && job.youtube_url && (
                           <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">
                             <Play size={14} /> Ver Short
                           </a>
                         )}
+                        <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     </div>
                   ))

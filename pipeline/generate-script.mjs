@@ -17,13 +17,17 @@ const outputPath = process.env.SCRIPT_OUT || path.resolve('renders/script.json')
 // Cascada priorizando los modelos altos que tienen cuota activa (override con GEMINI_MODEL)
 const MODEL_CASCADE = [
   process.env.GEMINI_MODEL,
-  'gemini-3.5-flash',
-  'gemini-3.1-pro-preview',
   'gemini-4-helium',
   'gemini-helium',
+  'gemini-3.5-flash',
+  'gemini-3.1-pro-preview',
   'gemini-3.5-flash-lite',
   'gemini-flash-latest',
 ].filter(Boolean);
+
+// Cache por proceso para no reintentar modelos sin cuota/caídos en cada idea del lote
+const skippedModels = new Set();
+let preferredModel = null;
 
 async function callGeminiModel(model, apiKey, prompt) {
   const isGemini4 = model.startsWith('gemini-4') || model === 'gemini-helium';
@@ -42,12 +46,15 @@ async function callGeminiModel(model, apiKey, prompt) {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig,
       }),
+      signal: AbortSignal.timeout(110000),
     }
   );
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`${model} -> HTTP ${res.status}: ${errText.slice(0, 180)}`);
+    const err = new Error(`${model} -> HTTP ${res.status}: ${errText.slice(0, 180)}`);
+    err.status = res.status;
+    throw err;
   }
 
   const data = await res.json();
@@ -113,14 +120,23 @@ Devuelve SOLO JSON válido con esta forma exacta:
 }
 Asegúrate de devolver exactamente ${expectedSteps} elementos en "steps" en el mismo orden de las pantallas.`;
 
-  for (const model of MODEL_CASCADE) {
+  const candidates = [
+    ...(preferredModel ? [preferredModel] : []),
+    ...MODEL_CASCADE.filter((m) => m !== preferredModel && !skippedModels.has(m)),
+  ];
+
+  for (const model of candidates) {
     try {
       console.log(`[guionista] Probando modelo: ${model}`);
       const parsed = await callGeminiModel(model, apiKey, prompt);
       if (parsed?.hook && Array.isArray(parsed?.steps) && parsed.steps.length > 0) {
+        preferredModel = model;
         return { script: parsed, modelUsed: model };
       }
     } catch (err) {
+      if (err.status === 404 || err.status === 429) {
+        skippedModels.add(model);
+      }
       console.warn(`[guionista] Fallback desde ${model}: ${err.message}`);
     }
   }
