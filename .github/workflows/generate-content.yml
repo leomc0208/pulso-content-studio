@@ -27,6 +27,11 @@ on:
         required: false
         type: boolean
         default: false
+      use_existing_script:
+        description: 'Reutilizar guion ya escrito en Firestore (evita doble llamada Gemini)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,6 +79,7 @@ jobs:
           EPISODE_ID: ${{ inputs.episode_id || '' }}
           PILLAR: ${{ inputs.pillar || '' }}
           TOPIC: ${{ inputs.topic || '' }}
+          USE_EXISTING_SCRIPT: ${{ inputs.use_existing_script == true && 'true' || 'false' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node pipeline/generate-script.mjs

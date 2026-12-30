@@ -372,6 +372,7 @@ export default function App() {
   const [expandedIdeaId, setExpandedIdeaId] = useState(null);
 
   const [selectedId, setSelectedId] = useState(null);
+  const [publisherJobId, setPublisherJobId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState('queue'); // queue | team | logs
   const [videosFilter, setVideosFilter] = useState('ready'); // ready | published
@@ -521,13 +522,20 @@ export default function App() {
 
   const handleApprove = async (job) => {
     if (canWriteLive) {
-      await updateDoc(doc(db, 'jobs', job.id), {
-        status: 'approved',
-        updated_at: new Date().toISOString(),
-      });
+      try {
+        await updateDoc(doc(db, 'jobs', job.id), {
+          status: 'approved',
+          updated_at: new Date().toISOString(),
+        });
+        setToast(`Aprobado: "${job.topic}" → en cola del Publicador (9am / 2pm / 7pm VE).`);
+        setPublisherJobId(job.id);
+      } catch (err) {
+        setToast(err?.message || 'No se pudo aprobar el video.');
+      }
       return;
     }
-    setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'published' } : j)));
+    setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'approved' } : j)));
+    setToast(`Aprobado: "${job.topic}" → en cola del Publicador.`);
   };
 
   const handleDiscard = async (job) => {
@@ -636,7 +644,7 @@ export default function App() {
 
   const activeJobs = jobs.filter((j) => j.status !== 'discarded');
   const readyRaw = activeJobs.filter(
-    (j) => j.status === 'waiting_approval' && Boolean(j.video_url) && j.qa_status === 'passed'
+    (j) => ['waiting_approval', 'approved', 'publishing'].includes(j.status) && Boolean(j.video_url) && j.qa_status === 'passed'
   );
   // Deduplicar por episode_id dejando solo el render verificado más reciente
   const seenEpisodes = new Set();
@@ -646,17 +654,33 @@ export default function App() {
     seenEpisodes.add(j.episode_id);
     return true;
   });
+  const pendingApprovalCount = readyVideos.filter((j) => j.status === 'waiting_approval').length;
   const publishedVideos = activeJobs.filter((j) => j.status === 'published');
   const plannerPills = buildPlannerPills(jobs, ideasMap);
   const inProgressItems = plannerPills.filter((it) => !it.isReady);
+
+  // Listas específicas por etapa (solo pastillas, sin video fuera de Publicador)
+  const productorPills = plannerPills.filter(
+    (it) => it.statusText === 'Renderizando' || it.statusText === 'Guion · Falta grabar' || it.isReady || it.statusText === 'En cola'
+  );
+  const qaPills = activeJobs
+    .filter((j) => j.qa_status === 'passed' || j.qa_status === 'failed')
+    .reduce((acc, j) => {
+      if (j.episode_id && acc.some((x) => x.episode_id === j.episode_id)) return acc;
+      acc.push(j);
+      return acc;
+    }, []);
+  const publisherJobs = [...readyVideos, ...publishedVideos.slice(0, 3)];
+  const activePublisherJob =
+    publisherJobs.find((j) => j.id === publisherJobId) || publisherJobs[0] || null;
+
   const visibleJobs = videosFilter === 'published' ? publishedVideos : readyVideos;
-  const pendingCount = readyVideos.length;
+  const pendingCount = pendingApprovalCount || readyVideos.length;
   const connClass = !isFirebaseEnabled ? '' : isLiveSynced ? 'live' : 'warn';
 
   const selectedMember = selectedId ? TEAM_DIRECTORY.find((m) => m.id === selectedId) : null;
   const selectedAgent = selectedId ? agents.find((a) => a.id === selectedId) : null;
   const selectedState = selectedAgent ? agentStateKey(selectedAgent) : 'paused';
-  const selectedJob = selectedId ? getAgentCurrentJob(selectedId, jobs) : null;
   const selectedLogs = selectedId
     ? logs.filter((l) => l.agent_id === selectedId).slice(0, 2)
     : [];
@@ -970,119 +994,263 @@ export default function App() {
         </div>
       )}
 
-      {/* Tarjeta al pulsar Productor, QA o Publicador: muestra el video actual */}
-      {selectedMember && selectedMember.id !== 'guionista' && selectedMember.id !== 'director' && !drawerOpen && (
-        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
+      {/* Tarjeta al pulsar Productor: lista en pastillas (SIN video) */}
+      {selectedMember && selectedMember.id === 'visual' && !drawerOpen && (
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="Productor">
           <div className="inspector-head">
             <div className="inspector-title">
               <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
               <div>
-                <strong>{selectedMember.name}</strong>
-                <span>{selectedMember.role}</span>
+                <strong>Productor</strong>
+                <span>{productorPills.length} en producción</span>
               </div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <span className={`inspector-state-pill state-${selectedState}`}>
                 {agentStateLabel[selectedState]}
               </span>
-              <button
-                type="button"
-                className="inspector-close"
-                onClick={() => setSelectedId(null)}
-                aria-label="Cerrar tarjeta"
-              >
+              <button type="button" className="inspector-close" onClick={() => setSelectedId(null)} aria-label="Cerrar tarjeta">
                 <X size={14} />
               </button>
             </div>
           </div>
 
-          {selectedJob ? (
-            <div className="inspector-job-box">
-              <div className="inspector-job-head">
-                <span className={`badge ${selectedJob.status}`}>
-                  {STATUS_LABEL[selectedJob.status] || selectedJob.status}
-                </span>
-                {selectedJob.qa_status === 'passed' && (
-                  <span className="qa-chip ok">
-                    {selectedJob.qa_metrics?.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
-                  </span>
-                )}
-                {selectedJob.qa_status === 'failed' && (
-                  <span className="qa-chip fail">Bloqueado por QA</span>
-                )}
-              </div>
-              <p className="inspector-job-title">{selectedJob.topic}</p>
-              {selectedJob.hook && <p className="inspector-job-hook">{selectedJob.hook}</p>}
-              {selectedJob.qa_metrics && (
-                <div className="qa-meta-row" style={{ marginBottom: 0 }}>
-                  {selectedJob.qa_metrics.width && (
-                    <span className="qa-chip">{selectedJob.qa_metrics.width}×{selectedJob.qa_metrics.height}</span>
-                  )}
-                  {selectedJob.qa_metrics.duration && (
-                    <span className="qa-chip">{selectedJob.qa_metrics.duration}s</span>
-                  )}
-                  {selectedJob.qa_metrics.meanVolumeDb != null && (
-                    <span className="qa-chip">{selectedJob.qa_metrics.meanVolumeDb} dB</span>
-                  )}
-                </div>
-              )}
-              {selectedJob.qa_status === 'failed' && selectedJob.qa_errors?.[0] && (
-                <p className="inspector-job-hook" style={{ color: '#fca5a5' }}>
-                  {selectedJob.qa_errors[0]}
-                </p>
-              )}
-              {selectedJob.video_url && selectedJob.qa_status === 'passed' && (
-                <SmartVideo url={selectedJob.video_url} className="inspector-job-video" compact />
-              )}
-            </div>
+          {productorPills.length === 0 ? (
+            <p className="inspector-task">Sin guiones listos todavía. Marca ideas en Guionista.</p>
           ) : (
-            <p className="inspector-task">
-              {selectedAgent?.current_task || 'En espera del próximo video.'}
-            </p>
-          )}
-
-          <div className="inspector-progress-track">
-            <div
-              className={`inspector-progress-fill state-${selectedState}`}
-              style={{ width: `${Math.max(4, Math.min(100, selectedAgent?.progress ?? 0))}%` }}
-            />
-          </div>
-
-          {!selectedJob && selectedLogs.length > 0 && (
-            <div className="inspector-logs">
-              {selectedLogs.map((l) => (
-                <div className="inspector-log" key={l.id}>{l.message}</div>
-              ))}
+            <div className="planner-pills-list">
+              {productorPills.map((pill) => {
+                const statusLabel = pill.isReady
+                  ? 'Pasó a QA / Pub.'
+                  : pill.statusText === 'Renderizando'
+                  ? 'Renderizando…'
+                  : 'Esperando grabación';
+                return (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    className={`planner-pill tone-${pill.isReady ? 'working' : pill.tone}`}
+                    onClick={() => {
+                      if (pill.isReady && pill.job) {
+                        setPublisherJobId(pill.job.id);
+                        setSelectedId('publicador');
+                      } else {
+                        setTab('queue');
+                        setVideosFilter('in_progress');
+                        setDrawerOpen(true);
+                      }
+                    }}
+                  >
+                    <span className="planner-pill-title">{pill.label}</span>
+                    <span className="planner-pill-status">{statusLabel}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           <div className="inspector-actions">
-            {selectedJob?.video_url && selectedJob.qa_status === 'passed' && (
-              <a className="btn btn-sm" href={selectedJob.video_url} target="_blank" rel="noreferrer">
-                <ExternalLink size={12} /> MP4
-              </a>
-            )}
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                setTab('queue');
-                setVideosFilter('ready');
-                setDrawerOpen(true);
-              }}
-            >
-              <Video size={13} /> Videos listos
-            </button>
             <button
               type="button"
               className="btn btn-sm"
-              onClick={() => {
-                setTab('team');
-                setDrawerOpen(true);
-              }}
+              onClick={() => setSelectedId('qa')}
             >
-              Equipo
+              Ver QA
             </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setSelectedId('publicador')}
+            >
+              <Video size={13} /> Ir a Publicador
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tarjeta al pulsar QA: lista en pastillas (SIN video) */}
+      {selectedMember && selectedMember.id === 'qa' && !drawerOpen && (
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="QA">
+          <div className="inspector-head">
+            <div className="inspector-title">
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <div>
+                <strong>QA</strong>
+                <span>{qaPills.length} auditado{qaPills.length === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className={`inspector-state-pill state-${selectedState}`}>
+                {agentStateLabel[selectedState]}
+              </span>
+              <button type="button" className="inspector-close" onClick={() => setSelectedId(null)} aria-label="Cerrar tarjeta">
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+
+          {qaPills.length === 0 ? (
+            <p className="inspector-task">Aún no hay videos renderizados para auditar.</p>
+          ) : (
+            <div className="planner-pills-list">
+              {qaPills.map((job) => {
+                const ok = job.qa_status === 'passed';
+                const statusLabel = ok
+                  ? job.qa_metrics?.motionDiff != null
+                    ? `OK · Δ${job.qa_metrics.motionDiff}`
+                    : 'QA OK'
+                  : 'Bloqueado QA';
+                return (
+                  <button
+                    key={job.id}
+                    type="button"
+                    className={`planner-pill tone-${ok ? 'working' : 'error'}`}
+                    onClick={() => {
+                      if (ok && job.video_url) {
+                        setPublisherJobId(job.id);
+                        setSelectedId('publicador');
+                      } else if (job.qa_errors?.[0]) {
+                        setToast(job.qa_errors[0]);
+                      }
+                    }}
+                  >
+                    <span className="planner-pill-title">{job.topic}</span>
+                    <span className="planner-pill-status">{statusLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="inspector-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setSelectedId('visual')}
+            >
+              Ver Productor
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setSelectedId('publicador')}
+            >
+              <Video size={13} /> Ir a Publicador
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tarjeta al pulsar Publicador: ÚNICO agente con vista previa de video para probar y aprobar */}
+      {selectedMember && selectedMember.id === 'publicador' && !drawerOpen && (
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="Publicador">
+          <div className="inspector-head">
+            <div className="inspector-title">
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <div>
+                <strong>Publicador</strong>
+                <span>Revisión final · YT / IG / TikTok</span>
+              </div>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className={`inspector-state-pill state-${selectedState}`}>
+                {agentStateLabel[selectedState]}
+              </span>
+              <button type="button" className="inspector-close" onClick={() => setSelectedId(null)} aria-label="Cerrar tarjeta">
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+
+          {publisherJobs.length > 1 && (
+            <div className="pub-selector-pills">
+              {publisherJobs.map((j) => (
+                <button
+                  key={j.id}
+                  type="button"
+                  className={`pub-sel-pill ${activePublisherJob?.id === j.id ? 'active' : ''}`}
+                  onClick={() => setPublisherJobId(j.id)}
+                >
+                  {j.topic.replace(/^Ep\s*\d+\s*·\s*/i, '').slice(0, 18)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {toast && (
+            <div className="guionista-active-banner" style={{ marginBottom: 8 }}>
+              {toast}
+            </div>
+          )}
+
+          {activePublisherJob ? (
+            <div className="inspector-job-box">
+              <div className="inspector-job-head">
+                <span className={`badge ${activePublisherJob.status}`}>
+                  {activePublisherJob.status === 'approved'
+                    ? 'Aprobado · Turno 9am/2pm/7pm VE'
+                    : STATUS_LABEL[activePublisherJob.status] || activePublisherJob.status}
+                </span>
+                <span className="qa-chip ok">
+                  {activePublisherJob.qa_metrics?.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                </span>
+              </div>
+              <p className="inspector-job-title">{activePublisherJob.topic}</p>
+              {activePublisherJob.hook && <p className="inspector-job-hook">{activePublisherJob.hook}</p>}
+              {activePublisherJob.qa_metrics && (
+                <div className="qa-meta-row" style={{ marginBottom: 0 }}>
+                  {activePublisherJob.qa_metrics.width && (
+                    <span className="qa-chip">{activePublisherJob.qa_metrics.width}×{activePublisherJob.qa_metrics.height}</span>
+                  )}
+                  {activePublisherJob.qa_metrics.duration && (
+                    <span className="qa-chip">{activePublisherJob.qa_metrics.duration}s</span>
+                  )}
+                  {activePublisherJob.qa_metrics.meanVolumeDb != null && (
+                    <span className="qa-chip">{activePublisherJob.qa_metrics.meanVolumeDb} dB</span>
+                  )}
+                </div>
+              )}
+              {activePublisherJob.video_url && (
+                <SmartVideo url={activePublisherJob.video_url} className="inspector-job-video" compact />
+              )}
+            </div>
+          ) : (
+            <p className="inspector-task">
+              No hay videos terminados todavía para probar o publicar.
+            </p>
+          )}
+
+          <div className="inspector-actions">
+            {activePublisherJob?.video_url && (
+              <a className="btn btn-sm" href={activePublisherJob.video_url} target="_blank" rel="noreferrer">
+                <ExternalLink size={12} /> MP4
+              </a>
+            )}
+            {activePublisherJob?.status === 'waiting_approval' && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => handleApprove(activePublisherJob)}
+              >
+                <Check size={13} /> Aprobar
+              </button>
+            )}
+            {activePublisherJob?.status === 'approved' && (
+              <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
+                ✓ Aprobado en cola
+              </span>
+            )}
+            {activePublisherJob && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                style={{ width: 34, minHeight: 34 }}
+                onClick={() => handleDiscard(activePublisherJob)}
+                aria-label="Descartar"
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1283,6 +1451,11 @@ export default function App() {
                             <button className="btn btn-primary" onClick={() => handleApprove(job)}>
                               <Check size={14} /> Aprobar
                             </button>
+                          )}
+                          {job.status === 'approved' && (
+                            <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
+                              ✓ Aprobado en cola
+                            </span>
                           )}
                           {job.status === 'published' && job.youtube_url && (
                             <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">

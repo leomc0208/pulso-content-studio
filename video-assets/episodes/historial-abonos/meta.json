@@ -1,0 +1,75 @@
+{
+  "episode_id": "historial-abonos",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "scale": 1
+  },
+  "has_live_video": true,
+  "live_video_file": "demo-flow.webm",
+  "steps": [
+    {
+      "img": "01-cover.png"
+    },
+    {
+      "img": "01-cover.png"
+    },
+    {
+      "img": "01-cover.png"
+    },
+    {
+      "img": "01-cover.png"
+    }
+  ],
+  "live_clips": [
+    {
+      "id": "step-1",
+      "start": 3.55,
+      "end": 6.04,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Cliente con\nabonos"
+        }
+      ]
+    },
+    {
+      "id": "step-2",
+      "start": 6.04,
+      "end": 7.66,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Historial\ncompleto"
+        }
+      ]
+    },
+    {
+      "id": "step-3",
+      "start": 7.66,
+      "end": 10.06,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Fechas y\nmontos"
+        },
+        {
+          "side": "left",
+          "text": "Total abonado\n+$20.00"
+        }
+      ]
+    },
+    {
+      "id": "step-4",
+      "start": 10.06,
+      "end": 11.86,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Prueba sin\ndiscusiones"
+        }
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-30T12:57:57Z"
+}

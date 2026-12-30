@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   scripts:
@@ -30,9 +31,11 @@ jobs:
         working-directory: pipeline
         run: npm install
 
-      - name: Generar guiones en orden (Gemini API)
+      - name: Generar guiones y auto-encadenar Productor (sin confirmación)
         env:
           MAX_BATCH: ${{ inputs.max_batch || '5' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: node pipeline/process-ideas.mjs

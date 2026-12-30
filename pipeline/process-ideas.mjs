@@ -72,6 +72,7 @@ async function main() {
     const payload = mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed);
 
     const hasDir = await fs.access(path.resolve('video-assets/episodes', episode.id)).then(() => true).catch(() => false);
+    const hasLiveWebm = await fs.access(path.resolve('video-assets/episodes', episode.id, 'demo-flow.webm')).then(() => true).catch(() => false);
 
     await db.collection('ideas').doc(item.id).set(
       {
@@ -79,6 +80,7 @@ async function main() {
         script: payload,
         model_used: payload.model_used,
         has_real_captures: hasDir,
+        has_live_video: hasLiveWebm,
         error: null,
         updated_at: new Date().toISOString(),
       },
@@ -100,7 +102,95 @@ async function main() {
   });
 }
 
-main().catch(async (err) => {
+async function dispatchAutoProduction(db) {
+  const token = process.env.GITHUB_TOKEN;
+  const repo = process.env.GITHUB_REPOSITORY;
+  if (!token || !repo) {
+    console.log('[auto-produce] Sin GITHUB_TOKEN/GITHUB_REPOSITORY; se omite disparo automático.');
+    return;
+  }
+
+  const [ideasSnap, jobsSnap] = await Promise.all([
+    db.collection('ideas').where('status', '==', 'script_ready').get(),
+    db.collection('jobs').get(),
+  ]);
+
+  const busyEpisodes = new Set();
+  for (const doc of jobsSnap.docs) {
+    const j = doc.data();
+    if (!j.episode_id || j.status === 'discarded') continue;
+    if (['queued', 'scripting', 'rendering', 'waiting_approval', 'approved', 'publishing', 'published'].includes(j.status)) {
+      // Si es waiting_approval/approved/published con QA aprobado o en progreso, no duplicar
+      if (j.status === 'waiting_approval' && j.qa_status === 'failed') continue;
+      busyEpisodes.add(j.episode_id);
+    }
+  }
+
+  const readyIdeas = ideasSnap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((it) => {
+      const epId = it.episode_id || it.id;
+      return epId && !busyEpisodes.has(epId);
+    })
+    .sort((a, b) => {
+      const ea = findEpisode(a.episode_id || a.id)?.number ?? 99;
+      const eb = findEpisode(b.episode_id || b.id)?.number ?? 99;
+      return ea - eb;
+    });
+
+  let dispatched = 0;
+  for (const item of readyIdeas) {
+    if (dispatched >= 5) break; // Hasta 5 renders automáticos por corrida
+    const epId = item.episode_id || item.id;
+    const hasLiveWebm = await fs
+      .access(path.resolve('video-assets/episodes', epId, 'demo-flow.webm'))
+      .then(() => true)
+      .catch(() => false);
+    if (!hasLiveWebm) continue;
+
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/generate-content.yml/dispatches`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ref: 'main',
+          inputs: {
+            episode_id: epId,
+            pillar: 'pulso',
+            skip_render: 'false',
+            use_existing_script: 'true',
+          },
+        }),
+      }
+    );
+
+    if (res.ok) {
+      dispatched++;
+      await logEvent('director', `Auto-encadenado a Productor: ${epId} (sin esperar confirmación)`, { level: 'info' });
+      console.log(`[auto-produce] Disparado generate-content.yml para ${epId}`);
+    } else {
+      console.warn(`[auto-produce] Error HTTP ${res.status} para ${epId}: ${(await res.text()).slice(0, 180)}`);
+    }
+  }
+}
+
+async function run() {
+  if (!isFirebaseConfigured()) {
+    console.log('[process-ideas] FIREBASE_SERVICE_ACCOUNT_JSON no configurado.');
+    return;
+  }
+  await seedAgentsIfNeeded();
+  const db = getDb();
+  await main();
+  await dispatchAutoProduction(db);
+}
+
+run().catch(async (err) => {
   console.error(err);
   await updateAgent('guionista', { status: 'error', current_task: err.message, progress: 0 });
   process.exit(1);

@@ -100,7 +100,7 @@ export const EPISODES = [
     feature: 'Botón + → NewCustomerModal: nombre, teléfono WhatsApp con código país y cédula → guardar',
     scope: 'Crear la ficha de un cliente nuevo con nombre, WhatsApp internacional y cédula para tenerlo listo.',
     exclude: 'NO explicar cómo registrar un abono (#1), ni cómo enviar recordatorios de cobro (#3), ni cómo hacer una venta fiada (#8).',
-    hasRealCaptures: false,
+    hasRealCaptures: true,
   },
   {
     id: 'recordatorios-whatsapp',
@@ -113,7 +113,7 @@ export const EPISODES = [
     feature: 'WhatsAppRemindersModal: filtrar Vencidos / Por vencer → mensaje listo → Enviar Aviso a WhatsApp',
     scope: 'Abrir recordatorios por WhatsApp, elegir vencidos o por vencer y disparar el mensaje redactado en 1 toque.',
     exclude: 'NO explicar cómo agregar clientes (#2), ni abonos parciales (#1), ni cómo usar los filtros principales de la lista (#6).',
-    hasRealCaptures: false,
+    hasRealCaptures: true,
   },
   {
     id: 'liquidar-deuda',
@@ -126,7 +126,7 @@ export const EPISODES = [
     feature: 'Ficha del cliente → botón verde Liquidar ($) → pasa a Al día y suma en Cobrado Hoy',
     scope: 'Saldar una deuda completa de un solo toque con Liquidar y ver cómo pasa a Al día.',
     exclude: 'NO explicar abonos parciales (#1) ni el historial de pagos (#5).',
-    hasRealCaptures: false,
+    hasRealCaptures: true,
   },
   {
     id: 'historial-abonos',
@@ -139,7 +139,7 @@ export const EPISODES = [
     feature: 'CustomerAbonoHistoryModal + DebtDetailsModal: fecha, monto, método y productos de cada compra',
     scope: 'Consultar el historial de abonos y detalle de compras fiadas para resolver cualquier duda con fechas y montos.',
     exclude: 'NO explicar cómo registrar un nuevo abono (#1) ni cómo liquidar (#4).',
-    hasRealCaptures: false,
+    hasRealCaptures: true,
   },
   {
     id: 'filtros-cobranza',
@@ -152,7 +152,7 @@ export const EPISODES = [
     feature: 'Píldoras de filtro en vivo: Todos / Vencen Hoy / Vencidos / Sin Deuda',
     scope: 'Usar las píldoras de filtro superior para ver en segundos quién vence hoy y quién ya está vencido.',
     exclude: 'NO explicar el modal de mensajes de WhatsApp (#3) ni cómo abonar (#1).',
-    hasRealCaptures: false,
+    hasRealCaptures: true,
   },
 
   // Módulo 2: Vender / POS

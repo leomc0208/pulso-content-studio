@@ -1,0 +1,71 @@
+{
+  "episode_id": "filtros-cobranza",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "scale": 1
+  },
+  "has_live_video": true,
+  "live_video_file": "demo-flow.webm",
+  "steps": [
+    {
+      "img": "01-cover.png"
+    },
+    {
+      "img": "01-cover.png"
+    },
+    {
+      "img": "01-cover.png"
+    },
+    {
+      "img": "01-cover.png"
+    }
+  ],
+  "live_clips": [
+    {
+      "id": "step-1",
+      "start": 3.53,
+      "end": 6.01,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Filtro:\nVencen Hoy"
+        }
+      ]
+    },
+    {
+      "id": "step-2",
+      "start": 6.01,
+      "end": 7.79,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Prioridad:\nVencidos"
+        }
+      ]
+    },
+    {
+      "id": "step-3",
+      "start": 7.79,
+      "end": 9.53,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Clientes\nal día"
+        }
+      ]
+    },
+    {
+      "id": "step-4",
+      "start": 9.53,
+      "end": 11.98,
+      "callouts": [
+        {
+          "side": "right",
+          "text": "Control en\nsegundos"
+        }
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-30T12:58:09Z"
+}

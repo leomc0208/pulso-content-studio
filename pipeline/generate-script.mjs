@@ -221,14 +221,39 @@ async function main() {
     progress: 100,
   });
 
-  // AGENTE 2: Guionista (Gemini modelo alto)
-  await updateAgent('guionista', {
-    status: 'working',
-    current_task: `Escribiendo guion (${process.env.GEMINI_API_KEY ? 'Gemini Pro' : 'curado'})...`,
-    progress: 55,
-  });
+  // AGENTE 2: Guionista (reutiliza guion ya redactado en Firestore si existe y se pidió auto-encadenado)
+  let generated = null;
+  let modelUsed = null;
+  if (process.env.USE_EXISTING_SCRIPT === 'true' && process.env.FIREBASE_SERVICE_ACCOUNT_JSON && episode.id) {
+    try {
+      const adminMod = await import('firebase-admin');
+      const admin = adminMod.default;
+      if (!admin.apps.length) {
+        admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)) });
+      }
+      const snap = await admin.firestore().collection('ideas').doc(episode.id).get();
+      const existing = snap.exists ? snap.data()?.script : null;
+      if (existing?.hook && Array.isArray(existing?.steps) && existing.steps.length > 0) {
+        generated = existing;
+        modelUsed = existing.model_used || snap.data()?.model_used || 'firestore-script';
+        console.log(`[guionista] Reutilizando guion ya aprobado de Firestore para ${episode.id} (${modelUsed})`);
+      }
+    } catch (err) {
+      console.warn(`[guionista] No se pudo leer guion previo de Firestore: ${err.message}`);
+    }
+  }
 
-  const { script: generated, modelUsed } = await generateWithTopGemini(episode, pillar, requestedTopic);
+  if (!generated) {
+    await updateAgent('guionista', {
+      status: 'working',
+      current_task: `Escribiendo guion (${process.env.GEMINI_API_KEY ? 'Gemini 4' : 'curado'})...`,
+      progress: 55,
+    });
+    const res = await generateWithTopGemini(episode, pillar, requestedTopic);
+    generated = res.script;
+    modelUsed = res.modelUsed;
+  }
+
   const payload = {
     job_id: job.id,
     ...mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed),

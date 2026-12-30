@@ -180,12 +180,17 @@ async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVi
   const posterFile = meta?.steps?.[0]?.img || script.steps?.[0]?.img || '01-cobranza.png';
   await fs.copyFile(path.join(episodeDir, posterFile), path.join(screensDir, posterFile));
 
-  const steps = (script.steps || []).map((step, i) => {
-    const metaClip = meta?.live_clips?.find((c) => c.id === (step.id || `step-${i + 1}`)) || meta?.live_clips?.[i] || {};
+  const liveClips = meta?.live_clips || [];
+  const defaultSfx = (i, total) => (i === 0 ? 'whoosh-short.mp3' : i === total - 1 ? 'chime.mp3' : i % 2 === 1 ? 'click-soft.mp3' : 'pop.mp3');
+  const scriptSteps = script.steps || [];
+  const steps = scriptSteps.map((step, i) => {
+    const fallbackIdx = Math.min(i, Math.max(0, liveClips.length - 1));
+    const metaClip = liveClips.find((c) => c.id === (step.id || `step-${i + 1}`)) || liveClips[fallbackIdx] || {};
     return {
       ...step,
       id: step.id || `step-${i + 1}`,
       index: i + 1,
+      sfx: step.sfx || defaultSfx(i, scriptSteps.length),
       liveStart: Number(metaClip.start ?? i * 3),
       liveEnd: Number(metaClip.end ?? (i + 1) * 3),
       callouts: metaClip.callouts || step.callouts || [],
