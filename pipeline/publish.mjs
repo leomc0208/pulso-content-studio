@@ -132,8 +132,14 @@ async function sendTikTokDraft(job) {
     return { status: 'skipped_manual_telegram' };
   }
 
-  // Modo upload-to-inbox: llega como borrador a tu app de TikTok (gratis, sin auditoría)
-  const res = await fetch('https://open.tiktokapis.com/v2/post/publish/inbox/video/init/', {
+  // Descargar MP4 temporal en memoria (5-8 MB) para subir por bytes sin verificar dominio
+  const videoRes = await fetch(job.video_url);
+  if (!videoRes.ok) throw new Error(`No se pudo descargar MP4 para TikTok: ${videoRes.status}`);
+  const videoBuffer = Buffer.from(await videoRes.arrayBuffer());
+  const videoSize = videoBuffer.length;
+
+  // Paso 1: Iniciar subida de borrador (upload-to-inbox FILE_UPLOAD, gratis y sin auditoría)
+  const initRes = await fetch('https://open.tiktokapis.com/v2/post/publish/inbox/video/init/', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${ttToken}`,
@@ -141,14 +147,34 @@ async function sendTikTokDraft(job) {
     },
     body: JSON.stringify({
       source_info: {
-        source: 'PULL_FROM_URL',
-        video_url: job.video_url,
+        source: 'FILE_UPLOAD',
+        video_size: videoSize,
+        chunk_size: videoSize,
+        total_chunk_count: 1,
       },
     }),
   });
-  if (!res.ok) throw new Error(`TikTok draft error: ${res.status} ${await res.text()}`);
-  const data = await res.json();
-  return { status: 'draft_sent', publish_id: data?.data?.publish_id };
+  if (!initRes.ok) throw new Error(`TikTok draft init error: ${initRes.status} ${await initRes.text()}`);
+  const data = await initRes.json();
+  const uploadUrl = data?.data?.upload_url;
+  const publishId = data?.data?.publish_id;
+  if (!uploadUrl) {
+    throw new Error(`TikTok no devolvió upload_url: ${JSON.stringify(data)}`);
+  }
+
+  // Paso 2: Enviar bytes del MP4 directo a upload_url
+  const putRes = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'video/mp4',
+      'Content-Length': String(videoSize),
+      'Content-Range': `bytes 0-${videoSize - 1}/${videoSize}`,
+    },
+    body: videoBuffer,
+  });
+  if (!putRes.ok) throw new Error(`TikTok file upload error: ${putRes.status} ${await putRes.text()}`);
+
+  return { status: 'draft_sent', publish_id: publishId };
 }
 
 async function main() {
