@@ -51,28 +51,28 @@ jobs:
         working-directory: pipeline
         run: npm install
 
-      - name: Instalar FFmpeg y espeak-ng (voz Kokoro en español)
+      - name: Instalar FFmpeg y Python venv (voz Edge TTS)
         if: ${{ !inputs.skip_render }}
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng python3-venv
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv
 
-      - name: Cachear entorno Python y modelo Kokoro TTS
+      - name: Cachear entorno Python y HyperFrames
         if: ${{ !inputs.skip_render }}
         uses: actions/cache@v4
         with:
           path: |
-            /tmp/kokoro-venv
+            /tmp/edge-tts-venv
             ~/.cache/hyperframes
-          key: kokoro-tts-${{ runner.os }}-v1
+          key: edge-tts-${{ runner.os }}-v1
 
-      - name: Instalar kokoro-onnx y soundfile
+      - name: Instalar edge-tts (voz Sebastián VE)
         if: ${{ !inputs.skip_render }}
         run: |
-          if [ ! -x /tmp/kokoro-venv/bin/python ]; then
-            python3 -m venv /tmp/kokoro-venv
-            /tmp/kokoro-venv/bin/pip install --upgrade pip
-            /tmp/kokoro-venv/bin/pip install kokoro-onnx soundfile
+          if [ ! -x /tmp/edge-tts-venv/bin/python ]; then
+            python3 -m venv /tmp/edge-tts-venv
+            /tmp/edge-tts-venv/bin/pip install --upgrade pip
+            /tmp/edge-tts-venv/bin/pip install edge-tts
           fi
-          echo "HYPERFRAMES_PYTHON=/tmp/kokoro-venv/bin/python" >> "$GITHUB_ENV"
+          echo "EDGE_TTS_PYTHON=/tmp/edge-tts-venv/bin/python" >> "$GITHUB_ENV"
 
       - name: 1-2. Planificador + Guionista (Gemini Pro)
         env:
@@ -84,12 +84,13 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node pipeline/generate-script.mjs
 
-      - name: 3. Productor de Video (HyperFrames + Alex + SFX)
+      - name: 3. Productor de Video (HyperFrames + Sebastián VE + Karaoke + SFX)
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
           SKIP_UPLOAD: 'true'
-          TTS_VOICE: em_alex
-          TTS_SPEED: '1.08'
+          TTS_ENGINE: edge-tts
+          TTS_VOICE: es-VE-SebastianNeural
+          TTS_RATE: '+6%'
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           MEDIA_REPO: ${{ github.repository }}
           MEDIA_GITHUB_TOKEN: ${{ github.token }}
@@ -98,8 +99,9 @@ jobs:
       - name: 4. Control de Calidad / Corrector (QA + auto-reintento)
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
-          TTS_VOICE: em_alex
-          TTS_SPEED: '1.08'
+          TTS_ENGINE: edge-tts
+          TTS_VOICE: es-VE-SebastianNeural
+          TTS_RATE: '+6%'
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
           if ! node pipeline/qa-check.mjs; then
@@ -115,6 +117,7 @@ jobs:
       - name: Subir MP4 verificado a GitHub Releases y avisar Telegram
         if: ${{ !inputs.skip_render }}
         env:
+          TTS_VOICE: es-VE-SebastianNeural
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           MEDIA_REPO: ${{ github.repository }}
           MEDIA_GITHUB_TOKEN: ${{ github.token }}
@@ -143,12 +146,12 @@ jobs:
               release_id: up.releaseId,
               release_tag: up.tagName,
               has_voice: true,
-              voice: "em_alex",
+              voice: process.env.TTS_VOICE || "es-VE-SebastianNeural",
               has_real_captures: Boolean(script.has_real_captures),
               duration_seconds: durationSeconds,
             });
             await updateAgent("visual", { status: "waiting_approval", current_task: `Listo: ${script.topic}`, progress: 100 });
-            await logEvent("visual", `MP4 verificado subido (${Math.round(buf.length/1024/1024*10)/10} MB${durationSeconds ? `, ${durationSeconds}s` : ""})`, { jobId: script.job_id, level: "success" });
+            await logEvent("visual", `MP4 verificado subido (${Math.round(buf.length/1024/1024*10)/10} MB${durationSeconds ? `, ${durationSeconds}s` : ""}, voz=${process.env.TTS_VOICE || "es-VE-SebastianNeural"})`, { jobId: script.job_id, level: "success" });
             const token = process.env.TELEGRAM_BOT_TOKEN;
             const chatId = process.env.TELEGRAM_CHAT_ID;
             if (token && chatId && up.videoUrl) {

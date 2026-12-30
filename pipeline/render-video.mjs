@@ -1,7 +1,7 @@
-// Agente 3: Productor de Video (HyperFrames + Voz masculina Alex + Mockup iPhone real + SFX)
+// Agente 3: Productor de Video (HyperFrames + Voz masculina Sebastián VE + Mockup iPhone real + SFX)
 // Toma script.json (con steps[] y capturas reales en video-assets/episodes/<id>/),
-// genera narración en español (em_alex), mide duraciones reales con ffprobe,
-// inyecta zoom/tap/subtítulos/SFX y renderiza MP4 1080x1920.
+// genera narración en español (es-VE-SebastianNeural vía edge-tts con timestamps por palabra),
+// mide duraciones reales con ffprobe, inyecta karaoke/SFX y renderiza MP4 1080x1920.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -22,8 +22,12 @@ const outputMp4 = path.resolve('renders/output.mp4');
 const hfBin = process.env.HYPERFRAMES_BIN || 'npx';
 const hfPkg = process.env.HYPERFRAMES_PKG || 'hyperframes@0.10.80';
 const hfArgs = hfBin === 'npx' ? ['--yes', hfPkg] : [];
-const ttsVoice = process.env.TTS_VOICE || 'em_alex';
+const ttsEngine = process.env.TTS_ENGINE || 'edge-tts';
+const ttsVoice = process.env.TTS_VOICE || (ttsEngine === 'kokoro' ? 'em_alex' : 'es-VE-SebastianNeural');
 const ttsSpeed = process.env.TTS_SPEED || '1.08';
+const ttsRate = process.env.TTS_RATE || '+6%';
+const edgeTtsPython = process.env.EDGE_TTS_PYTHON || 'python3';
+const edgeTtsScript = path.resolve('pipeline/edge_tts_synth.py');
 
 function runCmd(bin, args, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -60,6 +64,7 @@ function highlightText(caption = '', highlight = '') {
 function cleanSpeechText(text = '') {
   return String(text)
     .replace(/PulsoPOS\.web\.app/gi, 'Pulso P O S punto web punto app')
+    .replace(/\bBCV\b/g, 'B C V')
     .replace(/[→👇🚀🎬✨●○✓]/g, ' ')
     .replace(/\+/g, 'más ')
     .replace(/\$/g, 'dólares ')
@@ -69,6 +74,60 @@ function cleanSpeechText(text = '') {
 
 function round2(n) {
   return Math.round(n * 100) / 100;
+}
+
+function chunkKaraokeWords(words = [], maxWords = 3, maxChars = 22) {
+  const chunks = [];
+  let cur = [];
+  let curLen = 0;
+  for (const w of words) {
+    const token = String(w.w || '').trim();
+    if (!token) continue;
+    const nextLen = curLen + token.length + (cur.length ? 1 : 0);
+    if (cur.length >= maxWords || (cur.length > 0 && nextLen > maxChars)) {
+      chunks.push(cur);
+      cur = [];
+      curLen = 0;
+    }
+    cur.push({ t: Number(w.t || 0), d: Math.max(0.08, Number(w.d || 0.2)), w: token });
+    curLen += token.length + (cur.length > 1 ? 1 : 0);
+  }
+  if (cur.length) chunks.push(cur);
+  return chunks;
+}
+
+function buildKaraokeHtml(words = [], segStart = 0, segDur = 3, fallbackCaption = '', fallbackHighlight = '') {
+  if (!Array.isArray(words) || words.length === 0) {
+    return `<div class="caption-box">${highlightText(fallbackCaption, fallbackHighlight)}</div>`;
+  }
+  const chunks = chunkKaraokeWords(words, 3, 22);
+  const segEnd = round2(segStart + segDur);
+  const chunkHtml = chunks
+    .map((chunk, ci) => {
+      const kStart = round2(segStart + Math.max(0, chunk[0].t - 0.04));
+      const nextChunkFirst = chunks[ci + 1]?.[0]?.t;
+      const lastWord = chunk[chunk.length - 1];
+      const kEnd = round2(
+        nextChunkFirst !== undefined
+          ? Math.max(kStart + 0.16, segStart + nextChunkFirst - 0.02)
+          : Math.min(segEnd - 0.06, segStart + lastWord.t + lastWord.d + 0.45)
+      );
+      const wordSpans = chunk
+        .map((w, wi) => {
+          const wStart = round2(segStart + w.t);
+          const nextWordT = chunk[wi + 1]?.t;
+          const wEnd = round2(
+            nextWordT !== undefined
+              ? Math.max(wStart + 0.06, segStart + nextWordT)
+              : kEnd
+          );
+          return `<span class="kw" data-w-start="${wStart}" data-w-end="${wEnd}">${escapeHtml(w.w)}</span>`;
+        })
+        .join(' ');
+      return `<div class="k-chunk" data-k-start="${kStart}" data-k-end="${kEnd}"><div class="karaoke-pill">${wordSpans}</div></div>`;
+    })
+    .join('\n');
+  return `<div class="karaoke-stage">${chunkHtml}</div>`;
 }
 
 async function exists(p) {
@@ -94,18 +153,37 @@ async function probeAudioDuration(filePath) {
 
 async function synthesizeSegment(id, text, assetsDir, fallbackDuration) {
   const clean = cleanSpeechText(text);
-  const fileName = `voice-${id}.wav`;
+  const useEdge = ttsEngine !== 'kokoro';
+  const fileName = useEdge ? `voice-${id}.mp3` : `voice-${id}.wav`;
   const outPath = path.join(assetsDir, fileName);
+  const wordsPath = path.join(assetsDir, `voice-${id}.words.json`);
+  let words = [];
 
-  await runCmd(hfBin, [
-    ...hfArgs,
-    'tts',
-    clean,
-    '--voice', ttsVoice,
-    '--lang', 'es',
-    '--speed', String(ttsSpeed),
-    '-o', outPath,
-  ]);
+  if (useEdge) {
+    await runCmd(edgeTtsPython, [
+      edgeTtsScript,
+      '--text', clean,
+      '--voice', ttsVoice,
+      '--rate', ttsRate,
+      '--out', outPath,
+      '--words', wordsPath,
+    ]);
+    try {
+      words = JSON.parse(await fs.readFile(wordsPath, 'utf8'));
+    } catch {
+      words = [];
+    }
+  } else {
+    await runCmd(hfBin, [
+      ...hfArgs,
+      'tts',
+      clean,
+      '--voice', ttsVoice,
+      '--lang', 'es',
+      '--speed', String(ttsSpeed),
+      '-o', outPath,
+    ]);
+  }
 
   const audioDur = await probeAudioDuration(outPath).catch(() => fallbackDuration);
   return {
@@ -113,6 +191,7 @@ async function synthesizeSegment(id, text, assetsDir, fallbackDuration) {
     src: `assets/${fileName}`,
     audioDuration: round2(audioDur),
     clipDuration: round2(Math.max(fallbackDuration, audioDur + 0.35)),
+    words,
   };
 }
 
@@ -218,6 +297,7 @@ async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVi
       const seg = segments[i];
       const res = await synthesizeSegment(seg.id, seg.speech, assetsDir, seg.fallbackDur);
       seg.duration = res.clipDuration;
+      seg.words = res.words || [];
       voiceTracks.push({ id: `voice-${seg.id}`, src: res.src, audioDuration: res.audioDuration, segRef: seg });
       await updateAgent('visual', {
         status: 'working',
@@ -328,12 +408,12 @@ async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVi
           <div class="step-badge-wrap">
             <div class="step-pill">
               <span class="step-num">${s.index}</span>
-              <span>${escapeHtml(String(s.badge || '').replace(/^(Paso\s*\d+|Listo)\s*[·:\-]\s*/i, ''))}</span>
+              <span>${escapeHtml(String(s.badge || '').replace(/^(Paso\s*\d+|Listo)\s*[·:\-]\s*/i, '').replace(/^\d+\.\s*/, ''))}</span>
             </div>
           </div>
 ${calloutsHtml}
           <div class="caption-wrap">
-            <div class="caption-box">${highlightText(s.caption, s.highlight)}</div>
+            ${buildKaraokeHtml(s.words, s.start, s.duration, s.caption, s.highlight)}
           </div>
         </div>
       </div>`;

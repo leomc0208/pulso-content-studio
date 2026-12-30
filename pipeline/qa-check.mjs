@@ -258,7 +258,7 @@ async function checkMp4(errors, warnings, expectedVoice, stepWindows) {
   let meanVolume = null;
   if (expectedVoice) {
     if (!audio) {
-      errors.push('Se esperaba voz (em_alex) pero el MP4 NO tiene pista de audio');
+      errors.push(`Se esperaba voz (${process.env.TTS_VOICE || 'es-VE-SebastianNeural'}) pero el MP4 NO tiene pista de audio`);
     } else {
       const { stderr } = await execFileAsync('ffmpeg', [
         '-i', mp4Path,

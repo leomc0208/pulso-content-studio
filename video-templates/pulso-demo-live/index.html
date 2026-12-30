@@ -270,15 +270,58 @@
       .side-callout.right { right: 18px; }
       .side-callout.left { left: 18px; top: 820px; border-color: rgba(251, 191, 36, 0.72); color: #FEF3C7; }
 
-      /* Subtítulos cinéticos en zona segura */
+      /* Subtítulos karaoke palabra por palabra en zona segura */
       .caption-wrap {
         position: absolute;
-        left: 64px;
-        right: 64px;
-        top: 1434px;
+        left: 52px;
+        right: 52px;
+        top: 1438px;
         display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
+        gap: 14px;
         z-index: 32;
+      }
+
+      .karaoke-stage {
+        position: relative;
+        width: 100%;
+        height: 112px;
+      }
+
+      .k-chunk {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+
+      .karaoke-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: nowrap;
+        gap: 14px;
+        max-width: 960px;
+        padding: 20px 36px;
+        border-radius: 28px;
+        background: rgba(11, 18, 34, 0.94);
+        border: 2px solid rgba(248, 250, 252, 0.16);
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+        font-size: 48px;
+        line-height: 1.1;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        color: #F8FAFC;
+        white-space: nowrap;
+      }
+
+      .kw {
+        display: inline-block;
+        color: #F8FAFC;
       }
 
       .caption-box {
@@ -480,6 +523,18 @@
         if (caption) {
           tl.fromTo(caption, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power3.out' }, start + 0.1);
         }
+        clip.querySelectorAll('.k-chunk').forEach((chunk) => {
+          const kStart = Number(chunk.getAttribute('data-k-start') || start);
+          const kEnd = Number(chunk.getAttribute('data-k-end') || start + dur);
+          tl.fromTo(chunk, { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.14, ease: 'power2.out' }, kStart);
+          tl.to(chunk, { opacity: 0, y: -6, duration: 0.09, ease: 'power2.in' }, Math.max(kStart + 0.15, kEnd - 0.04));
+        });
+        clip.querySelectorAll('.kw').forEach((kw) => {
+          const wStart = Number(kw.getAttribute('data-w-start') || start);
+          const wEnd = Number(kw.getAttribute('data-w-end') || wStart + 0.2);
+          tl.to(kw, { color: '#34D399', scale: 1.07, duration: 0.06, ease: 'power1.out' }, wStart);
+          tl.to(kw, { color: '#F8FAFC', scale: 1, duration: 0.08, ease: 'power1.in' }, Math.max(wStart + 0.07, wEnd));
+        });
         callouts.forEach((co, idx) => {
           const fromX = co.classList.contains('right') ? 48 : -48;
           tl.fromTo(co, { opacity: 0, x: fromX, scale: 0.88 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: 'back.out(1.5)' }, start + 0.48 + idx * 0.28);

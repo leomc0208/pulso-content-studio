@@ -63,7 +63,7 @@ const DEMO_JOBS = [
     qa_status: 'passed',
     qa_metrics: { width: 1080, height: 1920, duration: 33.2, sizeMb: 9.6, meanVolumeDb: -23, visualQaPassed: true },
     has_voice: true,
-    voice: 'em_alex',
+    voice: 'es-VE-SebastianNeural',
     duration_seconds: 33.2,
     created_at: new Date().toISOString(),
   },
@@ -71,7 +71,7 @@ const DEMO_JOBS = [
 
 const DEMO_LOGS = [
   { id: 1, agent_id: 'qa', level: 'success', message: 'QA Visual activo: verifica frames RGB, movimiento real, 1080×1920 y audio no mudo', created_at: new Date().toISOString() },
-  { id: 2, agent_id: 'visual', level: 'success', message: 'Demo híbrida en vivo + voz masculina Alex (em_alex) + SFX listos', created_at: new Date().toISOString() },
+  { id: 2, agent_id: 'visual', level: 'success', message: 'Demo híbrida en vivo + voz Sebastián VE (es-VE-SebastianNeural) + karaoke + SFX listos', created_at: new Date().toISOString() },
 ];
 
 const EPISODE_OPTIONS = [
@@ -109,11 +109,11 @@ const TEAM_DIRECTORY = [
     id: 'visual',
     name: 'Productor',
     role: 'Video en Vivo',
-    does: 'Combina la grabación real de Pulso-POS dentro de un iPhone 3D con callouts, SFX y voz masculina Alex.',
+    does: 'Combina la grabación real de Pulso-POS dentro de un iPhone 3D con callouts, karaoke, SFX y voz Sebastián VE.',
     subtasks: [
       { label: 'Grabación real 9:16', active: true },
-      { label: 'Voz Alex (em_alex)', active: true },
-      { label: 'Motion + SFX', active: true },
+      { label: 'Voz Sebastián VE', active: true },
+      { label: 'Karaoke + SFX', active: true },
     ],
   },
   {
