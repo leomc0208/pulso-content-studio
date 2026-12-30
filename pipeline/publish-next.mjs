@@ -30,7 +30,8 @@ function hasAnySocialToken() {
   return Boolean(
     (process.env.YT_CLIENT_ID && process.env.YT_CLIENT_SECRET && process.env.YT_REFRESH_TOKEN) ||
     (process.env.IG_USER_ID && process.env.IG_ACCESS_TOKEN) ||
-    process.env.TIKTOK_ACCESS_TOKEN
+    process.env.TIKTOK_ACCESS_TOKEN ||
+    (process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET && process.env.TIKTOK_REFRESH_TOKEN)
   );
 }
 

@@ -126,8 +126,34 @@ async function publishInstagramReel(job) {
   return { url: `https://www.instagram.com/reel/${published.id}/` };
 }
 
+async function getTikTokAccessToken() {
+  const clientKey = process.env.TIKTOK_CLIENT_KEY;
+  const clientSecret = process.env.TIKTOK_CLIENT_SECRET;
+  const refreshToken = process.env.TIKTOK_REFRESH_TOKEN;
+
+  if (clientKey && clientSecret && refreshToken) {
+    const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_key: clientKey,
+        client_secret: clientSecret,
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.access_token) return data.access_token;
+    } else {
+      console.warn(`[tiktok] Refresh token falló (${res.status}), usando TIKTOK_ACCESS_TOKEN si existe.`);
+    }
+  }
+  return process.env.TIKTOK_ACCESS_TOKEN || '';
+}
+
 async function sendTikTokDraft(job) {
-  const ttToken = process.env.TIKTOK_ACCESS_TOKEN;
+  const ttToken = await getTikTokAccessToken();
   if (!ttToken || !job.video_url) {
     return { status: 'skipped_manual_telegram' };
   }
