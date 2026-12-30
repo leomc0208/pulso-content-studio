@@ -73,46 +73,67 @@
   "live_clips": [
     {
       "id": "step-1",
-      "start": 4.1,
-      "end": 6.63,
+      "start": 3.81,
+      "end": 6.34,
       "callouts": [
-        { "side": "right", "text": "Por cobrar\n$216.50" }
+        {
+          "side": "right",
+          "text": "Por cobrar\n$216.50"
+        }
       ]
     },
     {
       "id": "step-2",
-      "start": 6.63,
-      "end": 8.3,
+      "start": 6.34,
+      "end": 8.02,
       "callouts": [
-        { "side": "right", "text": "Deuda Carlos\n$32.50" }
+        {
+          "side": "right",
+          "text": "Deuda Carlos\n$32.50"
+        }
       ]
     },
     {
       "id": "step-3",
-      "start": 8.3,
-      "end": 13.5,
+      "start": 8.02,
+      "end": 13.26,
       "callouts": [
-        { "side": "right", "text": "Bs. automático\n14.250,75" },
-        { "side": "left", "text": "Pago Móvil\nRef. 4821" }
+        {
+          "side": "right",
+          "text": "Bs. automático\n14.259,75"
+        },
+        {
+          "side": "left",
+          "text": "Pago Móvil\nRef. 4821"
+        }
       ]
     },
     {
       "id": "step-4",
-      "start": 13.5,
-      "end": 15.03,
+      "start": 13.26,
+      "end": 14.79,
       "callouts": [
-        { "side": "right", "text": "Abono listo\n$15.00" }
+        {
+          "side": "right",
+          "text": "Abono listo\n$15.00"
+        }
       ]
     },
     {
       "id": "step-5",
-      "start": 15.03,
-      "end": 17.44,
+      "start": 14.79,
+      "end": 17.2,
       "callouts": [
-        { "side": "right", "text": "Caja hoy\n+$58.00" },
-        { "side": "left", "text": "Por cobrar\n$201.50" }
+        {
+          "side": "right",
+          "text": "Caja hoy\n+$15.00"
+        },
+        {
+          "side": "left",
+          "text": "Por cobrar\n$201.50"
+        }
       ]
     }
   ],
-  "recorded_at": "2026-12-30T03:48:24Z"
+  "recorded_at": "2026-12-30T05:01:09Z"
 }

@@ -94,16 +94,100 @@ const ROOM_SPECS = [
   },
 ];
 
-function shortMiniMessage(agent) {
+function shortLabel(text, max = 18) {
+  const clean = String(text || '')
+    .replace(/^Ep\s*\d+\s*·\s*/i, '')
+    .replace(/^Cómo\s+/i, '')
+    .trim();
+  if (!clean) return '';
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {
   const state = resolveRoomState(agent);
-  const task = (agent?.current_task || '').trim();
-  if (state === 'working') {
-    if (!task) return 'Trabajando…';
-    return task.length > 18 ? `${task.slice(0, 16)}…` : task;
+  const activeJobs = jobs.filter((j) => j.status !== 'discarded');
+  const readyPassed = activeJobs.filter(
+    (j) => j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed'
+  );
+  const ideasList = Object.values(ideasMap || {});
+
+  if (specId === 'director') {
+    const queued = activeJobs.filter((j) => j.status === 'queued');
+    if (queued.length > 0) {
+      return { text: shortLabel(queued[0].topic), badge: String(queued.length), tone: 'amber' };
+    }
+    if (state === 'working') {
+      return { text: shortLabel(agent?.current_task || 'Planificando'), badge: '●', tone: 'green' };
+    }
+    const nextReadyIdea = ideasList.filter((i) => i?.status === 'script_ready').length;
+    return {
+      text: nextReadyIdea > 0 ? `${nextReadyIdea} con guion` : 'En pausa',
+      badge: nextReadyIdea > 0 ? String(nextReadyIdea) : '',
+      tone: nextReadyIdea > 0 ? 'amber' : 'idle',
+    };
   }
-  if (state === 'waiting_approval') return 'Por aprobar';
-  if (state === 'error') return 'Revisar error';
-  return 'En pausa';
+
+  if (specId === 'guionista') {
+    const scripting = ideasList.find((i) => i?.status === 'scripting');
+    const queuedCount = ideasList.filter((i) => i?.status === 'queued_script').length;
+    const readyCount = ideasList.filter((i) => i?.status === 'script_ready').length;
+    if (scripting) {
+      return { text: shortLabel(scripting.title), badge: String(queuedCount + 1), tone: 'green' };
+    }
+    if (queuedCount > 0) {
+      return { text: `${queuedCount} en cola`, badge: String(queuedCount), tone: 'amber' };
+    }
+    if (readyCount > 0) {
+      return { text: `${readyCount} guiones`, badge: String(readyCount), tone: 'green' };
+    }
+    return { text: 'Ver ideas', badge: '', tone: 'idle' };
+  }
+
+  if (specId === 'visual') {
+    const rendering = activeJobs.filter((j) => j.status === 'rendering');
+    if (rendering.length > 0) {
+      return { text: shortLabel(rendering[0].topic), badge: String(rendering.length), tone: 'green' };
+    }
+    if (readyPassed.length > 0) {
+      return { text: shortLabel(readyPassed[0].topic), badge: String(readyPassed.length), tone: 'amber' };
+    }
+    if (state === 'error') {
+      return { text: 'Revisar error', badge: '!', tone: 'error' };
+    }
+    return { text: 'En pausa', badge: '', tone: 'idle' };
+  }
+
+  if (specId === 'qa') {
+    const failed = activeJobs.filter((j) => j.qa_status === 'failed');
+    if (state === 'working') {
+      return { text: 'Auditando…', badge: '●', tone: 'green' };
+    }
+    if (failed.length > 0 && state === 'error') {
+      return { text: shortLabel(failed[0].topic), badge: '!', tone: 'error' };
+    }
+    const lastQa = activeJobs.find((j) => j.qa_metrics);
+    if (lastQa?.qa_status === 'passed') {
+      return { text: shortLabel(lastQa.topic), badge: '✓', tone: 'green' };
+    }
+    return { text: 'QA listo', badge: '', tone: 'idle' };
+  }
+
+  if (specId === 'publicador') {
+    const publishing = activeJobs.filter((j) => j.status === 'approved' || j.status === 'publishing');
+    if (publishing.length > 0) {
+      return { text: shortLabel(publishing[0].topic), badge: String(publishing.length), tone: 'green' };
+    }
+    if (readyPassed.length > 0) {
+      return { text: 'Por aprobar', badge: String(readyPassed.length), tone: 'amber' };
+    }
+    const published = activeJobs.filter((j) => j.status === 'published').length;
+    if (published > 0) {
+      return { text: `${published} subido${published === 1 ? '' : 's'}`, badge: '', tone: 'green' };
+    }
+    return { text: 'En pausa', badge: '', tone: 'idle' };
+  }
+
+  return { text: 'En pausa', badge: '', tone: 'idle' };
 }
 
 function getIdealCameraPos(width, height) {
@@ -130,7 +214,7 @@ function getIdealCameraPos(width, height) {
   };
 }
 
-export default function Office3DStage({ agents, selectedId, onSelectAgent }) {
+export default function Office3DStage({ agents, jobs = [], ideasMap = {}, selectedId, onSelectAgent }) {
   const mountRef = useRef(null);
   const agentsRef = useRef(agents);
   const selectedIdRef = useRef(selectedId);
@@ -829,6 +913,7 @@ export default function Office3DStage({ agents, selectedId, onSelectAgent }) {
           const agent = agents.find((a) => a.id === spec.id);
           const stateKey = resolveRoomState(agent);
           const isSelected = selectedId === spec.id;
+          const notif = getAgentNotif(spec.id, agent, jobs, ideasMap);
           return (
             <button
               key={spec.id}
@@ -838,13 +923,18 @@ export default function Office3DStage({ agents, selectedId, onSelectAgent }) {
               }}
               className={`bubble-3d glass-surface state-${stateKey} ${isSelected ? 'selected' : ''}`}
               onClick={() => onSelectAgent(spec.id)}
-              aria-label={`Ver qué está haciendo ${spec.name}`}
+              aria-label={`Ver video actual de ${spec.name}`}
             >
+              {notif.badge && (
+                <span className={`bubble-notif-badge tone-${notif.tone}`}>
+                  {notif.badge}
+                </span>
+              )}
               <span className="bubble-3d-head">
                 <span className={`bubble-3d-dot state-${stateKey}`} />
                 <strong>{spec.name}</strong>
               </span>
-              <span className="bubble-3d-msg">{shortMiniMessage(agent)}</span>
+              <span className="bubble-3d-msg">{notif.text}</span>
             </button>
           );
         })}

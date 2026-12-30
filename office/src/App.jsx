@@ -60,6 +60,8 @@ const DEMO_JOBS = [
     hook: '¿Un cliente te pagó solo parte del fiado? Así lo anotas en 4 segundos.',
     video_url: LATEST_REAL_VIDEO,
     status: 'waiting_approval',
+    qa_status: 'passed',
+    qa_metrics: { width: 1080, height: 1920, duration: 33.2, sizeMb: 9.6, meanVolumeDb: -23, visualQaPassed: true },
     has_voice: true,
     voice: 'em_alex',
     duration_seconds: 33.2,
@@ -68,15 +70,16 @@ const DEMO_JOBS = [
 ];
 
 const DEMO_LOGS = [
-  { id: 1, agent_id: 'qa', level: 'success', message: 'QA activo: verifica HTML, 1080×1920, duración y audio no mudo', created_at: new Date().toISOString() },
-  { id: 2, agent_id: 'visual', level: 'success', message: 'Plantilla iPhone real + voz masculina Alex (em_alex) + SFX listos', created_at: new Date().toISOString() },
+  { id: 1, agent_id: 'qa', level: 'success', message: 'QA Visual activo: verifica frames RGB, movimiento real, 1080×1920 y audio no mudo', created_at: new Date().toISOString() },
+  { id: 2, agent_id: 'visual', level: 'success', message: 'Demo híbrida en vivo + voz masculina Alex (em_alex) + SFX listos', created_at: new Date().toISOString() },
 ];
 
 const EPISODE_OPTIONS = [
-  { id: 'abono-parcial', label: '#01 Cómo registrar un abono parcial (Capturas reales)' },
-  { id: 'nuevo-cliente', label: '#02 Cómo agregar un cliente nuevo (Próximo)' },
-  { id: 'recordatorios-whatsapp', label: '#03 Recordatorios por WhatsApp (Próximo)' },
-  { id: 'conciliar-pago-movil', label: '#11 Conciliar Pago Móvil desde Excel (Próximo)' },
+  { id: 'abono-parcial', label: '#01 Cómo registrar un abono parcial (Video en vivo)' },
+  { id: 'nuevo-cliente', label: '#02 Cómo agregar un cliente nuevo (Guion listo)' },
+  { id: 'recordatorios-whatsapp', label: '#03 Recordatorios por WhatsApp (Guion listo)' },
+  { id: 'liquidar-deuda', label: '#04 Cómo liquidar una deuda total (Guion listo)' },
+  { id: 'historial-abonos', label: '#05 Ver historial de abonos (Guion listo)' },
 ];
 
 const TEAM_DIRECTORY = [
@@ -84,9 +87,9 @@ const TEAM_DIRECTORY = [
     id: 'director',
     name: 'Planificador',
     role: 'Plan y Catálogo',
-    does: 'Decide cuántos y qué videos salen hoy del catálogo real de 24 funcionalidades de Pulso-POS.',
+    does: 'Decide cuántos y qué videos salen hoy del catálogo real de 26 funcionalidades de Pulso-POS.',
     subtasks: [
-      { label: 'Catálogo 24 episodios', active: true },
+      { label: 'Catálogo 26 episodios', active: true },
       { label: 'Cron diario VE', active: true },
       { label: 'Priorizar capturas', active: true },
     ],
@@ -94,34 +97,34 @@ const TEAM_DIRECTORY = [
   {
     id: 'guionista',
     name: 'Guionista',
-    role: 'Gemini Alto',
-    does: 'El agente clave: crea hooks agresivos, transiciones fluidas sobre cada pantalla real y copies por red.',
+    role: 'Gemini 4 Helium',
+    does: 'El agente clave: crea hooks agresivos, transiciones fluidas sin solapamiento y copies por red.',
     subtasks: [
-      { label: 'Gemini 4 Carbon/Neon', active: true },
-      { label: 'Fallback Helium/Lite', active: true },
+      { label: 'Gemini 4 Helium', active: true },
+      { label: 'Anti-solapamiento', active: true },
       { label: 'Copies YT/IG/TT', active: true },
     ],
   },
   {
     id: 'visual',
     name: 'Productor',
-    role: 'Video Real',
-    does: 'Monta las capturas reales de Pulso-POS en un iPhone animado con zoom, toques, SFX y voz masculina Alex.',
+    role: 'Video en Vivo',
+    does: 'Combina la grabación real de Pulso-POS dentro de un iPhone 3D con callouts, SFX y voz masculina Alex.',
     subtasks: [
-      { label: 'iPhone 9:16 real', active: true },
+      { label: 'Grabación real 9:16', active: true },
       { label: 'Voz Alex (em_alex)', active: true },
-      { label: 'SFX media-use', active: true },
+      { label: 'Motion + SFX', active: true },
     ],
   },
   {
     id: 'qa',
     name: 'QA',
-    role: 'Corrector',
-    does: 'Revisa placeholders HTML, resolución 1080×1920, duración y volumen real antes de subir. Si falla, reintenta.',
+    role: 'Visual + Audio',
+    does: 'Revisa cada frame real dentro del iPhone (detecta recorte gris o pantallas congeladas), 1080×1920 y audio.',
     subtasks: [
-      { label: 'ffprobe + volumedetect', active: true },
+      { label: 'Inspección RGB', active: true },
+      { label: 'Detector movimiento', active: true },
       { label: 'Auto-reintento x1', active: true },
-      { label: 'Bloqueo sin audio', active: true },
     ],
   },
   {
@@ -142,12 +145,44 @@ const STATUS_LABEL = {
   queued: 'En cola',
   scripting: 'Guionizando',
   rendering: 'Renderizando',
-  waiting_approval: 'Por aprobar',
+  waiting_approval: 'Listo · Por aprobar',
   approved: 'Aprobado',
   publishing: 'Publicando',
   published: 'Publicado',
-  error: 'Error',
+  error: 'Error QA',
 };
+
+function getAgentCurrentJob(agentId, jobs = []) {
+  const active = jobs.filter((j) => j.status !== 'discarded');
+  if (agentId === 'director') {
+    return active.find((j) => j.status === 'queued') || active.find((j) => j.status === 'scripting') || active[0] || null;
+  }
+  if (agentId === 'visual') {
+    return (
+      active.find((j) => j.status === 'rendering') ||
+      active.find((j) => j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed') ||
+      active.find((j) => j.video_url && j.qa_status !== 'failed') ||
+      null
+    );
+  }
+  if (agentId === 'qa') {
+    return (
+      active.find((j) => j.qa_status === 'failed') ||
+      active.find((j) => j.qa_metrics) ||
+      active.find((j) => j.video_url) ||
+      null
+    );
+  }
+  if (agentId === 'publicador') {
+    return (
+      active.find((j) => j.status === 'approved' || j.status === 'publishing') ||
+      active.find((j) => j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed') ||
+      active.find((j) => j.status === 'published') ||
+      null
+    );
+  }
+  return null;
+}
 
 function friendlyAuthError(err) {
   const code = err?.code || '';
@@ -177,6 +212,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState('queue'); // queue | team | logs
+  const [videosFilter, setVideosFilter] = useState('ready'); // ready | published
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newPillar, setNewPillar] = useState('pulso');
   const [newEpisode, setNewEpisode] = useState('abono-parcial');
@@ -436,13 +472,28 @@ export default function App() {
     setDrawerOpen(true);
   };
 
-  const visibleJobs = jobs.filter((j) => j.status !== 'discarded');
-  const pendingCount = visibleJobs.filter((j) => j.status === 'waiting_approval').length;
+  const activeJobs = jobs.filter((j) => j.status !== 'discarded');
+  const readyRaw = activeJobs.filter(
+    (j) => j.status === 'waiting_approval' && Boolean(j.video_url) && j.qa_status === 'passed'
+  );
+  // Deduplicar por episode_id dejando solo el render verificado más reciente
+  const seenEpisodes = new Set();
+  const readyVideos = readyRaw.filter((j) => {
+    if (!j.episode_id) return true;
+    if (seenEpisodes.has(j.episode_id)) return false;
+    seenEpisodes.add(j.episode_id);
+    return true;
+  });
+  const publishedVideos = activeJobs.filter((j) => j.status === 'published');
+  const hiddenCount = activeJobs.length - readyVideos.length - publishedVideos.length;
+  const visibleJobs = videosFilter === 'published' ? publishedVideos : readyVideos;
+  const pendingCount = readyVideos.length;
   const connClass = !isFirebaseEnabled ? '' : isLiveSynced ? 'live' : 'warn';
 
   const selectedMember = selectedId ? TEAM_DIRECTORY.find((m) => m.id === selectedId) : null;
   const selectedAgent = selectedId ? agents.find((a) => a.id === selectedId) : null;
   const selectedState = selectedAgent ? agentStateKey(selectedAgent) : 'paused';
+  const selectedJob = selectedId ? getAgentCurrentJob(selectedId, jobs) : null;
   const selectedLogs = selectedId
     ? logs.filter((l) => l.agent_id === selectedId).slice(0, 2)
     : [];
@@ -507,9 +558,11 @@ export default function App() {
 
   return (
     <div className="app-viewport">
-      {/* Oficina 3D real interactiva (Three.js) con salas en verde/amarillo y mini-mensajes */}
+      {/* Oficina 3D real interactiva (Three.js) con salas en verde/amarillo y notificaciones en vivo */}
       <Office3DStage
         agents={agents}
+        jobs={jobs}
+        ideasMap={ideasMap}
         selectedId={selectedId}
         onSelectAgent={handleSelectAgent}
       />
@@ -550,12 +603,16 @@ export default function App() {
         </div>
       </div>
 
-      {/* Al pulsar Guionista: checklist compacta (2 líneas) desplegable por módulos con check en orden */}
+      {/* Al pulsar Guionista: banner del guion actual + checklist compacta desplegable */}
       {selectedMember && selectedMember.id === 'guionista' && !drawerOpen && (() => {
-        const queuedIdeas = Object.values(ideasMap).filter((i) => i?.status === 'queued_script');
+        const queuedIdeas = Object.values(ideasMap)
+          .filter((i) => i?.status === 'queued_script')
+          .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+        const scriptingIdea = Object.values(ideasMap).find((i) => i?.status === 'scripting');
         const readyIdeas = Object.values(ideasMap).filter((i) => i?.status === 'script_ready');
         const queueCount = queuedIdeas.length;
         const readyCount = readyIdeas.length;
+        const activeBanner = scriptingIdea || queuedIdeas[0] || null;
 
         return (
           <div className={`ideas-card state-${selectedState}`} role="dialog" aria-label="Lista de ideas del Guionista">
@@ -577,8 +634,14 @@ export default function App() {
               </button>
             </div>
 
+            {activeBanner && (
+              <div className="guionista-active-banner">
+                <strong>{scriptingIdea ? 'Escribiendo ahora:' : 'Siguiente en cola:'}</strong> {activeBanner.title}
+              </div>
+            )}
+
             <p className="ideas-sub">
-              Marca el check en orden para generar el guion solo (sin repetir otros videos). Toca una fila para ver/ocultar más detalle.
+              Marca el check en orden para redactar el guion (sin repetir otros videos). Toca una fila para ver/ocultar más detalle.
             </p>
 
             {ideasError && (
@@ -669,7 +732,7 @@ export default function App() {
         );
       })()}
 
-      {/* Tarjeta compacta para Planificador, Productor, QA y Publicador */}
+      {/* Tarjeta al pulsar Planificador, Productor, QA o Publicador: muestra el video actual */}
       {selectedMember && selectedMember.id !== 'guionista' && !drawerOpen && (
         <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
           <div className="inspector-head">
@@ -695,10 +758,56 @@ export default function App() {
             </div>
           </div>
 
-          <p className="inspector-task">
-            {selectedAgent?.current_task || 'En espera de la próxima tarea.'}
-          </p>
-          <p className="inspector-role-desc">{selectedMember.does}</p>
+          {selectedJob ? (
+            <div className="inspector-job-box">
+              <div className="inspector-job-head">
+                <span className={`badge ${selectedJob.status}`}>
+                  {STATUS_LABEL[selectedJob.status] || selectedJob.status}
+                </span>
+                {selectedJob.qa_status === 'passed' && (
+                  <span className="qa-chip ok">
+                    {selectedJob.qa_metrics?.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                  </span>
+                )}
+                {selectedJob.qa_status === 'failed' && (
+                  <span className="qa-chip fail">Bloqueado por QA</span>
+                )}
+              </div>
+              <p className="inspector-job-title">{selectedJob.topic}</p>
+              {selectedJob.hook && <p className="inspector-job-hook">{selectedJob.hook}</p>}
+              {selectedJob.qa_metrics && (
+                <div className="qa-meta-row" style={{ marginBottom: 0 }}>
+                  {selectedJob.qa_metrics.width && (
+                    <span className="qa-chip">{selectedJob.qa_metrics.width}×{selectedJob.qa_metrics.height}</span>
+                  )}
+                  {selectedJob.qa_metrics.duration && (
+                    <span className="qa-chip">{selectedJob.qa_metrics.duration}s</span>
+                  )}
+                  {selectedJob.qa_metrics.meanVolumeDb != null && (
+                    <span className="qa-chip">{selectedJob.qa_metrics.meanVolumeDb} dB</span>
+                  )}
+                </div>
+              )}
+              {selectedJob.qa_status === 'failed' && selectedJob.qa_errors?.[0] && (
+                <p className="inspector-job-hook" style={{ color: '#fca5a5' }}>
+                  {selectedJob.qa_errors[0]}
+                </p>
+              )}
+              {selectedJob.video_url && selectedJob.qa_status === 'passed' && (
+                <video
+                  className="inspector-job-video"
+                  src={selectedJob.video_url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                />
+              )}
+            </div>
+          ) : (
+            <p className="inspector-task">
+              {selectedAgent?.current_task || 'En espera del próximo video.'}
+            </p>
+          )}
 
           <div className="inspector-progress-track">
             <div
@@ -707,7 +816,7 @@ export default function App() {
             />
           </div>
 
-          {selectedLogs.length > 0 && (
+          {!selectedJob && selectedLogs.length > 0 && (
             <div className="inspector-logs">
               {selectedLogs.map((l) => (
                 <div className="inspector-log" key={l.id}>{l.message}</div>
@@ -716,28 +825,31 @@ export default function App() {
           )}
 
           <div className="inspector-actions">
-            {(selectedMember.id === 'visual' || selectedMember.id === 'publicador' || selectedState === 'waiting_approval') && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  setTab('queue');
-                  setDrawerOpen(true);
-                }}
-              >
-                <Video size={13} /> Ver videos
-              </button>
+            {selectedJob?.video_url && selectedJob.qa_status === 'passed' && (
+              <a className="btn btn-sm" href={selectedJob.video_url} target="_blank" rel="noreferrer">
+                <ExternalLink size={12} /> MP4
+              </a>
             )}
             <button
               type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setTab('queue');
+                setVideosFilter('ready');
+                setDrawerOpen(true);
+              }}
+            >
+              <Video size={13} /> Videos listos
+            </button>
+            <button
+              type="button"
               className="btn btn-sm"
-              style={{ flex: 1 }}
               onClick={() => {
                 setTab('team');
                 setDrawerOpen(true);
               }}
             >
-              Ver equipo
+              Equipo
             </button>
           </div>
         </div>
@@ -750,6 +862,7 @@ export default function App() {
           className="bottom-quick-pill"
           onClick={() => {
             setTab('queue');
+            setVideosFilter('ready');
             setDrawerOpen(true);
           }}
         >
@@ -822,53 +935,98 @@ export default function App() {
               )}
 
               {tab === 'queue' && (
-                visibleJobs.length === 0 ? (
-                  <div className="empty-state">No hay videos todavía.</div>
-                ) : (
-                  visibleJobs.map((job) => (
-                    <div className="job-item" key={job.id}>
-                      <div className="job-top">
-                        <span className={`badge ${job.pillar || 'pulso'}`}>
-                          {(job.pillar || 'pulso').replace(/_/g, ' ')}
-                        </span>
-                        <span className={`badge ${job.status}`}>
-                          {STATUS_LABEL[job.status] || job.status}
-                        </span>
-                      </div>
-                      <p className="job-title">{job.topic}</p>
-                      {job.hook && <p className="job-hook">{job.hook}</p>}
-                      {job.video_url && (
-                        <video
-                          className="job-video"
-                          src={job.video_url}
-                          controls
-                          playsInline
-                          preload="metadata"
-                        />
-                      )}
-                      <div className="job-actions">
-                        {job.video_url && (
-                          <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
-                            <ExternalLink size={12} /> Abrir MP4
-                          </a>
-                        )}
-                        {job.status === 'waiting_approval' && (
-                          <button className="btn btn-primary" onClick={() => handleApprove(job)}>
-                            <Check size={14} /> Aprobar
-                          </button>
-                        )}
-                        {job.status === 'published' && job.youtube_url && (
-                          <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">
-                            <Play size={14} /> Ver Short
-                          </a>
-                        )}
-                        <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                <>
+                  <div className="videos-subfilter" role="tablist" aria-label="Filtrar videos">
+                    <button
+                      type="button"
+                      className={`videos-sub-btn ${videosFilter === 'ready' ? 'active' : ''}`}
+                      onClick={() => setVideosFilter('ready')}
+                    >
+                      Listos ({readyVideos.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`videos-sub-btn ${videosFilter === 'published' ? 'active' : ''}`}
+                      onClick={() => setVideosFilter('published')}
+                    >
+                      Publicados ({publishedVideos.length})
+                    </button>
+                  </div>
+
+                  {visibleJobs.length === 0 ? (
+                    <div className="empty-state">
+                      {videosFilter === 'published'
+                        ? 'Aún no hay videos publicados.'
+                        : 'Solo aparecen aquí videos terminados y aprobados por QA Visual.'}
                     </div>
-                  ))
-                )
+                  ) : (
+                    visibleJobs.map((job) => (
+                      <div className="job-item" key={job.id}>
+                        <div className="job-top">
+                          <span className={`badge ${job.pillar || 'pulso'}`}>
+                            {(job.pillar || 'pulso').replace(/_/g, ' ')}
+                          </span>
+                          <span className={`badge ${job.status}`}>
+                            {STATUS_LABEL[job.status] || job.status}
+                          </span>
+                        </div>
+                        <p className="job-title">{job.topic}</p>
+                        {job.hook && <p className="job-hook">{job.hook}</p>}
+                        {job.qa_metrics && (
+                          <div className="qa-meta-row">
+                            <span className="qa-chip ok">
+                              {job.qa_metrics.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                            </span>
+                            {job.qa_metrics.width && (
+                              <span className="qa-chip">{job.qa_metrics.width}×{job.qa_metrics.height}</span>
+                            )}
+                            {job.qa_metrics.duration && (
+                              <span className="qa-chip">{job.qa_metrics.duration}s</span>
+                            )}
+                            {job.qa_metrics.sizeMb && (
+                              <span className="qa-chip">{job.qa_metrics.sizeMb} MB</span>
+                            )}
+                          </div>
+                        )}
+                        {job.video_url && (
+                          <video
+                            className="job-video"
+                            src={job.video_url}
+                            controls
+                            playsInline
+                            preload="metadata"
+                          />
+                        )}
+                        <div className="job-actions">
+                          {job.video_url && (
+                            <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
+                              <ExternalLink size={12} /> Abrir MP4
+                            </a>
+                          )}
+                          {job.status === 'waiting_approval' && (
+                            <button className="btn btn-primary" onClick={() => handleApprove(job)}>
+                              <Check size={14} /> Aprobar
+                            </button>
+                          )}
+                          {job.status === 'published' && job.youtube_url && (
+                            <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">
+                              <Play size={14} /> Ver Short
+                            </a>
+                          )}
+                          <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  {videosFilter === 'ready' && hiddenCount > 0 && (
+                    <div className="videos-hidden-note">
+                      {hiddenCount} en proceso, repetido{hiddenCount === 1 ? '' : 's'} o bloqueado{hiddenCount === 1 ? '' : 's'} por QA (púlsalo en la oficina 3D para verlo).
+                    </div>
+                  )}
+                </>
               )}
 
               {tab === 'team' && (

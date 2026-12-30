@@ -1078,6 +1078,144 @@ html, body, #root {
 }
 .field select option { background: #1e293b; color: #f8fafc; }
 
+/* Badge flotante de notificación arriba de cada agente 3D */
+.bubble-notif-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+.bubble-notif-badge.tone-green {
+  background: linear-gradient(145deg, #34d399, #059669);
+  color: #ecfdf5;
+}
+.bubble-notif-badge.tone-amber {
+  background: linear-gradient(145deg, #fcd34d, #f59e0b);
+  color: #1f1302;
+}
+.bubble-notif-badge.tone-error {
+  background: linear-gradient(145deg, #f87171, #dc2626);
+  color: #fff1f2;
+}
+
+/* Vista de video actual dentro de la tarjeta al pulsar un agente */
+.inspector-job-box {
+  margin: 0 0 11px;
+  padding: 10px 11px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.inspector-job-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inspector-job-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: #ffffff;
+  line-height: 1.28;
+}
+.inspector-job-hook {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.inspector-job-video {
+  width: 100%;
+  max-height: 185px;
+  border-radius: 12px;
+  background: #020617;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.qa-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.qa-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(248, 250, 252, 0.9);
+}
+.qa-chip.ok {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(110, 231, 183, 0.48);
+  color: #a7f3d0;
+}
+.qa-chip.fail {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(252, 165, 165, 0.5);
+  color: #fecaca;
+}
+
+.guionista-active-banner {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(110, 231, 183, 0.36);
+  font-size: 11px;
+  line-height: 1.35;
+  color: #ecfdf5;
+}
+
+.videos-subfilter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 2px;
+}
+.videos-sub-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 6px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.videos-sub-btn.active {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+.videos-hidden-note {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
 @media (max-width: 640px) {
   .bubble-3d {
     min-width: 60px;
@@ -1088,6 +1226,7 @@ html, body, #root {
   .bubble-3d-head { font-size: 8.5px; gap: 3.5px; }
   .bubble-3d-msg { font-size: 7.5px; max-width: 82px; }
   .bubble-3d-dot { width: 5.5px; height: 5.5px; }
+  .bubble-notif-badge { top: -6px; right: -6px; min-width: 15px; height: 15px; font-size: 8.5px; }
 }
 
 @media (min-width: 720px) {

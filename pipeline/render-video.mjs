@@ -147,7 +147,7 @@ async function sliceLiveClip(srcVideo, startSec, endSec, targetDur, outPath) {
     targetDur > srcDur
       ? `tpad=stop_mode=clone:stop_duration=${(targetDur - srcDur + 0.3).toFixed(3)}`
       : `setpts=${(targetDur / srcDur).toFixed(4)}*PTS`;
-  const vf = `trim=start=${startSec.toFixed(3)}:end=${endSec.toFixed(3)},setpts=PTS-STARTPTS,${timingFilter},fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2`;
+  const vf = `trim=start=${startSec.toFixed(3)}:end=${endSec.toFixed(3)},setpts=PTS-STARTPTS,${timingFilter},fps=30,scale=780:1688:flags=lanczos`;
   await runCmd('ffmpeg', [
     '-y',
     '-i', srcVideo,
@@ -249,12 +249,21 @@ async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVi
     }
   }
 
+  // Duraciones reales de los MP3 en assets/sfx/ para evitar warnings de HyperFrames
+  const SFX_DURATIONS = {
+    'whoosh-short.mp3': 0.56,
+    'click-soft.mp3': 0.36,
+    'pop.mp3': 0.71,
+    'chime.mp3': 1.4,
+    'notification.mp3': 1.4,
+  };
+
   // SFX reales sincronizados
   sfxTracks.push({
     id: 'sfx-hook-in',
     src: 'assets/sfx/whoosh-short.mp3',
     start: 0.02,
-    duration: 0.8,
+    duration: SFX_DURATIONS['whoosh-short.mp3'],
     volume: 0.35,
   });
 
@@ -268,7 +277,7 @@ async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVi
         id: `sfx-${s.id}`,
         src: `assets/sfx/${s.sfx}`,
         start: sfxStart,
-        duration: 1.4,
+        duration: SFX_DURATIONS[s.sfx] || 0.7,
         volume: s.sfx === 'chime.mp3' ? 0.42 : 0.30,
       });
     }
@@ -278,7 +287,7 @@ async function buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVi
     id: 'sfx-cta',
     src: 'assets/sfx/chime.mp3',
     start: round2(ctaSeg.start + 0.05),
-    duration: 1.8,
+    duration: SFX_DURATIONS['chime.mp3'],
     volume: 0.36,
   });
 
