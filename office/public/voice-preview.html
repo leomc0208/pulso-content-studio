@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Pulso · Prueba de Voces</title>
+    <style>
+      :root {
+        --bg: #f1f5f9;
+        --card: #ffffff;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --emerald: #10b981;
+        --emerald-bright: #34d399;
+        --border: rgba(15, 23, 42, 0.08);
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100svh;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.14), transparent 45%),
+          radial-gradient(circle at 90% 85%, rgba(56, 189, 248, 0.14), transparent 45%),
+          var(--bg);
+        padding: 20px 16px 40px;
+      }
+      .wrap {
+        max-width: 520px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .top-pill {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 7px 14px;
+        border-radius: 999px;
+      }
+      .top-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--emerald-bright);
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .karaoke-stage {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 26px;
+        padding: 22px 18px;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+      }
+      .karaoke-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .karaoke-pill {
+        min-height: 52px;
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        background: var(--ink);
+        color: #f8fafc;
+        padding: 12px 18px;
+        border-radius: 16px;
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        transition: all 0.16s ease;
+      }
+      .karaoke-pill .active {
+        color: var(--emerald-bright);
+      }
+      .brand-sign {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card {
+        background: var(--card);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        padding: 14px 16px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .card.playing {
+        border-color: var(--emerald);
+        box-shadow: 0 12px 30px rgba(16, 185, 129, 0.16);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .desc {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .code {
+        font-size: 11px;
+        color: #059669;
+        background: rgba(16, 185, 129, 0.1);
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .btn {
+        border: 0;
+        border-radius: 14px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 10px 16px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .card.playing .btn {
+        background: var(--emerald);
+        color: #052e16;
+      }
+      .quote {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top-pill"><span class="top-dot"></span>Prueba temporal · Edge TTS ($0/mes)</div>
+      <h1>Elige la voz para Pulso</h1>
+      <p class="sub">
+        Pulsa cualquier voz para escucharla junto con la vista previa del subtítulo <strong>karaoke palabra-por-palabra</strong>.
+      </p>
+
+      <section class="karaoke-stage">
+        <div class="karaoke-label" id="stageLabel">Pulsa una voz abajo</div>
+        <div class="karaoke-pill" id="karaokePill">
+          <span>Abonas</span><span class="active">al instante</span>
+        </div>
+        <div class="brand-sign">pulso · Abonos, Fiados e Historial</div>
+      </section>
+
+      <section class="list" id="list"></section>
+
+      <p class="quote">
+        Frase de prueba: “¿Sigues anotando fiados en un cuaderno y perdiendo plata? En Pulso, abonas en dólares o bolívares a tasa BCV en tres segundos, y te queda todo cuadrado al instante.”
+      </p>
+    </main>
+
+    <script>
+      const listEl = document.getElementById('list');
+      const pillEl = document.getElementById('karaokePill');
+      const stageLabelEl = document.getElementById('stageLabel');
+
+      let currentAudio = null;
+      let currentSlug = null;
+      let rafId = null;
+      let items = [];
+
+      function stopCurrent() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (currentAudio) {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+          currentAudio = null;
+        }
+        currentSlug = null;
+        document.querySelectorAll('.card').forEach((c) => {
+          c.classList.remove('playing');
+          const b = c.querySelector('.btn');
+          if (b) b.textContent = '▶ Escuchar';
+        });
+      }
+
+      function renderKaraoke(words, t) {
+        if (!words || !words.length) return;
+        let idx = 0;
+        for (let i = 0; i < words.length; i++) {
+          if (t >= words[i].t) idx = i;
+          else break;
+        }
+        // Ventana de 3 palabras estilo TikTok limpio
+        const chunkSize = 3;
+        const start = Math.floor(idx / chunkSize) * chunkSize;
+        const slice = words.slice(start, start + chunkSize);
+        pillEl.innerHTML = slice
+          .map((w, k) => {
+            const isActive = start + k === idx;
+            return `<span class="${isActive ? 'active' : ''}">${w.w}</span>`;
+          })
+          .join(' ');
+      }
+
+      function playItem(item, cardEl, btnEl) {
+        if (currentSlug === item.slug) {
+          stopCurrent();
+          stageLabelEl.textContent = 'Pausado';
+          return;
+        }
+        stopCurrent();
+        currentSlug = item.slug;
+        const audio = new Audio(`voice-samples/${item.slug}.mp3`);
+        currentAudio = audio;
+        cardEl.classList.add('playing');
+        btnEl.textContent = '■ Detener';
+        stageLabelEl.textContent = `Reproduciendo: ${item.label}`;
+
+        const tick = () => {
+          if (currentAudio !== audio) return;
+          renderKaraoke(item.words, audio.currentTime);
+          if (!audio.paused && !audio.ended) {
+            rafId = requestAnimationFrame(tick);
+          }
+        };
+
+        audio.addEventListener('ended', () => {
+          if (currentAudio === audio) {
+            stopCurrent();
+            stageLabelEl.textContent = 'Listo · elige tu favorita en el chat';
+          }
+        });
+        audio.play().then(() => {
+          rafId = requestAnimationFrame(tick);
+        }).catch(() => {
+          stageLabelEl.textContent = 'Toca de nuevo para reproducir';
+          stopCurrent();
+        });
+      }
+
+      fetch('voice-samples/manifest.json')
+        .then((r) => r.json())
+        .then((data) => {
+          items = data;
+          items.forEach((item) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+              <div class="row">
+                <div>
+                  <div class="title">${item.label}</div>
+                  <div class="desc">${item.desc}</div>
+                </div>
+                <span class="code">${item.slug}</span>
+              </div>
+              <button class="btn" type="button">▶ Escuchar</button>
+            `;
+            const btn = card.querySelector('.btn');
+            btn.addEventListener('click', () => playItem(item, card, btn));
+            listEl.appendChild(card);
+          });
+        })
+        .catch(() => {
+          listEl.innerHTML = '<div class="card">No se pudo cargar manifest.json</div>';
+        });
+    </script>
+  </body>
+</html>
