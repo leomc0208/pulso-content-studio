@@ -59,6 +59,7 @@ function highlightText(caption = '', highlight = '') {
 
 function cleanSpeechText(text = '') {
   return String(text)
+    .replace(/PulsoPOS\.web\.app/gi, 'Pulso P O S punto web punto app')
     .replace(/[→👇🚀🎬✨●○✓]/g, ' ')
     .replace(/\+/g, 'más ')
     .replace(/\$/g, 'dólares ')

@@ -94,13 +94,15 @@ const ROOM_SPECS = [
   },
 ];
 
-function shortLabel(text, max = 18) {
+function shortLabel(text, max = 16) {
   const clean = String(text || '')
     .replace(/^Ep\s*\d+\s*·\s*/i, '')
+    .replace(/^Cómo\s+(registrar|agregar|ver|cobrar|liquidar)\s+(un|una|el|la|los|por)?\s*/i, '')
     .replace(/^Cómo\s+/i, '')
     .trim();
   if (!clean) return '';
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+  const titled = clean.charAt(0).toUpperCase() + clean.slice(1);
+  return titled.length > max ? `${titled.slice(0, max - 1)}…` : titled;
 }
 
 function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {

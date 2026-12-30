@@ -184,6 +184,168 @@ function getAgentCurrentJob(agentId, jobs = []) {
   return null;
 }
 
+function SmartVideo({ url, className = 'job-video', compact = false }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!url) return null;
+  if (failed) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className={`smart-video-fallback ${compact ? 'compact' : ''}`}
+      >
+        <span className="smart-video-play"><Play size={18} fill="currentColor" /></span>
+        <span>Reproducir MP4</span>
+        <span className="smart-video-sub">Abrir video en Safari</span>
+      </a>
+    );
+  }
+
+  return (
+    <video
+      className={className}
+      controls
+      playsInline
+      preload="metadata"
+      onError={() => setFailed(true)}
+    >
+      <source src={url} type="video/mp4" onError={() => setFailed(true)} />
+    </video>
+  );
+}
+
+function buildPlannerPills(jobs = [], ideasMap = {}) {
+  const activeJobs = jobs.filter((j) => j.status !== 'discarded');
+  const items = [];
+  const usedEpisodes = new Set();
+
+  // 1) Episodios del catálogo con guion listo, en cola o escribiéndose
+  const ideaEntries = Object.values(ideasMap || {})
+    .filter((it) => it && ['script_ready', 'scripting', 'queued_script'].includes(it.status))
+    .map((it) => {
+      const cat = IDEAS_CATALOG.find((c) => c.id === (it.episode_id || it.id));
+      return {
+        ...it,
+        epId: it.episode_id || it.id,
+        number: cat?.number ?? 99,
+        title: cat?.title || it.title || it.id,
+        hook: it.script?.hook || '',
+      };
+    })
+    .sort((a, b) => a.number - b.number);
+
+  for (const idea of ideaEntries) {
+    usedEpisodes.add(idea.epId);
+    const matchingReady = activeJobs.find(
+      (j) => j.episode_id === idea.epId && j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed'
+    );
+    const matchingActive = activeJobs.find(
+      (j) => j.episode_id === idea.epId && ['rendering', 'queued', 'scripting', 'approved', 'publishing'].includes(j.status)
+    );
+    const matchingError = activeJobs.find(
+      (j) => j.episode_id === idea.epId && (j.status === 'error' || j.qa_status === 'failed')
+    );
+
+    if (matchingReady) {
+      items.push({
+        key: `ep-${idea.epId}`,
+        kind: 'job',
+        job: matchingReady,
+        epId: idea.epId,
+        label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
+        statusText: 'Listo',
+        tone: 'ready',
+        hook: matchingReady.hook || idea.hook,
+        isReady: true,
+      });
+    } else if (matchingActive) {
+      items.push({
+        key: `ep-${idea.epId}`,
+        kind: 'job',
+        job: matchingActive,
+        epId: idea.epId,
+        label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
+        statusText: STATUS_LABEL[matchingActive.status] || matchingActive.status,
+        tone: 'working',
+        hook: matchingActive.hook || idea.hook,
+        isReady: false,
+      });
+    } else if (idea.status === 'scripting') {
+      items.push({
+        key: `idea-${idea.epId}`,
+        kind: 'idea',
+        idea,
+        epId: idea.epId,
+        label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
+        statusText: 'Guionizando…',
+        tone: 'working',
+        hook: idea.hook,
+        isReady: false,
+      });
+    } else if (idea.status === 'queued_script') {
+      items.push({
+        key: `idea-${idea.epId}`,
+        kind: 'idea',
+        idea,
+        epId: idea.epId,
+        label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
+        statusText: idea.order ? `En cola #${idea.order}` : 'En cola',
+        tone: 'ready',
+        hook: idea.hook,
+        isReady: false,
+      });
+    } else if (matchingError) {
+      items.push({
+        key: `ep-${idea.epId}`,
+        kind: 'job',
+        job: matchingError,
+        epId: idea.epId,
+        label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
+        statusText: 'Error QA',
+        tone: 'error',
+        hook: matchingError.hook || idea.hook,
+        isReady: false,
+      });
+    } else {
+      items.push({
+        key: `idea-${idea.epId}`,
+        kind: 'idea',
+        idea,
+        epId: idea.epId,
+        label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
+        statusText: 'Guion · Falta grabar',
+        tone: 'cyan',
+        hook: idea.hook,
+        isReady: false,
+      });
+    }
+  }
+
+  // 2) Jobs reales que no estén ya cubiertos arriba (excluye duplicados y publicados)
+  const inProgressJobs = activeJobs.filter(
+    (j) =>
+      ['queued', 'scripting', 'rendering', 'approved', 'publishing', 'error'].includes(j.status) &&
+      (!j.episode_id || !usedEpisodes.has(j.episode_id))
+  );
+  for (const job of inProgressJobs) {
+    items.push({
+      key: `job-${job.id}`,
+      kind: 'job',
+      job,
+      epId: job.episode_id,
+      label: job.topic,
+      statusText: STATUS_LABEL[job.status] || job.status,
+      tone: job.status === 'error' || job.qa_status === 'failed' ? 'error' : 'working',
+      hook: job.hook || '',
+      isReady: false,
+    });
+  }
+
+  return items;
+}
+
 function friendlyAuthError(err) {
   const code = err?.code || '';
   if (code === 'auth/unauthorized-domain') {
@@ -485,7 +647,8 @@ export default function App() {
     return true;
   });
   const publishedVideos = activeJobs.filter((j) => j.status === 'published');
-  const hiddenCount = activeJobs.length - readyVideos.length - publishedVideos.length;
+  const plannerPills = buildPlannerPills(jobs, ideasMap);
+  const inProgressItems = plannerPills.filter((it) => !it.isReady);
   const visibleJobs = videosFilter === 'published' ? publishedVideos : readyVideos;
   const pendingCount = readyVideos.length;
   const connClass = !isFirebaseEnabled ? '' : isLiveSynced ? 'live' : 'warn';
@@ -732,8 +895,83 @@ export default function App() {
         );
       })()}
 
-      {/* Tarjeta al pulsar Planificador, Productor, QA o Publicador: muestra el video actual */}
-      {selectedMember && selectedMember.id !== 'guionista' && !drawerOpen && (
+      {/* Tarjeta al pulsar Planificador: lista en pastillas de todo lo que está en plan */}
+      {selectedMember && selectedMember.id === 'director' && !drawerOpen && (
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
+          <div className="inspector-head">
+            <div className="inspector-title">
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <div>
+                <strong>{selectedMember.name}</strong>
+                <span>{plannerPills.length} en plan · Catálogo 26</span>
+              </div>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className={`inspector-state-pill state-${selectedState}`}>
+                {agentStateLabel[selectedState]}
+              </span>
+              <button
+                type="button"
+                className="inspector-close"
+                onClick={() => setSelectedId(null)}
+                aria-label="Cerrar tarjeta"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+
+          {plannerPills.length === 0 ? (
+            <p className="inspector-task">
+              No hay videos en plan todavía. Marca ideas en Guionista para armar la cola.
+            </p>
+          ) : (
+            <div className="planner-pills-list">
+              {plannerPills.map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  className={`planner-pill tone-${pill.tone}`}
+                  onClick={() => {
+                    setTab('queue');
+                    setVideosFilter(pill.isReady ? 'ready' : 'in_progress');
+                    setDrawerOpen(true);
+                  }}
+                >
+                  <span className="planner-pill-title">{pill.label}</span>
+                  <span className="planner-pill-status">{pill.statusText}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="inspector-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setSelectedId('guionista');
+              }}
+            >
+              Ver ideas
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setTab('queue');
+                setVideosFilter('in_progress');
+                setDrawerOpen(true);
+              }}
+            >
+              <Video size={13} /> En proceso ({inProgressItems.length})
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tarjeta al pulsar Productor, QA o Publicador: muestra el video actual */}
+      {selectedMember && selectedMember.id !== 'guionista' && selectedMember.id !== 'director' && !drawerOpen && (
         <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
           <div className="inspector-head">
             <div className="inspector-title">
@@ -794,13 +1032,7 @@ export default function App() {
                 </p>
               )}
               {selectedJob.video_url && selectedJob.qa_status === 'passed' && (
-                <video
-                  className="inspector-job-video"
-                  src={selectedJob.video_url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                />
+                <SmartVideo url={selectedJob.video_url} className="inspector-job-video" compact />
               )}
             </div>
           ) : (
@@ -946,14 +1178,66 @@ export default function App() {
                     </button>
                     <button
                       type="button"
+                      className={`videos-sub-btn ${videosFilter === 'in_progress' ? 'active' : ''}`}
+                      onClick={() => setVideosFilter('in_progress')}
+                    >
+                      En proceso ({inProgressItems.length})
+                    </button>
+                    <button
+                      type="button"
                       className={`videos-sub-btn ${videosFilter === 'published' ? 'active' : ''}`}
                       onClick={() => setVideosFilter('published')}
                     >
-                      Publicados ({publishedVideos.length})
+                      Subidos ({publishedVideos.length})
                     </button>
                   </div>
 
-                  {visibleJobs.length === 0 ? (
+                  {videosFilter === 'in_progress' ? (
+                    inProgressItems.length === 0 ? (
+                      <div className="empty-state">No hay videos en cola ni con guion pendiente de grabar.</div>
+                    ) : (
+                      inProgressItems.map((item) => (
+                        <div className="job-item" key={item.key}>
+                          <div className="job-top">
+                            <span className="badge pulso">
+                              {item.kind === 'idea' ? 'guion' : (item.job?.pillar || 'pulso').replace(/_/g, ' ')}
+                            </span>
+                            <span className={`badge ${item.tone === 'error' ? 'error' : item.tone === 'cyan' ? 'script_ready' : item.tone === 'ready' ? 'queued_script' : 'rendering'}`}>
+                              {item.statusText}
+                            </span>
+                          </div>
+                          <p className="job-title">{item.label}</p>
+                          {item.hook && <p className="job-hook">{item.hook}</p>}
+                          <div className="job-actions">
+                            {item.kind === 'idea' ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => {
+                                  setDrawerOpen(false);
+                                  setExpandedIdeaId(item.epId);
+                                  setSelectedId('guionista');
+                                }}
+                              >
+                                Ver guion en Guionista
+                              </button>
+                            ) : (
+                              <>
+                                {item.job?.qa_errors?.[0] && (
+                                  <span style={{ fontSize: 11, color: '#fca5a5', flex: 1 }}>
+                                    {item.job.qa_errors[0]}
+                                  </span>
+                                )}
+                                <button className="btn btn-danger" onClick={() => handleDiscard(item.job)} aria-label="Descartar">
+                                  <Trash2 size={14} />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )
+                  ) : visibleJobs.length === 0 ? (
                     <div className="empty-state">
                       {videosFilter === 'published'
                         ? 'Aún no hay videos publicados.'
@@ -988,15 +1272,7 @@ export default function App() {
                             )}
                           </div>
                         )}
-                        {job.video_url && (
-                          <video
-                            className="job-video"
-                            src={job.video_url}
-                            controls
-                            playsInline
-                            preload="metadata"
-                          />
-                        )}
+                        {job.video_url && <SmartVideo url={job.video_url} className="job-video" />}
                         <div className="job-actions">
                           {job.video_url && (
                             <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
@@ -1021,10 +1297,14 @@ export default function App() {
                     ))
                   )}
 
-                  {videosFilter === 'ready' && hiddenCount > 0 && (
-                    <div className="videos-hidden-note">
-                      {hiddenCount} en proceso, repetido{hiddenCount === 1 ? '' : 's'} o bloqueado{hiddenCount === 1 ? '' : 's'} por QA (púlsalo en la oficina 3D para verlo).
-                    </div>
+                  {videosFilter === 'ready' && inProgressItems.length > 0 && (
+                    <button
+                      type="button"
+                      className="videos-hidden-note"
+                      onClick={() => setVideosFilter('in_progress')}
+                    >
+                      Ver {inProgressItems.length} en proceso / con guion listo →
+                    </button>
                   )}
                 </>
               )}

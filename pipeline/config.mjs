@@ -15,7 +15,7 @@ export const PILLARS = {
       text: '#F8FAFC',
       muted: '#94A3B8',
     },
-    cta: 'Prueba el Modo Demo 1-Tap — link en bio',
+    cta: 'Entra ahora en PulsoPOS.web.app',
     defaultHashtags: ['#PulsoPOS', '#Bodega', '#NegociosVenezuela', '#Fiados', '#PuntoDeVenta'],
   },
   build_in_public: {

@@ -26,7 +26,7 @@ export const EPISODES = [
     exclude: 'NO explicar cómo crear un cliente nuevo (#2), cómo cobrar vencidos por WhatsApp (#3), cómo liquidar la deuda total (#4) ni cómo revisar el historial (#5).',
     hasRealCaptures: true,
     hook: '¿Un cliente te pagó solo parte del fiado? Así lo anotas en 4 segundos.',
-    cta: 'Pruébalo gratis hoy en el Modo Demo 1-Tap.',
+    cta: 'Entra ahora en PulsoPOS.web.app.',
     steps: [
       {
         id: 'step-1',
