@@ -187,11 +187,11 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
+      setSelectedId(null);
+      setDrawerOpen(false);
+      setSheetOpen(false);
       if (!currentUser) {
         setIsLiveSynced(false);
-        setSelectedId(null);
-        setDrawerOpen(false);
-        setSheetOpen(false);
         setJobs([]);
         setLogs([]);
       }
