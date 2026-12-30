@@ -93,16 +93,22 @@ PASOS VISUALES REALES EN PANTALLA:
 ${stepSummary || 'Hook -> Abrir pantalla -> Acción principal -> Resultado en vivo -> CTA'}
 
 OBJETIVO:
-- Un hook directo en los primeros 2 segundos que ataque el dolor real (máx. 14 palabras).
+- Un hook directo en los primeros 2 segundos que ataque el dolor real del comerciante (máx. 14 palabras).
 - Que el video se entienda 100% SOLO (autocontenido), SIN detenerte a explicar funciones que tienen su propio video en la serie.
 - Cada paso debe sonar CONECTADO con el anterior usando transiciones naturales ("Ahora fíjate...", "En un toque...", "Y lo mejor...").
 - Subtítulo corto por paso (máx. 10 palabras) y palabra clave a resaltar.
-- CTA final claro: "${pillar.cta}".
-- Copies nativos diferentes para YouTube Shorts, Instagram Reels y TikTok.
+- CTA final hablado y escrito claro que mencione PulsoPOS.web.app (NO digas "link en bio" ni "modo demo 1-tap"). Usa: "${pillar.cta}".
+- "cover_title": 3 o 4 palabras cortas en MAYÚSCULAS para la portada 3:4 de TikTok (ej: "ABONO EN 4 SEG", "COBRA POR WHATSAPP").
+- Copies nativos optimizados para marketing en Venezuela:
+  * "caption_tiktok": 3 líneas cortas. Línea 1 (máx 90 chars) con keyword SEO real (control de fiados, tasa BCV, Pago Móvil, bodega, licorería o sistema de ventas). Línea 2 con resultado concreto. Línea 3 con CTA doble: comenta "PULSO" + menciona PulsoPOS.web.app (sin https://).
+  * "caption_instagram": copy cercano con resultado claro + PulsoPOS.web.app (link en perfil).
+  * "caption_youtube": título SEO directo + #Shorts.
+  * "hashtags": EXACTAMENTE 5 hashtags de nicho venezolano B2B: 1 de marca ("#PulsoPOS") + 2 del problema (ej. #ControlDeFiados, #PagoMovil, #TasaBCV, #Cobranza, #Inventario) + 2 de comprador real en Venezuela (ej. #NegociosVenezuela, #BodegasVenezuela, #LicoreriasVenezuela, #ComerciosVenezuela, #PuntoDeVenta). PROHIBIDO usar #fyp, #viral o #parati.
 
 Devuelve SOLO JSON válido con esta forma exacta:
 {
   "topic": "${episode?.title || topicHint}",
+  "cover_title": "3-4 PALABRAS MAYUSCULAS",
   "hook": "frase gancho hablada y escrita (max 14 palabras)",
   "steps": [
     {
@@ -112,11 +118,11 @@ Devuelve SOLO JSON válido con esta forma exacta:
       "speech": "frase natural hablada con transición fluida (12-22 palabras)"
     }
   ],
-  "cta": "frase final corta (max 12 palabras)",
+  "cta": "frase final corta con PulsoPOS.web.app (max 12 palabras)",
   "caption_youtube": "título SEO + #Shorts",
-  "caption_instagram": "copy cercano + CTA",
-  "caption_tiktok": "copy directo + pregunta para comentarios",
-  "hashtags": ["#PulsoPOS", "#tag2", "#tag3", "#tag4", "#tag5"]
+  "caption_instagram": "copy cercano + resultado + PulsoPOS.web.app",
+  "caption_tiktok": "linea 1 SEO\\nlinea 2 resultado\\nlinea 3 comenta PULSO + PulsoPOS.web.app",
+  "hashtags": ["#PulsoPOS", "#Problema1", "#Problema2", "#NichoVE1", "#NichoVE2"]
 }
 Asegúrate de devolver exactamente ${expectedSteps} elementos en "steps" en el mismo orden de las pantallas.`;
 
@@ -165,6 +171,13 @@ export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed)
     };
   });
 
+  const rawTags = generated?.hashtags || episode.hashtags || pillar.defaultHashtags;
+  const bannedTags = new Set(['#fyp', '#viral', '#parati', '#foryou', '#foryoupage']);
+  const cleanTags = (Array.isArray(rawTags) ? rawTags : [])
+    .map((t) => String(t || '').trim())
+    .filter((t) => t.startsWith('#') && !bannedTags.has(t.toLowerCase()))
+    .slice(0, 5);
+
   return {
     episode_id: episode.id,
     episode_number: episode.number,
@@ -175,13 +188,14 @@ export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed)
     has_real_captures: Boolean(episode.hasRealCaptures),
     model_used: modelUsed || 'episode-curated',
     topic: generated?.topic || episode.title,
+    cover_title: generated?.cover_title || episode.cover_title || '',
     hook: generated?.hook || episode.hook || episode.context || episode.title,
     cta: generated?.cta || episode.cta || pillar.cta,
     steps: mergedSteps,
     caption_youtube: generated?.caption_youtube || episode.caption_youtube || `${episode.title} | Pulso-POS #Shorts`,
     caption_instagram: generated?.caption_instagram || episode.caption_instagram || `${episode.context || episode.title}\n\n${pillar.cta}`,
-    caption_tiktok: generated?.caption_tiktok || episode.caption_tiktok || `${episode.context || episode.title} ¿Cómo lo haces hoy?`,
-    hashtags: generated?.hashtags || episode.hashtags || pillar.defaultHashtags,
+    caption_tiktok: generated?.caption_tiktok || episode.caption_tiktok || `${episode.context || episode.title}\nPruébalo en PulsoPOS.web.app`,
+    hashtags: cleanTags.length ? cleanTags : pillar.defaultHashtags.slice(0, 5),
   };
 }
 
@@ -264,6 +278,7 @@ async function main() {
 
   await updateJob(job.id, {
     topic: payload.topic,
+    cover_title: payload.cover_title || '',
     hook: payload.hook,
     script: payload,
     model_used: payload.model_used,

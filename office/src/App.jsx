@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   ExternalLink,
   LogIn,
   LogOut,
@@ -213,6 +214,148 @@ function SmartVideo({ url, className = 'job-video', compact = false }) {
     >
       <source src={url} type="video/mp4" onError={() => setFailed(true)} />
     </video>
+  );
+}
+
+const MARKETING_FALLBACKS = {
+  'abono-parcial': {
+    cover_title: 'ABONO EN 4 SEG',
+    caption_tiktok: 'Cómo registrar un abono parcial con Pago Móvil y tasa BCV en segundos. 💸\nCalcula bolívares exactos, guarda el saldo y suma directo a Caja sin calculadora.\nComenta PULSO si quieres probarlo o entra a PulsoPOS.web.app.',
+    caption_instagram: 'Control de fiados en Venezuela: registra abonos parciales con Pago Móvil y tasa BCV automática.\nBaja Por Cobrar, suma en Caja y manda el comprobante por WhatsApp en 1 toque.\n\nPruébalo en PulsoPOS.web.app (link en perfil).',
+    caption_youtube: 'Cómo registrar un abono parcial con Pago Móvil y tasa BCV | Pulso-POS #Shorts',
+    hashtags: ['#PulsoPOS', '#PagoMovil', '#TasaBCV', '#NegociosVenezuela', '#PuntoDeVenta'],
+  },
+  'nuevo-cliente': {
+    cover_title: 'CLIENTES EN ORDEN',
+    caption_tiktok: 'Control de fiados en Venezuela: registra tus clientes con WhatsApp y cédula en segundos. 📇\nOlvídate de hojas sueltas o números perdidos.\nComenta PULSO o pruébalo gratis en PulsoPOS.web.app. ¿Dónde anotas tus clientes hoy?',
+    caption_instagram: 'Deja de perder teléfonos y cuentas en cuadernos. Crea la ficha de cada cliente con WhatsApp (+58) y cédula lista para cobrar.\n\nPruébalo en PulsoPOS.web.app (link en perfil).',
+    caption_youtube: 'Cómo organizar tus clientes y fiados en tu celular | Pulso-POS #Shorts',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#SistemaDeVentas', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'recordatorios-whatsapp': {
+    cover_title: 'COBRA POR WHATSAPP',
+    caption_tiktok: 'Cobranza por WhatsApp para bodegas y comercios en Venezuela: manda el aviso en 1 toque. 📲\nFiltra quién venció o vence hoy y envía el mensaje listo sin pena.\nComenta PULSO o entra a PulsoPOS.web.app.',
+    caption_instagram: '¿Te cuesta escribirle uno por uno a los clientes con deudas vencidas? Pulso filtra vencidos y te redacta el mensaje de WhatsApp en 1 segundo.\n\nPruébalo en PulsoPOS.web.app.',
+    caption_youtube: 'Cómo cobrar deudas vencidas por WhatsApp en 1 toque | Pulso-POS #Shorts',
+    hashtags: ['#PulsoPOS', '#Cobranza', '#WhatsAppBusiness', '#NegociosVenezuela', '#ComerciosVenezuela'],
+  },
+  'liquidar-deuda': {
+    cover_title: 'LIQUIDA EN 1 TOQUE',
+    caption_tiktok: 'Control de fiados: liquida una deuda completa en 1 toque y cuadra tu Caja al instante. ✅\nEl cliente pasa a Al Día y el monto suma directo en Cobrado Hoy.\nComenta PULSO o pruébalo en PulsoPOS.web.app.',
+    caption_instagram: 'Cuando un cliente salda todo, liquida su cuenta en 1 toque: baja Por Cobrar y suma directo en tu caja del día.\n\nPruébalo en PulsoPOS.web.app.',
+    caption_youtube: 'Cómo liquidar una deuda completa en 1 toque | Pulso-POS #Shorts',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#PuntoDeVenta'],
+  },
+  'historial-abonos': {
+    cover_title: 'HISTORIAL DE FIADOS',
+    caption_tiktok: 'Control de fiados en Venezuela: mira cada abono de un cliente sin buscar en cuadernos. 📒❌\nTotal abonado, fecha y saldo pendiente exacto al instante.\nPruébalo en PulsoPOS.web.app. ¿Todavía anotas en cuaderno o Excel? Te leo 👇',
+    caption_instagram: 'Evita malentendidos con tus clientes: muestra cada abono con fecha, monto y saldo pendiente exacto desde tu celular.\n\nPruébalo en PulsoPOS.web.app (link en perfil).',
+    caption_youtube: 'Cómo ver el historial de abonos de un cliente | Pulso-POS #Shorts',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'filtros-cobranza': {
+    cover_title: 'QUIÉN TE DEBE HOY',
+    caption_tiktok: 'Sistema de cobranza para comercios: mira en segundos quién venció y quién vence hoy. 🎯\nEmpieza tu día cobrando primero lo urgente sin revisar listas eternas.\nComenta PULSO o entra a PulsoPOS.web.app.',
+    caption_instagram: 'Abre Cobranza y filtra con un toque: Todos, Vencen Hoy, Vencidos o Sin Deuda. Prioriza tu caja en segundos.\n\nPruébalo en PulsoPOS.web.app.',
+    caption_youtube: 'Cómo priorizar cobros vencidos vs. vencen hoy | Pulso-POS #Shorts',
+    hashtags: ['#PulsoPOS', '#Cobranza', '#ControlDeFiados', '#NegociosVenezuela', '#EmprendedoresVenezuela'],
+  },
+};
+
+async function copyTextSafe(text) {
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback for iOS Safari / non-secure contexts
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } finally {
+    document.body.removeChild(ta);
+  }
+  return ok;
+}
+
+function CopyKit({ job, onCopied }) {
+  const [net, setNet] = useState('tiktok');
+  const [copied, setCopied] = useState(false);
+
+  if (!job) return null;
+  const fb = MARKETING_FALLBACKS[job.episode_id] || null;
+  const hasNewSeo = Boolean(job.cover_title);
+
+  const coverTitle = job.cover_title || fb?.cover_title || '';
+  const tagsRaw = hasNewSeo && Array.isArray(job.hashtags) && job.hashtags.length
+    ? job.hashtags
+    : (fb?.hashtags || job.hashtags || ['#PulsoPOS', '#ControlDeFiados', '#NegociosVenezuela', '#PuntoDeVenta']);
+  const tagsText = tagsRaw.slice(0, 5).join(' ');
+
+  const rawCaption =
+    net === 'tiktok'
+      ? (hasNewSeo && job.caption_tiktok ? job.caption_tiktok : fb?.caption_tiktok || job.caption_tiktok)
+      : net === 'instagram'
+        ? (hasNewSeo && job.caption_instagram ? job.caption_instagram : fb?.caption_instagram || job.caption_instagram)
+        : (hasNewSeo && job.caption_youtube ? job.caption_youtube : fb?.caption_youtube || job.caption_youtube);
+
+  const captionBody = rawCaption || `${job.topic || 'Pulso-POS'}\nPruébalo en PulsoPOS.web.app`;
+  const fullText = net === 'youtube' ? captionBody : `${captionBody}\n\n${tagsText}`;
+
+  const handleCopy = async () => {
+    const ok = await copyTextSafe(fullText);
+    if (ok) {
+      setCopied(true);
+      onCopied?.(`Copy de ${net === 'tiktok' ? 'TikTok' : net === 'instagram' ? 'Instagram' : 'YouTube'} copiado ✓`);
+      window.setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
+  return (
+    <div className="copy-kit">
+      <div className="copy-kit-head">
+        <div className="copy-net-pills">
+          {[
+            { id: 'tiktok', label: 'TikTok' },
+            { id: 'instagram', label: 'IG' },
+            { id: 'youtube', label: 'YT' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`copy-net-pill ${net === item.id ? 'active' : ''}`}
+              onClick={() => setNet(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={`copy-btn ${copied ? 'done' : ''}`}
+          onClick={handleCopy}
+        >
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+          {copied ? 'Copiado' : 'Copiar'}
+        </button>
+      </div>
+      {coverTitle && (
+        <div className="copy-cover-row">
+          <span>Portada sugerida:</span>
+          <strong>{coverTitle}</strong>
+        </div>
+      )}
+      <p className="copy-preview">{fullText}</p>
+    </div>
   );
 }
 
@@ -1213,6 +1356,7 @@ export default function App() {
               {activePublisherJob.video_url && (
                 <SmartVideo url={activePublisherJob.video_url} className="inspector-job-video" compact />
               )}
+              <CopyKit job={activePublisherJob} onCopied={setToast} />
             </div>
           ) : (
             <p className="inspector-task">
@@ -1441,6 +1585,7 @@ export default function App() {
                           </div>
                         )}
                         {job.video_url && <SmartVideo url={job.video_url} className="job-video" />}
+                        <CopyKit job={job} onCopied={setToast} />
                         <div className="job-actions">
                           {job.video_url && (
                             <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
