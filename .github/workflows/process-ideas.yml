@@ -1,0 +1,38 @@
+name: Process Checked Ideas (Script Queue)
+
+on:
+  schedule:
+    # Revisa cada 15 min si marcaste ideas en el Guionista de la Oficina 3D (repo público = minutos gratis)
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      max_batch:
+        description: 'Máximo de guiones por corrida'
+        required: false
+        type: string
+        default: '5'
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar dependencias del pipeline
+        working-directory: pipeline
+        run: npm install
+
+      - name: Generar guiones en orden (Gemini API)
+        env:
+          MAX_BATCH: ${{ inputs.max_batch || '5' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node pipeline/process-ideas.mjs

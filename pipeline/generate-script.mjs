@@ -14,13 +14,15 @@ const requestedTopic = process.env.TOPIC || '';
 const requestedEpisode = process.env.EPISODE_ID || '';
 const outputPath = process.env.SCRIPT_OUT || path.resolve('renders/script.json');
 
-// Cascada de modelos altos de Gemini (2026: gemini-2.5-pro fue deprecado el 1 dic 2026)
+// Cascada priorizando los modelos altos que tienen cuota activa (override con GEMINI_MODEL)
 const MODEL_CASCADE = [
   process.env.GEMINI_MODEL,
-  'gemini-4-carbon',
-  'gemini-4-neon',
+  'gemini-3.5-flash',
+  'gemini-3.1-pro-preview',
+  'gemini-4-helium',
   'gemini-helium',
   'gemini-3.5-flash-lite',
+  'gemini-flash-latest',
 ].filter(Boolean);
 
 async function callGeminiModel(model, apiKey, prompt) {
@@ -54,7 +56,7 @@ async function callGeminiModel(model, apiKey, prompt) {
   return JSON.parse(raw);
 }
 
-async function generateWithTopGemini(episode, pillar, topicHint) {
+export async function generateWithTopGemini(episode, pillar, topicHint = '') {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { script: null, modelUsed: null };
 
@@ -62,17 +64,31 @@ async function generateWithTopGemini(episode, pillar, topicHint) {
     .map((s, idx) => `Paso ${idx + 1} (img=${s.img}): badge="${s.badge}", acción="${s.caption}"`)
     .join('\n');
 
+  const siblingTitles = EPISODES
+    .filter((e) => e.id !== episode?.id)
+    .map((e) => `#${e.number} ${e.title}`)
+    .join(' | ');
+
+  const expectedSteps = (episode?.steps || []).length || 4;
+
   const prompt = `Eres un director creativo y guionista senior de Reels / TikTok / YouTube Shorts para una app POS real en Venezuela y LatAm llamada "Pulso-POS".
 El video lo narra una voz masculina en español (Alex), tono cercano, ágil, cero robótico, como un dueño de negocio o dev mostrándote el truco en su teléfono.
 
-EPISODIO: "${topicHint || episode?.title}"
+EPISODIO #${episode?.number || 0}: "${topicHint || episode?.title}"
+MÓDULO: ${episode?.module || 'Pulso-POS'}
+CONTEXTO / DOLOR: ${episode?.context || 'Ahorrar tiempo y evitar errores en el negocio'}
 FUNCIONALIDAD REAL: ${episode?.feature || 'Flujo real dentro de Pulso-POS'}
+ALCANCE EXCLUSIVO (SOLO explica esto): ${episode?.scope || episode?.feature || episode?.title}
+REGLA ANTI-SOLAPAMIENTO (PROHIBIDO explicar a fondo): ${episode?.exclude || 'No explicar funciones que pertenezcan a otros episodios.'}
+OTROS VIDEOS QUE YA EXISTEN EN LA SERIE: ${siblingTitles}
+
 PASOS VISUALES REALES EN PANTALLA:
-${stepSummary || 'Hook -> Demo paso a paso -> Resultado en vivo -> CTA'}
+${stepSummary || 'Hook -> Abrir pantalla -> Acción principal -> Resultado en vivo -> CTA'}
 
 OBJETIVO:
-- Un hook brutal en los primeros 2 segundos que ataque el dolor real (máx. 14 palabras).
-- Cada paso debe sonar CONECTADO con el anterior usando transiciones naturales ("Ahora fíjate...", "En un toque...", "Y lo mejor..."), señalando exactamente qué ocurre en pantalla.
+- Un hook directo en los primeros 2 segundos que ataque el dolor real (máx. 14 palabras).
+- Que el video se entienda 100% SOLO (autocontenido), SIN detenerte a explicar funciones que tienen su propio video en la serie.
+- Cada paso debe sonar CONECTADO con el anterior usando transiciones naturales ("Ahora fíjate...", "En un toque...", "Y lo mejor...").
 - Subtítulo corto por paso (máx. 10 palabras) y palabra clave a resaltar.
 - CTA final claro: "${pillar.cta}".
 - Copies nativos diferentes para YouTube Shorts, Instagram Reels y TikTok.
@@ -95,11 +111,11 @@ Devuelve SOLO JSON válido con esta forma exacta:
   "caption_tiktok": "copy directo + pregunta para comentarios",
   "hashtags": ["#PulsoPOS", "#tag2", "#tag3", "#tag4", "#tag5"]
 }
-Asegúrate de devolver exactamente ${(episode?.steps || []).length || 4} elementos en "steps" en el mismo orden de las pantallas.`;
+Asegúrate de devolver exactamente ${expectedSteps} elementos en "steps" en el mismo orden de las pantallas.`;
 
   for (const model of MODEL_CASCADE) {
     try {
-      console.log(`[guionista] Probando modelo alto: ${model}`);
+      console.log(`[guionista] Probando modelo: ${model}`);
       const parsed = await callGeminiModel(model, apiKey, prompt);
       if (parsed?.hook && Array.isArray(parsed?.steps) && parsed.steps.length > 0) {
         return { script: parsed, modelUsed: model };
@@ -111,8 +127,17 @@ Asegúrate de devolver exactamente ${(episode?.steps || []).length || 4} element
   return { script: null, modelUsed: null };
 }
 
-function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed) {
-  const baseSteps = episode.steps || [];
+export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed) {
+  const baseSteps = episode.steps && episode.steps.length > 0
+    ? episode.steps
+    : (generated?.steps || []).map((s, idx) => ({
+        id: `step-${idx + 1}`,
+        badge: s.badge || `Paso ${idx + 1}`,
+        caption: s.caption || '',
+        highlight: s.highlight || '',
+        speech: s.speech || '',
+      }));
+
   const mergedSteps = baseSteps.map((base, idx) => {
     const gen = generated?.steps?.[idx] || {};
     return {
@@ -127,18 +152,19 @@ function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed) {
   return {
     episode_id: episode.id,
     episode_number: episode.number,
+    module: episode.module || '',
     pillar: pillar.id,
     pillar_label: pillar.label,
     palette: pillar.palette,
     has_real_captures: Boolean(episode.hasRealCaptures),
     model_used: modelUsed || 'episode-curated',
     topic: generated?.topic || episode.title,
-    hook: generated?.hook || episode.hook,
+    hook: generated?.hook || episode.hook || episode.context || episode.title,
     cta: generated?.cta || episode.cta || pillar.cta,
     steps: mergedSteps,
     caption_youtube: generated?.caption_youtube || episode.caption_youtube || `${episode.title} | Pulso-POS #Shorts`,
-    caption_instagram: generated?.caption_instagram || episode.caption_instagram || `${episode.hook}\n\n${pillar.cta}`,
-    caption_tiktok: generated?.caption_tiktok || episode.caption_tiktok || `${episode.hook} ¿Cómo lo haces hoy?`,
+    caption_instagram: generated?.caption_instagram || episode.caption_instagram || `${episode.context || episode.title}\n\n${pillar.cta}`,
+    caption_tiktok: generated?.caption_tiktok || episode.caption_tiktok || `${episode.context || episode.title} ¿Cómo lo haces hoy?`,
     hashtags: generated?.hashtags || episode.hashtags || pillar.defaultHashtags,
   };
 }
@@ -220,8 +246,11 @@ async function main() {
   console.log(`Script guardado en ${outputPath} (job=${job.id}, ep=${episode.id}, model=${payload.model_used})`);
 }
 
-main().catch(async (err) => {
-  console.error(err);
-  await updateAgent('guionista', { status: 'error', current_task: err.message, progress: 0 });
-  process.exit(1);
-});
+// Solo ejecutar main() cuando se invoca directamente como script CLI
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  main().catch(async (err) => {
+    console.error(err);
+    await updateAgent('guionista', { status: 'error', current_task: err.message, progress: 0 });
+    process.exit(1);
+  });
+}

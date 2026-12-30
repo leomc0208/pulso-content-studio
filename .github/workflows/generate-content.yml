@@ -1,9 +1,8 @@
-name: Generate Content (3x daily)
+name: Generate Content (Batch / On-Demand)
 
 on:
-  schedule:
-    # 3 veces al día (hora Venezuela UTC-4): 9am, 2pm, 7pm
-    - cron: '0 13,18,23 * * *'
+  # La generación se dispara por demanda o lote; la publicación programada 3x/día corre en publish-content.yml
+  # y la cola de guiones marcados en la Oficina 3D corre en process-ideas.yml.
   workflow_dispatch:
     inputs:
       episode_id:

@@ -1,11 +1,14 @@
-name: Publish Approved Content
+name: Publish Approved Content (3x daily)
 
 on:
+  schedule:
+    # Publica en las horas acordadas (hora Venezuela UTC-4): 9am, 2pm, 7pm
+    - cron: '0 13,18,23 * * *'
   workflow_dispatch:
     inputs:
       job_id:
-        description: 'ID del documento en Firestore (colección jobs)'
-        required: true
+        description: 'ID opcional en Firestore (si se deja vacío, toma el siguiente video aprobado)'
+        required: false
         type: string
 
 permissions:
@@ -26,9 +29,9 @@ jobs:
         working-directory: pipeline
         run: npm install
 
-      - name: Publicar en YT Shorts, IG Reels y TikTok (borrador)
+      - name: Publicar siguiente video aprobado (YT Shorts, IG Reels, TikTok)
         env:
-          JOB_ID: ${{ inputs.job_id }}
+          JOB_ID: ${{ inputs.job_id || '' }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           MEDIA_REPO: ${{ github.repository }}
           MEDIA_GITHUB_TOKEN: ${{ github.token }}
@@ -39,4 +42,4 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
-        run: node pipeline/publish.mjs
+        run: node pipeline/publish-next.mjs

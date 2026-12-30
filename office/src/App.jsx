@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   LogIn,
   LogOut,
@@ -21,9 +23,11 @@ import {
   onSnapshot,
   orderBy,
   query,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import Office3DStage from './Office3DStage.jsx';
+import { IDEAS_CATALOG, IDEA_MODULES } from './ideasCatalog.js';
 import {
   auth,
   db,
@@ -166,6 +170,9 @@ export default function App() {
   const [agents, setAgents] = useState(DEMO_AGENTS);
   const [jobs, setJobs] = useState(isFirebaseEnabled ? [] : DEMO_JOBS);
   const [logs, setLogs] = useState(isFirebaseEnabled ? [] : DEMO_LOGS);
+  const [ideasMap, setIdeasMap] = useState({});
+  const [ideasError, setIdeasError] = useState(null);
+  const [expandedIdeaId, setExpandedIdeaId] = useState(null);
 
   const [selectedId, setSelectedId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -194,6 +201,8 @@ export default function App() {
         setIsLiveSynced(false);
         setJobs([]);
         setLogs([]);
+        setIdeasMap({});
+        setIdeasError(null);
       }
     });
     return () => {
@@ -247,10 +256,30 @@ export default function App() {
       onSnapError
     );
 
+    const unsubIdeas = onSnapshot(
+      collection(db, 'ideas'),
+      (snap) => {
+        const next = {};
+        snap.docs.forEach((d) => {
+          next[d.id] = { id: d.id, ...d.data() };
+        });
+        setIdeasMap(next);
+        setIdeasError(null);
+      },
+      (err) => {
+        setIdeasError(
+          err?.code === 'permission-denied'
+            ? 'Falta permiso para la colección "ideas" en Firestore Rules.'
+            : err?.message || 'No se pudo leer la cola de ideas.'
+        );
+      }
+    );
+
     return () => {
       unsubAgents();
       unsubJobs();
       unsubLogs();
+      unsubIdeas();
     };
   }, [user]);
 
@@ -312,6 +341,58 @@ export default function App() {
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'discarded' } : j)));
+  };
+
+  const handleToggleIdea = async (idea) => {
+    const existing = ideasMap[idea.id];
+    const isQueued = existing?.status === 'queued_script';
+    const isReady = existing?.status === 'script_ready';
+    if (existing?.status === 'scripting') return;
+
+    const currentMaxOrder = Object.values(ideasMap).reduce(
+      (max, it) => (it?.status === 'queued_script' && typeof it.order === 'number' ? Math.max(max, it.order) : max),
+      0
+    );
+    const now = new Date().toISOString();
+
+    const nextDoc = isQueued || isReady
+      ? {
+          episode_id: idea.id,
+          title: idea.title,
+          module: idea.module,
+          approved: false,
+          status: 'idle',
+          order: null,
+          updated_at: now,
+        }
+      : {
+          episode_id: idea.id,
+          title: idea.title,
+          module: idea.module,
+          approved: true,
+          status: 'queued_script',
+          order: currentMaxOrder + 1,
+          updated_at: now,
+        };
+
+    if (canWriteLive) {
+      try {
+        await setDoc(doc(db, 'ideas', idea.id), nextDoc, { merge: true });
+        setIdeasError(null);
+      } catch (err) {
+        setIdeasError(
+          err?.code === 'permission-denied'
+            ? 'Falta permiso para escribir en "ideas" en Firestore Rules.'
+            : err?.message || 'No se pudo guardar el check.'
+        );
+      }
+      return;
+    }
+
+    setIdeasMap((prev) => ({
+      ...prev,
+      [idea.id]: { ...prev[idea.id], ...nextDoc, id: idea.id },
+    }));
   };
 
   const handleCreateJob = async (e) => {
@@ -469,8 +550,127 @@ export default function App() {
         </div>
       </div>
 
-      {/* Tarjeta compacta al pulsar una sala 3D o mini-mensaje */}
-      {selectedMember && !drawerOpen && (
+      {/* Al pulsar Guionista: checklist compacta (2 líneas) desplegable por módulos con check en orden */}
+      {selectedMember && selectedMember.id === 'guionista' && !drawerOpen && (() => {
+        const queuedIdeas = Object.values(ideasMap).filter((i) => i?.status === 'queued_script');
+        const readyIdeas = Object.values(ideasMap).filter((i) => i?.status === 'script_ready');
+        const queueCount = queuedIdeas.length;
+        const readyCount = readyIdeas.length;
+
+        return (
+          <div className={`ideas-card state-${selectedState}`} role="dialog" aria-label="Lista de ideas del Guionista">
+            <div className="inspector-head" style={{ marginBottom: 6 }}>
+              <div className="inspector-title">
+                <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+                <div>
+                  <strong>Guionista · Ideas</strong>
+                  <span>{queueCount} en cola · {readyCount} listos</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="inspector-close"
+                onClick={() => setSelectedId(null)}
+                aria-label="Cerrar lista"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            <p className="ideas-sub">
+              Marca el check en orden para generar el guion solo (sin repetir otros videos). Toca una fila para ver/ocultar más detalle.
+            </p>
+
+            {ideasError && (
+              <div className="inline-toast" style={{ marginBottom: 8 }}>
+                <span>{ideasError}</span>
+                <button type="button" onClick={() => setIdeasError(null)} aria-label="Cerrar">
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+
+            <div className="ideas-scroll">
+              {IDEA_MODULES.map((mod) => {
+                const modIdeas = IDEAS_CATALOG.filter((it) => it.module === mod);
+                return (
+                  <div key={mod}>
+                    <div className="idea-module-label">{mod}</div>
+                    {modIdeas.map((idea) => {
+                      const state = ideasMap[idea.id];
+                      const st = state?.status || 'idle';
+                      const isExpanded = expandedIdeaId === idea.id;
+                      const orderNum = st === 'queued_script' ? state?.order : null;
+
+                      return (
+                        <div className={`idea-item status-${st}`} key={idea.id} style={{ marginBottom: 5 }}>
+                          <div className="idea-row">
+                            <button
+                              type="button"
+                              className={`idea-check status-${st}`}
+                              onClick={() => handleToggleIdea(idea)}
+                              aria-label={st === 'queued_script' ? `Quitar ${idea.title} de la cola` : `Marcar ${idea.title}`}
+                              aria-pressed={st === 'queued_script' || st === 'script_ready'}
+                            >
+                              {st === 'script_ready' ? (
+                                <Check size={14} strokeWidth={2.8} />
+                              ) : st === 'queued_script' && orderNum ? (
+                                <span>{orderNum}</span>
+                              ) : st === 'scripting' ? (
+                                <span className="bubble-3d-dot state-working" />
+                              ) : st === 'error' ? (
+                                <span>!</span>
+                              ) : null}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="idea-main"
+                              onClick={() => setExpandedIdeaId((prev) => (prev === idea.id ? null : idea.id))}
+                              aria-expanded={isExpanded}
+                            >
+                              <span className="idea-texts">
+                                <span className="idea-title">#{idea.number} {idea.title}</span>
+                                {' · '}
+                                <span className="idea-preview">{idea.context}</span>
+                              </span>
+                              <span className="idea-chevron">
+                                {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                              </span>
+                            </button>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="idea-expand">
+                              <div>{idea.context}</div>
+                              <div className="idea-scope"><strong>Solo cubre:</strong> {idea.scope}</div>
+                              <div className="idea-exclude"><strong>No explica:</strong> {idea.exclude}</div>
+                              {state?.script?.hook && (
+                                <div className="idea-script-box">
+                                  <strong>Hook generado ({state.model_used || 'Gemini'}):</strong> {state.script.hook}
+                                </div>
+                              )}
+                              {st === 'queued_script' && (
+                                <div style={{ color: '#fde68a' }}>En cola #{orderNum} · Se redactará solo en orden.</div>
+                              )}
+                              {st === 'error' && state?.error && (
+                                <div style={{ color: '#fca5a5' }}>Error: {state.error}</div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Tarjeta compacta para Planificador, Productor, QA y Publicador */}
+      {selectedMember && selectedMember.id !== 'guionista' && !drawerOpen && (
         <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
           <div className="inspector-head">
             <div className="inspector-title">
