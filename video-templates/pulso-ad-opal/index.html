@@ -3,19 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-    <title>Pulso-POS — Anuncio Apple / Opal Motion Graphics (9:16)</title>
+    <title>Pulso-POS — Anuncio Cinematográfico Pulso UI (9:16)</title>
     <style>
       :root {
         --bg: #000000;
-        --surface: #141416;
-        --surface-2: #1c1c1e;
+        --surface-1: #111318;
+        --surface-2: #191c24;
         --blue: #0a84ff;
         --cyan: #38bdf8;
         --green: #30d158;
         --red: #ff453a;
         --text: #ffffff;
         --muted: #8e8e93;
-        --dim: #48484a;
       }
 
       * {
@@ -43,7 +42,7 @@
         background: #000000;
       }
 
-      /* Iluminación cinematográfica ultra sutil (sin ruido ni ondas) */
+      /* Luces cinematográficas sutiles sobre negro puro OLED */
       .studio-top-glow {
         position: absolute;
         left: 50%;
@@ -67,15 +66,15 @@
         position: absolute;
         left: 50%;
         top: 50%;
-        width: 960px;
-        height: 960px;
-        margin-left: -480px;
-        margin-top: -480px;
+        width: 980px;
+        height: 980px;
+        margin-left: -490px;
+        margin-top: -490px;
         border-radius: 50%;
         background: radial-gradient(
           circle,
-          rgba(10, 132, 255, 0.22) 0%,
-          rgba(56, 189, 248, 0.06) 40%,
+          rgba(10, 132, 255, 0.24) 0%,
+          rgba(56, 189, 248, 0.07) 40%,
           rgba(0, 0, 0, 0) 72%
         );
         opacity: 0;
@@ -95,147 +94,166 @@
       }
 
       /* ============================================================
-         ACTO 1 (0.0s - 2.4s): Macro-Tilt 3D Bar Chart (Estilo Opal)
+         ACTO 1 (0.0s - 2.6s): Macro-Tilt 3D de la App Pulso-POS
+         (Header Pulso + Tasa BCV + Lista real de Fiados/Módulo)
          ============================================================ */
       .act1-stage {
         width: 1080px;
         height: 1920px;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
         perspective: 1200px;
       }
 
-      .chart-plane {
-        width: 920px;
-        padding: 58px 54px 48px;
+      .act1-eyebrow {
+        position: absolute;
+        top: 280px;
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #64d2ff;
+        opacity: 0;
+      }
+
+      .pulso-screen-card {
+        width: 860px;
+        padding: 42px;
         border-radius: 44px;
-        background: linear-gradient(180deg, rgba(28, 28, 32, 0.92) 0%, rgba(12, 12, 15, 0.96) 100%);
-        border: 1.5px solid rgba(255, 255, 255, 0.11);
+        background: linear-gradient(175deg, #161922 0%, #0b0d12 100%);
+        border: 1.5px solid rgba(255, 255, 255, 0.13);
         box-shadow:
-          0 60px 140px rgba(0, 0, 0, 0.92),
-          inset 0 1px 0 rgba(255, 255, 255, 0.14);
+          0 64px 140px rgba(0, 0, 0, 0.94),
+          0 0 80px rgba(10, 132, 255, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.18);
         transform-style: preserve-3d;
         will-change: transform, filter;
       }
 
-      .chart-kicker {
-        font-size: 24px;
-        font-weight: 600;
-        color: #8e8e93;
-        letter-spacing: 0.02em;
-        margin-bottom: 10px;
-      }
-
-      .chart-metric-row {
+      .pulso-app-bar {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
-        margin-bottom: 52px;
+        margin-bottom: 30px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
 
-      .chart-metric {
-        font-size: 86px;
-        font-weight: 700;
-        letter-spacing: -0.04em;
-        color: #ffffff;
-        line-height: 1;
+      .pulso-mini-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
       }
 
-      .chart-sub {
-        font-size: 24px;
-        font-weight: 600;
-        color: #64d2ff;
+      .pulso-mini-logo {
+        height: 36px;
+        width: auto;
+        filter: brightness(0) invert(1);
+      }
+
+      .pulso-module-pill {
         padding: 10px 20px;
         border-radius: 999px;
-        background: rgba(10, 132, 255, 0.14);
-        border: 1px solid rgba(10, 132, 255, 0.36);
+        background: rgba(10, 132, 255, 0.16);
+        border: 1px solid rgba(10, 132, 255, 0.42);
+        font-size: 22px;
+        font-weight: 700;
+        color: #64d2ff;
       }
 
-      .chart-grid-wrap {
-        position: relative;
-        height: 410px;
+      .pulso-list {
         display: flex;
-        align-items: flex-end;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .pulso-row {
+        position: relative;
+        display: flex;
+        align-items: center;
         justify-content: space-between;
-        padding: 0 22px 54px;
+        padding: 26px 28px;
+        border-radius: 26px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1.5px solid rgba(255, 255, 255, 0.07);
+        transition: none;
+        will-change: transform, filter, opacity;
       }
 
-      .chart-avg-line {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 158px;
-        border-top: 2.5px dashed rgba(255, 255, 255, 0.24);
-        z-index: 4;
+      .pulso-row.is-focus {
+        background: linear-gradient(135deg, rgba(10, 132, 255, 0.2) 0%, rgba(16, 22, 36, 0.96) 100%);
+        border-color: rgba(10, 132, 255, 0.8);
+        box-shadow:
+          0 24px 60px rgba(10, 132, 255, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.28);
       }
 
-      .chart-avg-label {
-        position: absolute;
-        right: 4px;
-        top: -34px;
+      .row-left {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .row-title {
+        font-size: 32px;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.02em;
+      }
+
+      .row-meta {
         font-size: 22px;
         font-weight: 600;
         color: #8e8e93;
-        letter-spacing: 0.02em;
+      }
+      .pulso-row.is-focus .row-meta {
+        color: #7cc4ff;
       }
 
-      .bar-col {
-        position: relative;
-        width: 82px;
-        height: 320px;
+      .row-right {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: flex-end;
+        gap: 18px;
       }
 
-      .bar-track {
-        position: relative;
-        width: 68px;
-        height: 300px;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.055);
-        overflow: hidden;
-        display: flex;
-        align-items: flex-end;
-      }
-
-      .bar-fill {
-        width: 100%;
-        height: 40%;
-        border-radius: 12px 12px 4px 4px;
-        background: linear-gradient(180deg, rgba(161, 161, 170, 0.56) 0%, rgba(82, 82, 91, 0.34) 100%);
-        transform-origin: bottom center;
-      }
-
-      .bar-col.is-active .bar-track {
-        background: rgba(10, 132, 255, 0.14);
-        box-shadow: 0 0 42px rgba(10, 132, 255, 0.45);
-      }
-
-      .bar-col.is-active .bar-fill {
-        background: linear-gradient(180deg, #40c8ff 0%, #0a84ff 55%, #0055cc 100%);
-        box-shadow:
-          0 0 48px rgba(10, 132, 255, 0.9),
-          inset 0 2px 0 rgba(255, 255, 255, 0.72);
-      }
-
-      .bar-day {
-        position: absolute;
-        bottom: -48px;
-        font-size: 26px;
-        font-weight: 600;
-        color: #636366;
-      }
-
-      .bar-col.is-active .bar-day {
+      .row-amount {
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
         color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .row-action-chip {
+        position: relative;
+        padding: 12px 22px;
+        border-radius: 16px;
+        background: #0a84ff;
+        color: #ffffff;
+        font-size: 22px;
         font-weight: 700;
+        box-shadow: 0 10px 28px rgba(10, 132, 255, 0.45);
+      }
+
+      .tap-ripple {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 96px;
+        height: 96px;
+        margin-left: -48px;
+        margin-top: -48px;
+        border-radius: 999px;
+        border: 4px solid #ffffff;
+        background: rgba(255, 255, 255, 0.22);
+        opacity: 0;
+        pointer-events: none;
       }
 
       /* ============================================================
-         ACTO 2 (2.4s - 5.6s): Beam-Border Pills + Converging Score
+         ACTO 2 (2.6s - 5.8s): Hoja de Acción Pulso-POS en Vivo
+         (Monto $ -> Bs. automático Tasa BCV + Pago Móvil + Beam Border)
          ============================================================ */
       .act2-stage {
         position: relative;
@@ -245,98 +263,23 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        perspective: 1100px;
       }
 
-      .score-header {
-        position: absolute;
-        top: 560px;
-        left: 0;
-        right: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        opacity: 0;
-        will-change: transform, opacity;
-      }
-
-      .score-kicker {
-        font-size: 32px;
-        font-weight: 600;
-        color: #8e8e93;
-        letter-spacing: 0.01em;
-        margin-bottom: 14px;
-      }
-
-      .score-value-row {
-        display: inline-flex;
-        align-items: center;
-        gap: 18px;
-      }
-
-      .score-big {
-        font-size: 132px;
-        font-weight: 700;
-        letter-spacing: -0.045em;
-        color: #ffffff;
-        line-height: 0.95;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .score-arrow {
-        width: 0;
-        height: 0;
-        border-left: 20px solid transparent;
-        border-right: 20px solid transparent;
-        border-bottom: 30px solid #30d158;
-        filter: drop-shadow(0 0 18px rgba(48, 209, 88, 0.75));
-      }
-
-      .bracket-svg {
-        position: absolute;
-        top: 805px;
-        left: 50%;
-        width: 780px;
-        height: 110px;
-        margin-left: -390px;
-        overflow: visible;
-        opacity: 0;
-      }
-
-      .pills-row {
+      .action-sheet-wrap {
         position: relative;
-        width: 1080px;
-        height: 260px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 34px;
-        will-change: transform;
-      }
-
-      .beam-pill-wrap {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 24px;
+        width: 860px;
+        padding: 46px 44px 44px;
+        border-radius: 44px;
+        background: linear-gradient(170deg, #161922 0%, #0b0d12 100%);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        box-shadow:
+          0 50px 130px rgba(0, 0, 0, 0.9),
+          0 0 90px rgba(10, 132, 255, 0.18);
         will-change: transform, opacity, filter;
       }
 
-      .beam-pill {
-        position: relative;
-        width: 284px;
-        height: 136px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #16181e 0%, #0b0c10 100%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 18px;
-        box-shadow:
-          0 24px 60px rgba(0, 0, 0, 0.78),
-          inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      }
-
-      .beam-svg {
+      .sheet-beam-svg {
         position: absolute;
         inset: -3px;
         width: calc(100% + 6px);
@@ -345,31 +288,132 @@
         overflow: visible;
       }
 
-      .beam-icon {
-        width: 46px;
-        height: 46px;
-        display: grid;
-        place-items: center;
-        color: #64d2ff;
+      .sheet-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 34px;
       }
 
-      .beam-num {
-        font-size: 56px;
-        font-weight: 700;
-        letter-spacing: -0.035em;
+      .sheet-title {
+        font-size: 38px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
         color: #ffffff;
+      }
+
+      .sheet-tag {
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: rgba(48, 209, 88, 0.16);
+        border: 1px solid rgba(48, 209, 88, 0.45);
+        color: #30d158;
+        font-size: 22px;
+        font-weight: 700;
+      }
+
+      .amount-hero-box {
+        padding: 36px 32px;
+        border-radius: 30px;
+        background: #07090d;
+        border: 1.5px solid rgba(10, 132, 255, 0.42);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 28px;
+      }
+
+      .amount-usd {
+        font-size: 112px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        color: #ffffff;
+        line-height: 1;
         font-variant-numeric: tabular-nums;
       }
 
-      .beam-label {
+      .amount-bs-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 26px;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.45);
         font-size: 30px;
+        font-weight: 700;
+        color: #64d2ff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .method-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-bottom: 30px;
+      }
+
+      .method-card {
+        padding: 22px 24px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1.5px solid rgba(255, 255, 255, 0.09);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .method-card.active {
+        background: rgba(10, 132, 255, 0.14);
+        border-color: #0a84ff;
+      }
+
+      .method-label {
+        font-size: 20px;
         font-weight: 600;
-        color: #a1a1a6;
-        letter-spacing: -0.01em;
+        color: #8e8e93;
+      }
+
+      .method-val {
+        font-size: 28px;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .pulso-confirm-btn {
+        position: relative;
+        width: 100%;
+        height: 108px;
+        border-radius: 28px;
+        background: linear-gradient(135deg, #0a84ff 0%, #0066e6 100%);
+        box-shadow:
+          0 22px 54px rgba(10, 132, 255, 0.48),
+          inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        overflow: hidden;
+      }
+
+      .btn-sheen {
+        position: absolute;
+        top: -30%;
+        left: -45%;
+        width: 40%;
+        height: 160%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+        transform: skewX(-24deg);
       }
 
       /* ============================================================
-         ACTO 3 (5.6s - 8.2s): Apple Squircle Morph + Ripple Pulse
+         ACTO 3 (5.8s - 8.8s): Resultado Real en Pulso-POS
+         (Notificación WhatsApp + Pulso de Caja subiendo en vivo)
          ============================================================ */
       .act3-stage {
         position: relative;
@@ -379,92 +423,121 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 44px;
+        gap: 34px;
       }
 
-      .morph-eyebrow {
-        font-size: 32px;
-        font-weight: 600;
-        color: #8e8e93;
-        letter-spacing: 0.01em;
-        opacity: 0;
-      }
-
-      .squircle-wrap {
-        position: relative;
-        width: 280px;
-        height: 280px;
-        display: grid;
-        place-items: center;
-      }
-
-      .squircle-ripple {
-        position: absolute;
-        inset: -16px;
-        border-radius: 74px;
-        border: 3px solid rgba(10, 132, 255, 0.85);
-        box-shadow: 0 0 60px rgba(10, 132, 255, 0.65);
-        opacity: 0;
-      }
-
-      .squircle-box {
-        position: relative;
-        width: 260px;
-        height: 260px;
-        border-radius: 64px;
-        background: linear-gradient(155deg, #1a1d24 0%, #090a0d 100%);
-        border: 2px solid rgba(255, 255, 255, 0.16);
+      .wa-toast-card {
+        width: 840px;
+        padding: 30px 34px;
+        border-radius: 34px;
+        background: linear-gradient(145deg, #16221c 0%, #0c1210 100%);
+        border: 1.5px solid rgba(48, 209, 88, 0.52);
         box-shadow:
-          0 34px 90px rgba(0, 0, 0, 0.9),
-          0 0 70px rgba(10, 132, 255, 0.28),
-          inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
-        display: grid;
-        place-items: center;
-        overflow: hidden;
-      }
-
-      .squircle-beam {
-        position: absolute;
-        inset: -4px;
-        width: calc(100% + 8px);
-        height: calc(100% + 8px);
-        pointer-events: none;
-      }
-
-      .morph-icon-layer {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
+          0 30px 80px rgba(0, 0, 0, 0.85),
+          0 0 60px rgba(48, 209, 88, 0.16);
+        display: flex;
+        align-items: center;
+        gap: 24px;
         will-change: transform, opacity, filter;
       }
 
-      .morph-caption-wrap {
+      .wa-icon-circle {
+        width: 84px;
+        height: 84px;
+        border-radius: 26px;
+        background: rgba(48, 209, 88, 0.18);
+        border: 1.5px solid rgba(48, 209, 88, 0.55);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .wa-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .wa-title {
+        font-size: 32px;
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: -0.02em;
+      }
+
+      .wa-sub {
+        font-size: 24px;
+        font-weight: 600;
+        color: #86efac;
+      }
+
+      .connector-beam {
+        width: 4px;
+        height: 76px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #30d158 0%, #0a84ff 100%);
+        box-shadow: 0 0 24px rgba(10, 132, 255, 0.75);
+        transform-origin: top center;
+      }
+
+      .caja-card {
+        position: relative;
+        width: 840px;
+        padding: 46px 44px;
+        border-radius: 40px;
+        background: linear-gradient(165deg, #151a26 0%, #0a0c12 100%);
+        border: 1.5px solid rgba(10, 132, 255, 0.45);
+        box-shadow:
+          0 44px 110px rgba(0, 0, 0, 0.9),
+          0 0 80px rgba(10, 132, 255, 0.2);
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
-        text-align: center;
-        min-height: 130px;
+        gap: 16px;
+        will-change: transform, opacity, filter;
       }
 
-      .morph-title {
-        font-size: 62px;
+      .caja-kicker {
+        font-size: 26px;
         font-weight: 700;
-        letter-spacing: -0.035em;
-        color: #ffffff;
-        line-height: 1.05;
+        color: #8e8e93;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
       }
 
-      .morph-sub {
-        font-size: 30px;
-        font-weight: 500;
-        color: #8e8e93;
-        letter-spacing: -0.01em;
+      .caja-amount-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .caja-big {
+        font-size: 118px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        color: #ffffff;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .caja-delta-pill {
+        padding: 12px 22px;
+        border-radius: 999px;
+        background: rgba(48, 209, 88, 0.16);
+        border: 1.5px solid rgba(48, 209, 88, 0.52);
+        color: #30d158;
+        font-size: 32px;
+        font-weight: 800;
+      }
+
+      .caja-sub {
+        font-size: 26px;
+        font-weight: 600;
+        color: #64d2ff;
       }
 
       /* ============================================================
-         ACTO 4 (8.2s - 9.9s): Metallic Specular Start Pill (Opal)
+         ACTO 4 (8.8s - 10.6s): Headline Pulso + Botón Especular
          ============================================================ */
       .act4-stage {
         position: relative;
@@ -474,56 +547,63 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 36px;
+        gap: 44px;
+        padding: 0 76px;
+        text-align: center;
+      }
+
+      .act4-headline {
+        font-size: 74px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.06;
+        color: #ffffff;
+      }
+
+      .act4-headline span {
+        color: #0a84ff;
       }
 
       .start-pill {
         position: relative;
         width: 660px;
-        height: 158px;
+        height: 148px;
         border-radius: 999px;
         background: linear-gradient(110deg, #3c4352 0%, #16181e 38%, #181c26 62%, #4a5572 100%);
         border: 2px solid rgba(255, 255, 255, 0.24);
         box-shadow:
           0 34px 90px rgba(0, 0, 0, 0.85),
-          0 0 80px rgba(10, 132, 255, 0.22),
-          inset 0 2px 1px rgba(255, 255, 255, 0.36),
-          inset 0 -2px 6px rgba(0, 0, 0, 0.55);
+          0 0 80px rgba(10, 132, 255, 0.26),
+          inset 0 2px 1px rgba(255, 255, 255, 0.36);
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 20px;
         overflow: hidden;
-        will-change: transform, opacity;
       }
 
       .start-pill-sheen {
         position: absolute;
         top: -40%;
-        left: -40%;
+        left: -45%;
         width: 45%;
         height: 180%;
-        background: linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0) 0%,
-          rgba(255, 255, 255, 0.34) 50%,
-          rgba(255, 255, 255, 0) 100%
-        );
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
         transform: skewX(-24deg);
       }
 
       .start-pill-play {
         width: 0;
         height: 0;
-        border-top: 18px solid transparent;
-        border-bottom: 18px solid transparent;
-        border-left: 28px solid #ffffff;
+        border-top: 17px solid transparent;
+        border-bottom: 17px solid transparent;
+        border-left: 26px solid #ffffff;
         position: relative;
         z-index: 2;
       }
 
       .start-pill-text {
-        font-size: 48px;
+        font-size: 46px;
         font-weight: 700;
         letter-spacing: -0.025em;
         color: #ffffff;
@@ -533,13 +613,12 @@
 
       .start-pill-sub {
         font-size: 28px;
-        font-weight: 500;
+        font-weight: 600;
         color: #8e8e93;
-        letter-spacing: 0.01em;
       }
 
       /* ============================================================
-         ACTO 5 (9.9s - 12.0s): Apple Eclipse Logo -> URL Outro
+         ACTO 5 (10.6s - 12.2s): Apple Eclipse Logo Pulso -> URL
          ============================================================ */
       .act5-stage {
         position: relative;
@@ -563,24 +642,24 @@
       }
 
       .outro-logo-img {
-        width: 470px;
+        width: 480px;
         height: auto;
-        filter: brightness(0) invert(1) drop-shadow(0 18px 48px rgba(10, 132, 255, 0.25));
+        filter: brightness(0) invert(1) drop-shadow(0 18px 48px rgba(10, 132, 255, 0.28));
       }
 
       .outro-url-text {
         font-size: 56px;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: -0.025em;
-        color: rgba(255, 255, 255, 0.92);
+        color: #ffffff;
       }
 
       .outro-url-dot {
-        width: 12px;
-        height: 12px;
+        width: 14px;
+        height: 14px;
         border-radius: 999px;
         background: #0a84ff;
-        box-shadow: 0 0 22px #0a84ff;
+        box-shadow: 0 0 24px #0a84ff;
         margin-bottom: 22px;
       }
     </style>
@@ -598,92 +677,110 @@
       <div class="studio-top-glow" id="topGlow"></div>
       <div class="studio-center-bloom" id="centerBloom"></div>
 
-      <!-- ACTO 1: Macro-Tilt 3D Bar Chart -->
+      <!-- ACTO 1: Macro-Tilt 3D de la App Pulso-POS (Pantalla real de módulo) -->
       <section class="act" id="act1">
         <div class="act1-stage">
-          <div class="chart-plane" id="chartPlane">
-            <div class="chart-kicker" id="metricTitle">Cobranza · Hoy</div>
-            <div class="chart-metric-row">
-              <div class="chart-metric" id="metricValue">$216.50</div>
-              <div class="chart-sub" id="metricSub">Tasa BCV auto</div>
-            </div>
-            <div class="chart-grid-wrap" id="chartGrid">
-              <div class="chart-avg-line">
-                <span class="chart-avg-label" id="avgLabel">meta</span>
+          <div class="act1-eyebrow" id="act1Eyebrow">Pulso-POS · Cobranza en vivo</div>
+          <div class="pulso-screen-card" id="pulsoScreenCard">
+            <div class="pulso-app-bar">
+              <div class="pulso-mini-brand">
+                <img class="pulso-mini-logo" src="assets/brand/pulso-logo.png" alt="Pulso" />
               </div>
-              <!-- Barras inyectadas por script -->
+              <div class="pulso-module-pill" id="modulePill">Tasa BCV auto</div>
             </div>
+            <div class="pulso-list" id="pulsoList"></div>
           </div>
         </div>
       </section>
 
-      <!-- ACTO 2: Beam-Border Pills + Converging Score Bracket -->
+      <!-- ACTO 2: Hoja de Acción Pulso en Vivo ($ -> Bs. BCV + Pago Móvil) -->
       <section class="act" id="act2">
         <div class="act2-stage">
-          <div class="score-header" id="scoreHeader">
-            <div class="score-kicker" id="scoreLabel">En caja hoy</div>
-            <div class="score-value-row">
-              <div class="score-big" id="scoreBig">+$58</div>
-              <div class="score-arrow"></div>
+          <div class="action-sheet-wrap" id="actionSheet">
+            <svg class="sheet-beam-svg" viewBox="0 0 866 786" fill="none" preserveAspectRatio="none">
+              <rect
+                id="sheetBeamRect"
+                x="3"
+                y="3"
+                width="860"
+                height="780"
+                rx="44"
+                stroke="url(#sheetBeamGrad)"
+                stroke-width="4"
+                stroke-dasharray="460 2800"
+                stroke-linecap="round"
+              />
+              <defs>
+                <linearGradient id="sheetBeamGrad" x1="0" y1="0" x2="866" y2="786" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" />
+                  <stop offset="45%" stop-color="#38BDF8" />
+                  <stop offset="100%" stop-color="#0A84FF" />
+                </linearGradient>
+              </defs>
+            </svg>
+
+            <div class="sheet-top">
+              <div class="sheet-title" id="sheetTitle">Registrar Abono</div>
+              <div class="sheet-tag" id="sheetTag">✓ Ref única</div>
+            </div>
+
+            <div class="amount-hero-box">
+              <div class="amount-usd" id="amountUsd">$0.00</div>
+              <div class="amount-bs-pill" id="amountBs">Bs. 0,00 · Tasa BCV</div>
+            </div>
+
+            <div class="method-row">
+              <div class="method-card active">
+                <span class="method-label" id="m1Label">Método</span>
+                <span class="method-val" id="m1Val">Pago Móvil</span>
+              </div>
+              <div class="method-card">
+                <span class="method-label" id="m2Label">Referencia</span>
+                <span class="method-val" id="m2Val">#88412</span>
+              </div>
+            </div>
+
+            <div class="pulso-confirm-btn" id="confirmBtn">
+              <div class="btn-sheen" id="confirmSheen"></div>
+              <span id="confirmBtnText">Registrar Abono $15</span>
             </div>
           </div>
-
-          <svg class="bracket-svg" id="bracketSvg" viewBox="0 0 780 110" fill="none">
-            <path
-              id="bracketPath"
-              d="M 40 96 C 40 52, 90 52, 340 52 C 378 52, 390 30, 390 10 C 390 30, 402 52, 440 52 C 690 52, 740 52, 740 96"
-              stroke="rgba(255,255,255,0.42)"
-              stroke-width="3"
-              stroke-linecap="round"
-            />
-          </svg>
-
-          <div class="pills-row" id="pillsRow"></div>
         </div>
       </section>
 
-      <!-- ACTO 3: Apple Squircle Morph + Ripple -->
+      <!-- ACTO 3: Resultado Real (Comprobante WhatsApp + Pulso de Caja en vivo) -->
       <section class="act" id="act3">
         <div class="act3-stage">
-          <div class="morph-eyebrow" id="morphEyebrow">Pulso-POS</div>
-          <div class="squircle-wrap" id="squircleWrap">
-            <div class="squircle-ripple" id="squircleRipple"></div>
-            <div class="squircle-box" id="squircleBox">
-              <svg class="squircle-beam" viewBox="0 0 268 268" fill="none">
-                <rect
-                  id="squircleBeamRect"
-                  x="3"
-                  y="3"
-                  width="262"
-                  height="262"
-                  rx="65"
-                  stroke="url(#sqGrad)"
-                  stroke-width="4"
-                  stroke-dasharray="220 820"
-                  stroke-linecap="round"
-                />
-                <defs>
-                  <linearGradient id="sqGrad" x1="0" y1="0" x2="268" y2="268" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#38BDF8" />
-                    <stop offset="50%" stop-color="#0A84FF" />
-                    <stop offset="100%" stop-color="#FFFFFF" />
-                  </linearGradient>
-                </defs>
+          <div class="wa-toast-card" id="waToast">
+            <div class="wa-icon-circle">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                <path d="m9 12 2 2 4-4" stroke="#FFFFFF" />
               </svg>
-              <div class="morph-icon-layer" id="morphBeforeIcon"></div>
-              <div class="morph-icon-layer" id="morphAfterIcon"></div>
+            </div>
+            <div class="wa-copy">
+              <div class="wa-title" id="waTitle">WhatsApp enviado en 1 toque</div>
+              <div class="wa-sub" id="waSub">Comprobante listo · Saldo actualizado</div>
             </div>
           </div>
-          <div class="morph-caption-wrap">
-            <div class="morph-title" id="morphTitle">Sin cuaderno</div>
-            <div class="morph-sub" id="morphSub">Cobranza · BCV · WhatsApp</div>
+
+          <div class="connector-beam" id="connectorBeam"></div>
+
+          <div class="caja-card" id="cajaCard">
+            <div class="caja-kicker" id="cajaKicker">Pulso de Caja · Hoy</div>
+            <div class="caja-amount-row">
+              <div class="caja-big" id="cajaBig">$201.50</div>
+            </div>
+            <div class="caja-delta-pill" id="cajaDelta">+$15.00 ▲</div>
+            <div class="caja-sub" id="cajaSub">Suma directo en tu balance real</div>
           </div>
         </div>
       </section>
 
-      <!-- ACTO 4: Metallic Specular Start Pill -->
+      <!-- ACTO 4: Headline Pulso + Botón Especular 7 días gratis -->
       <section class="act" id="act4">
         <div class="act4-stage">
+          <div class="act4-headline" id="act4Headline">Tu bodega.<br /><span>Bajo control.</span></div>
           <div class="start-pill" id="startPill">
             <div class="start-pill-sheen" id="startSheen"></div>
             <span class="start-pill-play"></span>
@@ -693,7 +790,7 @@
         </div>
       </section>
 
-      <!-- ACTO 5: Apple Eclipse Outro -->
+      <!-- ACTO 5: Eclipse Logo Pulso -> PulsoPOS.web.app -->
       <section class="act" id="act5">
         <div class="act5-stage">
           <div class="outro-logo-wrap" id="outroLogo">
@@ -706,105 +803,64 @@
         </div>
       </section>
 
-      <!-- Pistas de audio: beat electrónico estilo Opal + SFX en los cortes -->
+      <!-- Audio: beat electrónico + SFX sincronizados a los cortes y taps -->
       <audio id="bgm-opal" class="clip" src="assets/audio/beat-opal-12s.mp3" data-start="0" data-duration="12" data-volume="0.82" data-track-index="1"></audio>
-      <audio id="sfx-cut1" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="2.28" data-duration="0.45" data-volume="0.42" data-track-index="2"></audio>
-      <audio id="sfx-pop1" class="clip" src="assets/sfx/pop.mp3" data-start="4.05" data-duration="0.45" data-volume="0.45" data-track-index="2"></audio>
-      <audio id="sfx-morph" class="clip" src="assets/sfx/notification.mp3" data-start="6.35" data-duration="0.7" data-volume="0.45" data-track-index="2"></audio>
-      <audio id="sfx-click" class="clip" src="assets/sfx/click-soft.mp3" data-start="9.1" data-duration="0.35" data-volume="0.6" data-track-index="2"></audio>
-      <audio id="sfx-outro" class="clip" src="assets/sfx/chime.mp3" data-start="9.9" data-duration="0.9" data-volume="0.48" data-track-index="2"></audio>
+      <audio id="sfx-tap1" class="clip" src="assets/sfx/click-soft.mp3" data-start="1.95" data-duration="0.35" data-volume="0.6" data-track-index="2"></audio>
+      <audio id="sfx-cut1" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="2.52" data-duration="0.45" data-volume="0.42" data-track-index="2"></audio>
+      <audio id="sfx-tap2" class="clip" src="assets/sfx/click-soft.mp3" data-start="4.95" data-duration="0.35" data-volume="0.65" data-track-index="2"></audio>
+      <audio id="sfx-wa" class="clip" src="assets/sfx/notification.mp3" data-start="5.95" data-duration="0.7" data-volume="0.52" data-track-index="2"></audio>
+      <audio id="sfx-caja" class="clip" src="assets/sfx/pop.mp3" data-start="6.65" data-duration="0.45" data-volume="0.5" data-track-index="2"></audio>
+      <audio id="sfx-outro" class="clip" src="assets/sfx/chime.mp3" data-start="10.45" data-duration="0.9" data-volume="0.5" data-track-index="2"></audio>
       <!-- __AUDIO__ -->
     </div>
 
     <script>
       const AD_DATA = __AD_DATA_JSON__;
 
-      const ICONS = {
-        notebook_x: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m9.5 8 5 5"/><path d="m14.5 8-5 5"/></svg>`,
-        check_glow: `<svg width="116" height="116" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke="#0A84FF" stroke-opacity="0.55" stroke-width="1.6"/><path d="m8.2 12.4 2.6 2.6 5.4-5.8"/></svg>`,
-        lock: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4" fill="#FFFFFF" stroke="none"/></svg>`,
-        whatsapp: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="m9.5 12 1.8 1.8 3.6-3.8" stroke="#FFFFFF"/></svg>`,
-        calc_x: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><path d="m9.5 12 5 5"/><path d="m14.5 12-5 5"/></svg>`,
-        pill_bolt: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
-        pill_dollar: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
-        pill_msg: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
-        pill_shield: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-        pill_box: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`,
-      };
-
-      // Hidratar DOM desde AD_DATA
-      document.getElementById('metricTitle').textContent = AD_DATA.metricTitle || 'Cobranza · Hoy';
-      document.getElementById('metricValue').textContent = AD_DATA.metricValue || '$216.50';
-      document.getElementById('metricSub').textContent = AD_DATA.metricSub || 'Tasa BCV auto';
-      document.getElementById('avgLabel').textContent = AD_DATA.avgLabel || 'meta';
-      document.getElementById('scoreLabel').textContent = AD_DATA.scoreLabel || 'En caja hoy';
-      document.getElementById('morphEyebrow').textContent = AD_DATA.morphEyebrow || 'Pulso-POS';
-      document.getElementById('morphSub').textContent = AD_DATA.morphSub || 'Cobranza · BCV · WhatsApp';
+      // Hidratar UI real de Pulso-POS desde AD_DATA
+      document.getElementById('act1Eyebrow').textContent = AD_DATA.eyebrow || 'Pulso-POS · Cobranza en vivo';
+      document.getElementById('modulePill').textContent = AD_DATA.modulePill || 'Tasa BCV auto';
+      document.getElementById('sheetTitle').textContent = AD_DATA.sheetTitle || 'Registrar Abono';
+      document.getElementById('sheetTag').textContent = AD_DATA.sheetTag || '✓ Ref única';
+      document.getElementById('m1Label').textContent = AD_DATA.m1Label || 'Método';
+      document.getElementById('m1Val').textContent = AD_DATA.m1Val || 'Pago Móvil';
+      document.getElementById('m2Label').textContent = AD_DATA.m2Label || 'Referencia';
+      document.getElementById('m2Val').textContent = AD_DATA.m2Val || '#88412';
+      document.getElementById('confirmBtnText').textContent = AD_DATA.confirmBtn || 'Registrar Abono $15';
+      document.getElementById('waTitle').textContent = AD_DATA.waTitle || 'WhatsApp enviado en 1 toque';
+      document.getElementById('waSub').textContent = AD_DATA.waSub || 'Comprobante listo · Saldo actualizado';
+      document.getElementById('cajaKicker').textContent = AD_DATA.cajaKicker || 'Pulso de Caja · Hoy';
+      document.getElementById('cajaDelta').textContent = AD_DATA.cajaDelta || '+$15.00 ▲';
+      document.getElementById('cajaSub').textContent = AD_DATA.cajaSub || 'Suma directo en tu balance real';
+      document.getElementById('act4Headline').innerHTML =
+        `${AD_DATA.headlineTop || 'Tu bodega.'}<br /><span>${AD_DATA.headlineAccent || 'Bajo control.'}</span>`;
       document.getElementById('ctaButtonText').textContent = AD_DATA.ctaButton || '7 días gratis';
       document.getElementById('ctaSubText').textContent = AD_DATA.ctaSub || 'Sin tarjeta · Desde tu celular';
       document.getElementById('outroUrlText').textContent = AD_DATA.url || 'PulsoPOS.web.app';
-      document.getElementById('morphBeforeIcon').innerHTML = ICONS[AD_DATA.morphBeforeIcon || 'notebook_x'] || ICONS.notebook_x;
-      document.getElementById('morphAfterIcon').innerHTML = ICONS[AD_DATA.morphAfterIcon || 'check_glow'] || ICONS.check_glow;
 
-      const barsData = AD_DATA.bars || [
-        { day: 'L', pct: 34 },
-        { day: 'M', pct: 48 },
-        { day: 'X', pct: 41 },
-        { day: 'J', pct: 55 },
-        { day: 'V', pct: 86 },
-        { day: 'S', pct: 62 },
-        { day: 'D', pct: 50 },
+      const rowsData = AD_DATA.rows || [
+        { title: 'María González', meta: 'Fiado vencido · 3 días', amount: '$45.00', action: '+ Abonar', focus: true },
+        { title: 'Carlos Pérez', meta: 'Vence hoy · 5:00 PM', amount: '$32.50', action: 'Cobrar', focus: false },
+        { title: 'José Rojas', meta: 'Al día · Último pago ayer', amount: '$0.00', action: 'Al día', focus: false },
       ];
-      const activeBarIdx = Number.isInteger(AD_DATA.activeBarIndex) ? AD_DATA.activeBarIndex : 4;
-      const chartGrid = document.getElementById('chartGrid');
-      const barFillEls = [];
-      barsData.forEach((b, idx) => {
-        const col = document.createElement('div');
-        col.className = `bar-col${idx === activeBarIdx ? ' is-active' : ''}`;
-        col.innerHTML = `<div class="bar-track"><div class="bar-fill"></div></div><span class="bar-day">${b.day}</span>`;
-        chartGrid.appendChild(col);
-        barFillEls.push({ el: col.querySelector('.bar-fill'), pct: b.pct, isActive: idx === activeBarIdx });
-      });
-
-      const pillsData = AD_DATA.pills || [
-        { icon: 'pill_dollar', label: 'Fiados', target: 58, prefix: '$', suffix: '' },
-        { icon: 'pill_bolt', label: 'Tasa BCV', target: 1, prefix: '', suffix: 's' },
-        { icon: 'pill_msg', label: 'WhatsApp', target: 12, prefix: '+', suffix: '' },
-      ];
-      const pillsRow = document.getElementById('pillsRow');
-      const pillRefs = pillsData.map((p, idx) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'beam-pill-wrap';
-        wrap.innerHTML = `
-          <div class="beam-pill">
-            <svg class="beam-svg" viewBox="0 0 290 142" fill="none">
-              <rect x="3" y="3" width="284" height="136" rx="68" stroke="rgba(255,255,255,0.14)" stroke-width="2.5" />
-              <rect class="beam-arc" x="3" y="3" width="284" height="136" rx="68" stroke="url(#pillGrad${idx})" stroke-width="4" stroke-dasharray="190 660" stroke-linecap="round" />
-              <defs>
-                <linearGradient id="pillGrad${idx}" x1="0" y1="0" x2="290" y2="142" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FFFFFF" />
-                  <stop offset="45%" stop-color="#38BDF8" />
-                  <stop offset="100%" stop-color="#0A84FF" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <span class="beam-icon">${ICONS[p.icon] || ICONS.pill_bolt}</span>
-            <span class="beam-num">0</span>
+      const pulsoList = document.getElementById('pulsoList');
+      const rowEls = rowsData.map((r) => {
+        const el = document.createElement('div');
+        el.className = `pulso-row${r.focus ? ' is-focus' : ''}`;
+        el.innerHTML = `
+          <div class="row-left">
+            <span class="row-title">${r.title}</span>
+            <span class="row-meta">${r.meta}</span>
           </div>
-          <span class="beam-label">${p.label}</span>
+          <div class="row-right">
+            <span class="row-amount">${r.amount}</span>
+            ${r.focus ? `<span class="row-action-chip" id="focusActionChip">${r.action}<span class="tap-ripple" id="tapRipple1"></span></span>` : ''}
+          </div>
         `;
-        pillsRow.appendChild(wrap);
-        return {
-          wrap,
-          arc: wrap.querySelector('.beam-arc'),
-          numEl: wrap.querySelector('.beam-num'),
-          target: Number(p.target || 0),
-          prefix: p.prefix || '',
-          suffix: p.suffix || '',
-        };
+        pulsoList.appendChild(el);
+        return { el, isFocus: Boolean(r.focus) };
       });
 
-      // Funciones deterministas de easing (Apple Spring / Expo / Cubic)
       const clamp01 = (v) => Math.max(0, Math.min(1, v));
       const prog = (t, a, b) => clamp01((t - a) / Math.max(0.0001, b - a));
       const lerp = (a, b, p) => a + (b - a) * p;
@@ -823,19 +879,21 @@
       const act3 = document.getElementById('act3');
       const act4 = document.getElementById('act4');
       const act5 = document.getElementById('act5');
-      const chartPlane = document.getElementById('chartPlane');
-      const scoreHeader = document.getElementById('scoreHeader');
-      const scoreBig = document.getElementById('scoreBig');
-      const bracketSvg = document.getElementById('bracketSvg');
-      const bracketPath = document.getElementById('bracketPath');
-      const morphEyebrow = document.getElementById('morphEyebrow');
-      const squircleWrap = document.getElementById('squircleWrap');
-      const squircleRipple = document.getElementById('squircleRipple');
-      const squircleBeamRect = document.getElementById('squircleBeamRect');
-      const morphBeforeIcon = document.getElementById('morphBeforeIcon');
-      const morphAfterIcon = document.getElementById('morphAfterIcon');
-      const morphTitle = document.getElementById('morphTitle');
-      const morphSub = document.getElementById('morphSub');
+      const act1Eyebrow = document.getElementById('act1Eyebrow');
+      const pulsoScreenCard = document.getElementById('pulsoScreenCard');
+      const tapRipple1 = document.getElementById('tapRipple1');
+      const focusActionChip = document.getElementById('focusActionChip');
+      const actionSheet = document.getElementById('actionSheet');
+      const sheetBeamRect = document.getElementById('sheetBeamRect');
+      const amountUsd = document.getElementById('amountUsd');
+      const amountBs = document.getElementById('amountBs');
+      const confirmBtn = document.getElementById('confirmBtn');
+      const confirmSheen = document.getElementById('confirmSheen');
+      const waToast = document.getElementById('waToast');
+      const connectorBeam = document.getElementById('connectorBeam');
+      const cajaCard = document.getElementById('cajaCard');
+      const cajaBig = document.getElementById('cajaBig');
+      const act4Headline = document.getElementById('act4Headline');
       const startPill = document.getElementById('startPill');
       const startSheen = document.getElementById('startSheen');
       const ctaSubText = document.getElementById('ctaSubText');
@@ -845,189 +903,182 @@
       const centerBloom = document.getElementById('centerBloom');
 
       const totalDur = Number(document.getElementById('root').getAttribute('data-duration') || 12);
-      const scorePrefix = AD_DATA.scorePrefix ?? '+$';
-      const scoreTarget = Number(AD_DATA.scoreTarget ?? 58);
-      const scoreSuffix = AD_DATA.scoreSuffix ?? '';
-      const morphBeforeText = AD_DATA.morphBeforeLabel || '¿Cuaderno?';
-      const morphAfterText = AD_DATA.morphAfterLabel || 'No más.';
+      const usdPrefix = AD_DATA.usdPrefix ?? '$';
+      const usdTarget = Number(AD_DATA.usdTarget ?? 15);
+      const usdDecimals = Number.isInteger(AD_DATA.usdDecimals) ? AD_DATA.usdDecimals : 2;
+      const usdSuffix = AD_DATA.usdSuffix ?? '';
+      const bsRate = Number(AD_DATA.bsRate ?? 63.38);
+      const bsLabelOverride = AD_DATA.bsLabelOverride || '';
+      const cajaStart = Number(AD_DATA.cajaStart ?? 201.5);
+      const cajaEnd = Number(AD_DATA.cajaEnd ?? 216.5);
+      const cajaPrefix = AD_DATA.cajaPrefix ?? '$';
+      const cajaSuffix = AD_DATA.cajaSuffix ?? '';
+      const cajaDecimals = Number.isInteger(AD_DATA.cajaDecimals) ? AD_DATA.cajaDecimals : 2;
+
+      function formatBs(val) {
+        return val.toFixed(2).replace('.', ',');
+      }
 
       function renderAt(t) {
-        // ---- Iluminación ambiental ----
+        // Luces ambientales sutiles
         const glowTopOp =
-          t >= 9.6
-            ? easeOutCubic(prog(t, 9.6, 10.4)) * (1 - easeInCubic(prog(t, 11.4, 12.0)))
-            : t < 2.4
-              ? 0.28 * easeOutCubic(prog(t, 0, 0.5)) * (1 - prog(t, 2.1, 2.4))
+          t >= 10.2
+            ? easeOutCubic(prog(t, 10.2, 10.8)) * (1 - easeInCubic(prog(t, 11.55, 12.0)))
+            : t < 2.6
+              ? 0.34 * easeOutCubic(prog(t, 0, 0.5)) * (1 - prog(t, 2.2, 2.6))
               : 0;
         topGlow.style.opacity = glowTopOp.toFixed(3);
 
         const bloomOp =
-          t >= 5.6 && t < 9.9
-            ? 0.85 * easeOutCubic(prog(t, 5.6, 6.2)) * (1 - prog(t, 9.4, 9.9))
-            : t >= 2.4 && t < 5.6
-              ? 0.52 * easeOutCubic(prog(t, 2.4, 3.0)) * (1 - prog(t, 5.2, 5.6))
-              : 0;
+          t >= 2.5 && t < 10.4
+            ? 0.85 * easeOutCubic(prog(t, 2.5, 3.1)) * (1 - prog(t, 10.0, 10.4))
+            : 0;
         centerBloom.style.opacity = bloomOp.toFixed(3);
 
-        // ---- ACTO 1 (0.00s - 2.40s): Macro-Tilt 3D Bar Chart ----
-        if (t < 2.55) {
+        // ---- ACTO 1 (0.00s - 2.65s): Macro-Tilt 3D de Pulso-POS ----
+        if (t < 2.7) {
           const enter = easeOutExpo(prog(t, 0.0, 0.55));
-          const zoomMacro = easeInOutCubic(prog(t, 0.65, 2.05));
-          const exit = easeInCubic(prog(t, 2.08, 2.45));
-          const op = enter * (1 - exit);
-          act1.style.opacity = op.toFixed(3);
+          const zoomIn = easeInOutCubic(prog(t, 0.65, 2.1));
+          const exit = easeInCubic(prog(t, 2.28, 2.64));
+          act1.style.opacity = (enter * (1 - exit)).toFixed(3);
+          act1Eyebrow.style.opacity = (easeOutCubic(prog(t, 0.12, 0.5)) * (1 - prog(t, 1.9, 2.35))).toFixed(3);
 
-          const rotX = lerp(44, 8, zoomMacro);
-          const rotZ = lerp(-8, 0, zoomMacro);
-          const scale = lerp(0.88, 1.22, zoomMacro) + exit * 0.38;
-          const tx = lerp(0, -42, zoomMacro);
-          const ty = lerp(60, -40, zoomMacro);
-          const blur = (1 - enter) * 14 + exit * 20;
+          const rotX = lerp(36, 4, zoomIn);
+          const rotY = lerp(-12, 0, zoomIn);
+          const rotZ = lerp(-6, 0, zoomIn);
+          const scale = lerp(0.88, 1.12, zoomIn) + exit * 0.32;
+          const ty = lerp(70, -10, zoomIn);
+          const blur = (1 - enter) * 12 + exit * 18;
 
-          chartPlane.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-          chartPlane.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
+          pulsoScreenCard.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          pulsoScreenCard.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
 
-          barFillEls.forEach((b, idx) => {
-            const pBar = easeOutExpo(prog(t, 0.12 + idx * 0.06, 0.85 + idx * 0.07));
-            const extraPop = b.isActive ? easeOutBack(prog(t, 0.85, 1.55)) * 0.16 : 0;
-            const hPct = b.pct * pBar * (1 + extraPop);
-            b.el.style.height = `${Math.min(100, hPct).toFixed(1)}%`;
+          // Profundidad de campo en filas no activas
+          rowEls.forEach((r) => {
+            if (!r.isFocus) {
+              const dof = zoomIn * 3.2;
+              r.el.style.opacity = lerp(0.85, 0.38, zoomIn).toFixed(3);
+              r.el.style.filter = dof > 0.2 ? `blur(${dof.toFixed(1)}px)` : 'none';
+            } else {
+              r.el.style.transform = `scale(${lerp(1, 1.03, zoomIn).toFixed(3)})`;
+            }
           });
+
+          // Tap táctil sobre botón + Abonar en 1.95s
+          if (tapRipple1 && focusActionChip) {
+            const tapP = prog(t, 1.92, 2.32);
+            const press = Math.sin(prog(t, 1.9, 2.12) * Math.PI);
+            focusActionChip.style.transform = `scale(${(1 - press * 0.1).toFixed(3)})`;
+            tapRipple1.style.opacity = (tapP > 0 && tapP < 1 ? (1 - tapP) * 0.9 : 0).toFixed(3);
+            tapRipple1.style.transform = `scale(${lerp(0.4, 2.1, easeOutExpo(tapP)).toFixed(3)})`;
+          }
         } else {
           act1.style.opacity = '0';
         }
 
-        // ---- ACTO 2 (2.35s - 5.65s): Beam-Border Pills + Converging Score ----
-        if (t >= 2.32 && t < 5.72) {
-          const enter = easeOutExpo(prog(t, 2.35, 2.75));
-          const exit = easeInCubic(prog(t, 5.28, 5.62));
-          act2.style.opacity = (enter * (1 - exit)).toFixed(3);
+        // ---- ACTO 2 (2.55s - 5.85s): Hoja de Acción Pulso en Vivo ----
+        if (t >= 2.52 && t < 5.92) {
+          const enter = easeOutBack(prog(t, 2.58, 3.05));
+          const exit = easeInCubic(prog(t, 5.48, 5.84));
+          act2.style.opacity = (clamp01(enter) * (1 - exit)).toFixed(3);
 
-          const converge = easeInOutCubic(prog(t, 3.85, 4.45));
-          const rowY = lerp(0, 125, converge);
-          const rowScale = lerp(1.16, 0.92, converge) + exit * 0.25;
-          const rowBlur = exit * 16;
-          pillsRow.style.transform = `translate3d(0, ${rowY.toFixed(1)}px, 0) scale(${rowScale.toFixed(3)})`;
-          pillsRow.style.filter = rowBlur > 0.2 ? `blur(${rowBlur.toFixed(1)}px)` : 'none';
+          const rotX = lerp(16, 0, easeOutCubic(prog(t, 2.58, 3.3))) - exit * 10;
+          const scale = lerp(0.86, 1.0, clamp01(enter)) * (1 - exit * 0.12);
+          const ty = lerp(90, 0, clamp01(enter)) - exit * 80;
+          const blur = exit * 16;
 
-          pillRefs.forEach((p, idx) => {
-            const appearAt = 2.4 + idx * 0.34;
-            const pIn = easeOutBack(prog(t, appearAt, appearAt + 0.42));
-            const pCount = easeOutExpo(prog(t, appearAt + 0.05, appearAt + 1.15));
-            const val = Math.round(p.target * pCount);
-            p.numEl.textContent = `${p.prefix}${val}${p.suffix}`;
+          actionSheet.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          actionSheet.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
 
-            // Haz de luz recorriendo el borde
-            const dashOffset = -((t - appearAt) * 420 + idx * 180);
-            p.arc.style.strokeDashoffset = dashOffset.toFixed(1);
+          // Haz de luz recorriendo el contorno de la hoja Pulso
+          sheetBeamRect.style.strokeDashoffset = (-(t - 2.55) * 900).toFixed(1);
 
-            // Depth-of-field sutil en píldoras laterales al converger (estilo Opal 00:04)
-            const edgeBlur = idx === 1 ? 0 : converge * 2.2;
-            const yOff = (1 - pIn) * 48;
-            p.wrap.style.opacity = clamp01(pIn).toFixed(3);
-            p.wrap.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0) scale(${lerp(0.82, 1, pIn).toFixed(3)})`;
-            p.wrap.style.filter = edgeBlur > 0.2 ? `blur(${edgeBlur.toFixed(1)}px)` : 'none';
-          });
+          // Contador cinético $ -> Bs. automático
+          const countP = easeOutExpo(prog(t, 2.85, 4.15));
+          const curUsd = usdTarget * countP;
+          amountUsd.textContent = `${usdPrefix}${curUsd.toFixed(usdDecimals)}${usdSuffix}`;
+          amountBs.textContent = bsLabelOverride
+            ? bsLabelOverride
+            : `Bs. ${formatBs(curUsd * bsRate)} · Tasa BCV`;
 
-          // Llave curva convergente + Hero Score arriba
-          const scoreP = easeOutExpo(prog(t, 4.08, 4.68));
-          const scoreNum = Math.round(scoreTarget * easeOutExpo(prog(t, 4.08, 4.95)));
-          scoreBig.textContent = `${scorePrefix}${scoreNum}${scoreSuffix}`;
-          scoreHeader.style.opacity = (scoreP * (1 - exit)).toFixed(3);
-          scoreHeader.style.transform = `translate3d(0, ${lerp(36, 0, scoreP).toFixed(1)}px, 0) scale(${lerp(0.92, 1, scoreP).toFixed(3)})`;
-
-          const brP = easeOutCubic(prog(t, 4.0, 4.55));
-          bracketSvg.style.opacity = (brP * (1 - exit)).toFixed(3);
-          bracketPath.style.strokeDasharray = '900';
-          bracketPath.style.strokeDashoffset = ((1 - brP) * 900).toFixed(1);
+          // Sheen y micro-clic en botón Confirmar a las 4.95s
+          const sheenP = easeInOutCubic(prog(t, 4.1, 4.9));
+          confirmSheen.style.left = `${lerp(-45, 130, sheenP).toFixed(1)}%`;
+          const pressDown = easeOutCubic(prog(t, 4.92, 5.04));
+          const pressUp = easeOutBack(prog(t, 5.04, 5.26));
+          confirmBtn.style.transform = `scale(${(1 - pressDown * 0.06 + pressUp * 0.075).toFixed(3)})`;
         } else {
           act2.style.opacity = '0';
         }
 
-        // ---- ACTO 3 (5.55s - 8.25s): Squircle Icon Morph + Pulse ----
-        if (t >= 5.55 && t < 8.3) {
-          const enter = easeOutBack(prog(t, 5.6, 6.08));
-          const exit = easeInCubic(prog(t, 7.9, 8.25));
-          act3.style.opacity = (clamp01(enter) * (1 - exit)).toFixed(3);
+        // ---- ACTO 3 (5.75s - 8.85s): WhatsApp + Pulso de Caja en Vivo ----
+        if (t >= 5.75 && t < 8.92) {
+          const enter = easeOutCubic(prog(t, 5.78, 6.18));
+          const exit = easeInCubic(prog(t, 8.45, 8.82));
+          act3.style.opacity = (enter * (1 - exit)).toFixed(3);
 
-          const morphP = easeInOutCubic(prog(t, 6.32, 6.82));
-          const sqScale = lerp(0.76, 1.0, enter) * (1 + Math.sin(morphP * Math.PI) * 0.14) * (1 - exit * 0.15);
-          squircleWrap.style.transform = `scale(${sqScale.toFixed(3)})`;
+          const waP = easeOutBack(prog(t, 5.82, 6.32));
+          waToast.style.opacity = clamp01(waP).toFixed(3);
+          waToast.style.transform = `translate3d(0, ${lerp(-48, 0, clamp01(waP)).toFixed(1)}px, 0) scale(${lerp(0.9, 1, clamp01(waP)).toFixed(3)})`;
 
-          squircleBeamRect.style.strokeDashoffset = (-(t - 5.6) * 520).toFixed(1);
+          const beamP = easeOutExpo(prog(t, 6.22, 6.62));
+          connectorBeam.style.transform = `scaleY(${beamP.toFixed(3)})`;
+          connectorBeam.style.opacity = beamP.toFixed(3);
 
-          // Cross-morph con blur de velocidad
-          const bOp = 1 - easeOutCubic(prog(t, 6.32, 6.6));
-          const aOp = easeOutCubic(prog(t, 6.48, 6.82));
-          morphBeforeIcon.style.opacity = bOp.toFixed(3);
-          morphBeforeIcon.style.transform = `scale(${lerp(1, 0.55, 1 - bOp).toFixed(3)}) rotate(${lerp(0, -18, 1 - bOp).toFixed(1)}deg)`;
-          morphBeforeIcon.style.filter = bOp < 0.99 ? `blur(${((1 - bOp) * 14).toFixed(1)}px)` : 'none';
+          const cajaP = easeOutBack(prog(t, 6.42, 6.95));
+          cajaCard.style.opacity = clamp01(cajaP).toFixed(3);
+          cajaCard.style.transform = `translate3d(0, ${lerp(56, 0, clamp01(cajaP)).toFixed(1)}px, 0) scale(${lerp(0.92, 1, clamp01(cajaP)).toFixed(3)})`;
 
-          morphAfterIcon.style.opacity = aOp.toFixed(3);
-          morphAfterIcon.style.transform = `scale(${lerp(0.55, 1, aOp).toFixed(3)})`;
-          morphAfterIcon.style.filter = aOp < 0.99 ? `blur(${((1 - aOp) * 14).toFixed(1)}px)` : 'none';
-
-          // Onda circular expansiva al completar morph
-          const ripP = easeOutExpo(prog(t, 6.48, 7.35));
-          squircleRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.85 : 0).toFixed(3);
-          squircleRipple.style.transform = `scale(${lerp(0.95, 1.65, ripP).toFixed(3)})`;
-
-          morphEyebrow.style.opacity = (easeOutCubic(prog(t, 5.75, 6.15)) * (1 - exit)).toFixed(3);
-          morphTitle.textContent = t < 6.52 ? morphBeforeText : morphAfterText;
-          const titlePop = t < 6.52 ? easeOutCubic(prog(t, 5.7, 6.05)) : easeOutBack(prog(t, 6.52, 6.95));
-          morphTitle.style.opacity = clamp01(titlePop).toFixed(3);
-          morphTitle.style.transform = `translate3d(0, ${lerp(20, 0, titlePop).toFixed(1)}px, 0)`;
-          morphSub.style.opacity = (easeOutCubic(prog(t, 6.65, 7.05)) * (1 - exit)).toFixed(3);
+          const rollP = easeOutExpo(prog(t, 6.72, 7.85));
+          const curCaja = lerp(cajaStart, cajaEnd, rollP);
+          cajaBig.textContent = `${cajaPrefix}${curCaja.toFixed(cajaDecimals)}${cajaSuffix}`;
         } else {
           act3.style.opacity = '0';
         }
 
-        // ---- ACTO 4 (8.20s - 9.95s): Metallic Specular Start Pill ----
-        if (t >= 8.18 && t < 10.0) {
-          const enter = easeOutBack(prog(t, 8.22, 8.68));
-          const exit = easeInCubic(prog(t, 9.62, 9.92));
-          act4.style.opacity = (clamp01(enter) * (1 - exit)).toFixed(3);
+        // ---- ACTO 4 (8.75s - 10.65s): Headline Pulso + Botón 7 días gratis ----
+        if (t >= 8.75 && t < 10.7) {
+          const enter = easeOutExpo(prog(t, 8.78, 9.22));
+          const exit = easeInCubic(prog(t, 10.22, 10.58));
+          act4.style.opacity = (enter * (1 - exit)).toFixed(3);
 
-          // Micro-clic táctil en 9.10s
-          const pressDown = easeOutCubic(prog(t, 9.05, 9.16));
-          const pressUp = easeOutBack(prog(t, 9.16, 9.38));
-          const pressScale = 1 - pressDown * 0.075 + pressUp * 0.095;
-          const finalScale = lerp(0.84, 1, enter) * pressScale * (1 - exit * 0.12);
-          startPill.style.transform = `scale(${finalScale.toFixed(3)})`;
+          act4Headline.style.transform = `translate3d(0, ${lerp(36, 0, enter).toFixed(1)}px, 0)`;
 
-          // Barrido especular diagonal
-          const sheenP = easeInOutCubic(prog(t, 8.45, 9.45));
+          const pillIn = easeOutBack(prog(t, 8.92, 9.42));
+          const pressDown = easeOutCubic(prog(t, 9.68, 9.78));
+          const pressUp = easeOutBack(prog(t, 9.78, 9.98));
+          const sc = lerp(0.86, 1, clamp01(pillIn)) * (1 - pressDown * 0.06 + pressUp * 0.075);
+          startPill.style.transform = `scale(${sc.toFixed(3)})`;
+
+          const sheenP = easeInOutCubic(prog(t, 9.12, 10.05));
           startSheen.style.left = `${lerp(-45, 130, sheenP).toFixed(1)}%`;
-
-          ctaSubText.style.opacity = (easeOutCubic(prog(t, 8.5, 8.85)) * (1 - exit)).toFixed(3);
+          ctaSubText.style.opacity = (easeOutCubic(prog(t, 9.1, 9.45)) * (1 - exit)).toFixed(3);
         } else {
           act4.style.opacity = '0';
         }
 
-        // ---- ACTO 5 (9.88s - 12.00s): Apple Eclipse Logo -> URL ----
-        if (t >= 9.85) {
+        // ---- ACTO 5 (10.45s - 12.00s): Apple Eclipse Logo Pulso -> URL ----
+        if (t >= 10.42) {
           act5.style.opacity = '1';
 
-          const logoIn = easeOutCubic(prog(t, 9.9, 10.35));
-          const logoOut = easeInCubic(prog(t, 10.72, 11.02));
+          const logoIn = easeOutCubic(prog(t, 10.48, 10.85));
+          const logoOut = easeInCubic(prog(t, 11.12, 11.35));
           outroLogo.style.opacity = (logoIn * (1 - logoOut)).toFixed(3);
-          outroLogo.style.transform = `scale(${lerp(0.92, 1.0, logoIn).toFixed(3)})`;
+          outroLogo.style.transform = `scale(${lerp(0.92, 1, logoIn).toFixed(3)})`;
           outroLogo.style.filter = logoOut > 0.02 ? `blur(${(logoOut * 10).toFixed(1)}px)` : 'none';
 
-          const urlIn = easeOutCubic(prog(t, 10.94, 11.28));
-          const urlOut = easeInCubic(prog(t, 11.68, 12.0));
+          const urlIn = easeOutCubic(prog(t, 11.28, 11.55));
+          const urlOut = easeInCubic(prog(t, 11.82, 12.0));
           outroUrl.style.opacity = (urlIn * (1 - urlOut)).toFixed(3);
-          outroUrl.style.transform = `translate3d(0, ${lerp(14, 0, urlIn).toFixed(1)}px, 0)`;
+          outroUrl.style.transform = `translate3d(0, ${lerp(12, 0, urlIn).toFixed(1)}px, 0)`;
         } else {
           act5.style.opacity = '0';
         }
       }
 
-      // Render inicial (soporta ?t=1.4 para inspección visual; en HyperFrames inicia en 0)
       const initT = Number(new URLSearchParams(window.location.search).get('t') || 0);
       renderAt(Number.isFinite(initT) ? initT : 0);
 
-      // Registro determinista compatible con HyperFrames + GSAP (con fallback offline)
       window.__timelines = window.__timelines || {};
       if (window.gsap) {
         const tl = window.gsap.timeline({ paused: true });

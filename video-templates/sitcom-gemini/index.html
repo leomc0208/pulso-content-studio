@@ -43,7 +43,7 @@
         position: absolute;
         left: 72px;
         right: 72px;
-        top: 390px;
+        top: 196px;
         z-index: 3;
         pointer-events: none;
         transition: none;
@@ -61,7 +61,7 @@
       }
 
       .mac-titlebar {
-        height: 64px;
+        height: 58px;
         padding: 0 26px;
         background: rgba(23, 29, 46, 0.98);
         border-bottom: 1.5px solid rgba(255, 255, 255, 0.08);
@@ -75,8 +75,8 @@
         gap: 12px;
       }
       .mac-dot {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
         border-radius: 999px;
       }
       .mac-dot.red { background: #ff5f56; }
@@ -87,28 +87,28 @@
         position: absolute;
         left: 50%;
         transform: translateX(-50%);
-        font-size: 23px;
+        font-size: 22px;
         font-weight: 600;
         color: #94a3b8;
         letter-spacing: 0.01em;
       }
 
       .mac-body {
-        padding: 46px 42px 52px;
-        min-height: 490px;
+        padding: 34px 36px 38px;
+        min-height: 385px;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 24px;
+        gap: 18px;
         font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
       }
 
       .code-line {
         display: flex;
         align-items: baseline;
-        gap: 24px;
-        font-size: 36px;
-        line-height: 1.45;
+        gap: 22px;
+        font-size: 34px;
+        line-height: 1.42;
         color: #e2e8f0;
         white-space: pre-wrap;
       }
@@ -125,7 +125,7 @@
       .fn { color: #38bdf8; }
 
       .console-big {
-        font-size: 56px;
+        font-size: 54px;
         font-weight: 800;
         color: #ffffff;
         text-align: center;
@@ -133,16 +133,16 @@
       }
 
       .console-sub {
-        font-size: 28px;
+        font-size: 27px;
         font-weight: 600;
         color: #94a3b8;
         text-align: center;
       }
 
       .alert-box {
-        padding: 28px 30px;
+        padding: 24px 28px;
         border-radius: 20px;
-        font-size: 38px;
+        font-size: 36px;
         font-weight: 800;
         text-align: center;
         word-break: break-all;
@@ -172,36 +172,10 @@
         z-index: 6;
       }
 
-      /* Subtítulos limpios arriba en safe area de TikTok */
-      .subtitle-wrap {
-        position: absolute;
-        top: 215px;
-        left: 68px;
-        right: 68px;
-        z-index: 20;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        pointer-events: none;
-      }
-
-      .subtitle-text {
-        font-size: 46px;
-        font-weight: 800;
-        line-height: 1.24;
-        letter-spacing: -0.02em;
-        color: #ffffff;
-        text-shadow:
-          0 4px 18px rgba(0, 0, 0, 0.92),
-          0 1px 4px rgba(0, 0, 0, 0.95);
-        max-width: 920px;
-      }
-
-      /* Marca discreta inferior */
+      /* Marca discreta superior (debajo de barra superior TikTok) */
       .ep-footer {
         position: absolute;
-        bottom: 138px;
+        top: 146px;
         left: 0;
         right: 0;
         text-align: center;
@@ -209,9 +183,70 @@
         font-size: 20px;
         font-weight: 700;
         letter-spacing: 0.24em;
-        color: rgba(255, 255, 255, 0.42);
+        color: rgba(255, 255, 255, 0.52);
         text-transform: uppercase;
         pointer-events: none;
+      }
+
+      /* Subtítulos limpios ABAJO en safe area de TikTok (encima de descripción TikTok) */
+      .subtitle-wrap {
+        position: absolute;
+        bottom: 265px;
+        left: 56px;
+        right: 56px;
+        z-index: 22;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .subtitle-card {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        max-width: 960px;
+        padding: 20px 34px 24px;
+        border-radius: 28px;
+        background: rgba(5, 8, 22, 0.88);
+        border: 1.5px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+      }
+
+      .subtitle-speaker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 16px;
+        border-radius: 999px;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .subtitle-speaker.dev {
+        background: rgba(78, 185, 168, 0.24);
+        border: 1.5px solid rgba(78, 185, 168, 0.62);
+        color: #8df0e0;
+      }
+
+      .subtitle-speaker.gemini {
+        background: rgba(66, 133, 244, 0.26);
+        border: 1.5px solid rgba(100, 168, 255, 0.65);
+        color: #a5ccff;
+      }
+
+      .subtitle-text {
+        font-size: 42px;
+        font-weight: 800;
+        line-height: 1.24;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+        max-width: 900px;
       }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
@@ -243,11 +278,14 @@
 
       <canvas id="stage3d" width="1080" height="1920"></canvas>
 
-      <div class="subtitle-wrap">
-        <div class="subtitle-text" id="subtitleText"></div>
-      </div>
-
       <div class="ep-footer" id="epFooter">__EPISODE_FOOTER__</div>
+
+      <div class="subtitle-wrap" id="subtitleWrap">
+        <div class="subtitle-card" id="subtitleCard">
+          <div class="subtitle-speaker dev" id="subtitleSpeaker">DEV</div>
+          <div class="subtitle-text" id="subtitleText"></div>
+        </div>
+      </div>
 
       <!-- Música lo-fi chill de fondo + voces de diálogo -->
       <audio id="bgm-lofi" class="clip" src="assets/audio/sitcom-lofi-65s.mp3" data-start="0" data-duration="__TOTAL_DURATION__" data-volume="0.22" data-track-index="1"></audio>
@@ -589,19 +627,21 @@
       geminiMouth.position.set(0, -0.1, 0.31);
       geminiGroup.add(geminiMouth);
 
-      // 3) Presets de cámara Sitcom calibrados para 9:16 vertical (sin recortes ni solapamientos)
+      // 3) Presets de cámara Sitcom calibrados para 9:16 vertical (ventana arriba, personajes centro, subtítulos abajo)
       const CAMERAS = {
-        wide: { pos: [0, 0.95, 11.6], target: [0, 0.25, 0], macScale: 0.96, macY: -90, macOp: 1 },
-        dev: { pos: [-1.05, 0.72, 6.6], target: [-1.05, 0.62, 0.35], macScale: 0.94, macY: -100, macOp: 0.88 },
-        dev_shocked: { pos: [-1.05, 0.75, 6.3], target: [-1.05, 0.65, 0.35], macScale: 0.94, macY: -100, macOp: 0.85 },
-        gemini: { pos: [1.05, -0.15, 6.3], target: [1.05, -0.35, 0.45], macScale: 0.94, macY: -100, macOp: 0.85 },
-        gemini_high: { pos: [1.95, 1.05, 5.7], target: [1.05, -0.4, 0.45], macScale: 0.92, macY: -110, macOp: 0.7 },
-        screen: { pos: [0, 2.35, 9.6], target: [0, -1.85, 0], macScale: 1.0, macY: 90, macOp: 1 },
+        wide: { pos: [0, 1.45, 12.6], target: [0, 0.85, 0], macScale: 0.96, macY: 0, macOp: 1 },
+        dev: { pos: [-1.05, 1.45, 8.2], target: [-1.05, 1.18, 0.35], macScale: 0.95, macY: 0, macOp: 0.92 },
+        dev_shocked: { pos: [-1.05, 1.42, 7.9], target: [-1.05, 1.15, 0.35], macScale: 0.95, macY: 0, macOp: 0.9 },
+        gemini: { pos: [1.05, 0.45, 7.8], target: [1.05, 0.25, 0.45], macScale: 0.95, macY: 0, macOp: 0.92 },
+        gemini_high: { pos: [1.85, 1.35, 7.4], target: [1.05, 0.2, 0.45], macScale: 0.94, macY: 0, macOp: 0.84 },
+        screen: { pos: [0, 2.35, 9.6], target: [0, -1.85, 0], macScale: 1.0, macY: 240, macOp: 1 },
       };
 
       const macLayer = document.getElementById('macLayer');
       const macTitle = document.getElementById('macTitle');
       const macBody = document.getElementById('macBody');
+      const subtitleCard = document.getElementById('subtitleCard');
+      const subtitleSpeaker = document.getElementById('subtitleSpeaker');
       const subtitleText = document.getElementById('subtitleText');
 
       const screensById = Object.fromEntries((SITCOM_DATA.screens || []).map((s) => [s.id, s]));
@@ -617,6 +657,51 @@
         macBody.innerHTML = scr.html || '';
       }
 
+      // Lip-sync exacto: usa envolvente PCM real a 24fps (prioridad 1) y timestamps por palabra (prioridad 2)
+      function computeLipOpenness(activeLine, t) {
+        if (!activeLine) return 0;
+        const localT = t - Number(activeLine.start || 0);
+        const audioDur = Number(activeLine.audioDuration || activeLine.duration || 0);
+        if (localT < 0 || localT > audioDur + 0.04) return 0;
+
+        // 1) Envolvente real del audio MP3 (100% sincronizado al milisegundo con la voz que suena)
+        const env = activeLine.env;
+        if (Array.isArray(env) && env.length > 0) {
+          const f = localT * 24;
+          const idx = Math.floor(f);
+          if (idx < 0 || idx >= env.length) return 0;
+          const frac = f - idx;
+          const v0 = (env[idx] || 0) / 100;
+          const v1 = (env[Math.min(env.length - 1, idx + 1)] || 0) / 100;
+          const vPrev = (env[Math.max(0, idx - 1)] || 0) / 100;
+          const interp = v0 * (1 - frac) + v1 * frac;
+          const smooth = vPrev * 0.18 + interp * 0.82;
+          return smooth < 0.03 ? 0 : Math.min(1, smooth);
+        }
+
+        // 2) Fallback: timestamps reales de Edge TTS por palabra con pulso silábico en español
+        const words = activeLine.words;
+        if (Array.isArray(words) && words.length > 0) {
+          for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            const ws = Number(w.t || 0);
+            const wd = Math.max(0.06, Number(w.d || 0.18));
+            if (localT >= ws && localT <= ws + wd) {
+              const p = (localT - ws) / wd;
+              const syllables = Math.max(1, ((w.w || '').match(/[aeiouáéíóúü]+/gi) || []).length);
+              const envWin = Math.sin(Math.PI * p);
+              const sylWave = 0.45 + 0.55 * Math.abs(Math.sin(Math.PI * p * syllables));
+              return Math.min(1, envWin * sylWave);
+            }
+          }
+          return 0;
+        }
+
+        // 3) Fallback para preview local sin TTS (SKIP_TTS=true)
+        if (localT < 0.08 || localT > Math.max(0.2, audioDur - 0.18)) return 0;
+        return 0.35 + 0.55 * Math.abs(Math.sin(localT * 14));
+      }
+
       function renderAt(t) {
         // Encontrar línea de diálogo activa en el segundo t
         let activeLine = lines[0] || null;
@@ -628,12 +713,16 @@
         const camPreset = CAMERAS[camKey] || CAMERAS.wide;
         const speaker = activeLine?.speaker || 'dev';
         const emotion = activeLine?.emotion || 'neutral';
-        const isSpeaking =
-          activeLine && t >= activeLine.start && t <= activeLine.start + activeLine.duration - 0.12;
+        const lipOpen = computeLipOpenness(activeLine, t);
+        const isSpeakingNow = lipOpen > 0.03;
 
-        // Pantalla macOS + subtítulo
+        // Pantalla macOS + subtítulo abajo con etiqueta de personaje
         applyScreen(activeLine?.screen || 'code-1');
-        subtitleText.textContent = activeLine?.text || '';
+        const subLine = activeLine?.text || '';
+        subtitleText.textContent = subLine;
+        subtitleCard.style.opacity = subLine ? '1' : '0';
+        subtitleSpeaker.textContent = speaker === 'gemini' ? 'GEMINI' : 'DEV';
+        subtitleSpeaker.className = `subtitle-speaker ${speaker === 'gemini' ? 'gemini' : 'dev'}`;
 
         // Posición de cámara con micro-movimiento orgánico
         camera.position.set(
@@ -661,41 +750,42 @@
         }
         floorInst.instanceMatrix.needsUpdate = true;
 
-        // Animación del Dev
-        const devTalking = isSpeaking && speaker === 'dev';
-        const devLip = devTalking ? 0.55 + Math.abs(Math.sin(t * 19.5)) * 1.45 : 0.35;
-        devMouth.scale.set(devTalking ? 0.92 : 1.0, devLip, 1);
+        // Animación del Dev con lip-sync exacto al audio
+        const devLip = speaker === 'dev' ? lipOpen : 0;
+        const devTalking = devLip > 0.03;
 
         devBodyPivot.position.y = 0.76 + Math.sin(t * 2.2) * 0.025;
         devHeadPivot.rotation.y = camKey === 'wide' ? 0.18 + Math.sin(t * 1.3) * 0.04 : Math.sin(t * 1.5) * 0.05;
-        devHeadPivot.rotation.x = devTalking ? Math.sin(t * 6.5) * 0.04 : 0;
+        devHeadPivot.rotation.x = devTalking ? -0.02 - devLip * 0.06 : 0;
 
         if (emotion === 'shocked' && speaker === 'dev') {
           devLeftArm.rotation.z = -2.65 + Math.sin(t * 9) * 0.08;
           devRightArm.rotation.z = 2.65 - Math.sin(t * 9) * 0.08;
           devLeftBrow.rotation.z = 0.28;
           devRightBrow.rotation.z = -0.28;
-          devMouth.scale.set(1.15, 2.2, 1);
+          // Incluso en shock, la boca abre y cierra siguiendo el audio real
+          devMouth.scale.set(1.06 - devLip * 0.12, 0.35 + devLip * 2.15, 1);
         } else {
-          devLeftArm.rotation.z = -0.1 + (devTalking ? Math.sin(t * 5) * 0.08 : 0);
-          devRightArm.rotation.z = 0.1 - (devTalking ? Math.cos(t * 5) * 0.08 : 0);
+          devLeftArm.rotation.z = -0.1 + (devTalking ? Math.sin(t * 6) * (0.05 + devLip * 0.08) : 0);
+          devRightArm.rotation.z = 0.1 - (devTalking ? Math.cos(t * 6) * (0.05 + devLip * 0.08) : 0);
           devLeftBrow.rotation.z = emotion === 'confused' ? 0.18 : 0;
           devRightBrow.rotation.z = emotion === 'confused' ? -0.18 : 0;
+          devMouth.scale.set(1.05 - devLip * 0.18, 0.22 + devLip * 2.1, 1);
         }
 
-        // Animación de Gemini (flotación, giro suave, lip-sync, ojos felices en remate)
-        const gemTalking = isSpeaking && speaker === 'gemini';
-        geminiGroup.position.y = -0.52 + Math.sin(t * 2.8) * 0.11;
+        // Animación de Gemini con lip-sync exacto al audio
+        const gemLip = speaker === 'gemini' ? lipOpen : 0;
+        const gemTalking = gemLip > 0.03;
+        geminiGroup.position.y = -0.52 + Math.sin(t * 2.8) * 0.11 + gemLip * 0.03;
         geminiGroup.rotation.z = Math.sin(t * 1.6) * 0.06;
         geminiGroup.rotation.y = camKey === 'wide' ? -0.22 + Math.sin(t * 1.4) * 0.08 : Math.sin(t * 1.2) * 0.1;
 
-        const gemLip = gemTalking ? 0.65 + Math.abs(Math.sin(t * 21.0)) * 1.85 : 0.45;
-        geminiMouth.scale.set(gemTalking ? 0.95 : 1.0, gemLip, 1);
+        geminiMouth.scale.set(1.0 - gemLip * 0.14, 0.26 + gemLip * 2.45, 1);
 
         const isHappyGem = speaker === 'gemini' && (emotion === 'smug' || emotion === 'happy');
         eyeGroupOpen.visible = !isHappyGem;
         eyeGroupHappy.visible = isHappyGem;
-        geminiGlow.intensity = gemTalking ? 3.2 + Math.sin(t * 8) * 0.5 : 2.4;
+        geminiGlow.intensity = gemTalking ? 2.8 + gemLip * 1.2 : 2.3;
 
         renderer.render(scene, camera);
       }

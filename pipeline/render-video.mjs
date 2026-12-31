@@ -675,6 +675,41 @@ async function buildFallbackTemplate(script) {
   return totalDuration;
 }
 
+async function extractAudioEnvelope(filePath, fps = 24) {
+  const sampleRate = fps * 100; // 2400 Hz -> 100 muestras por frame exacto a 24fps
+  try {
+    const { stdout } = await execFileAsync(
+      'ffmpeg',
+      ['-v', 'error', '-i', filePath, '-ac', '1', '-ar', String(sampleRate), '-f', 'f32le', 'pipe:1'],
+      { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024 }
+    );
+    const samplesPerFrame = 100;
+    const totalSamples = Math.floor(stdout.length / 4);
+    const frameCount = Math.ceil(totalSamples / samplesPerFrame);
+    const raw = [];
+    let peak = 0.001;
+    for (let f = 0; f < frameCount; f++) {
+      const start = f * samplesPerFrame;
+      const end = Math.min(totalSamples, start + samplesPerFrame);
+      let sumSq = 0;
+      for (let s = start; s < end; s++) {
+        const v = stdout.readFloatLE(s * 4);
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / Math.max(1, end - start));
+      raw.push(rms);
+      if (rms > peak) peak = rms;
+    }
+    return raw.map((r) => {
+      const norm = r / peak;
+      if (norm < 0.065) return 0;
+      return Math.min(100, Math.round(Math.pow((norm - 0.065) / 0.935, 0.72) * 100));
+    });
+  } catch {
+    return [];
+  }
+}
+
 async function synthesizeSegmentWithVoice(id, text, assetsDir, fallbackDuration, voiceName, rate = '+4%') {
   const clean = cleanSpeechText(text);
   const fileName = `voice-${id}.mp3`;
@@ -688,12 +723,21 @@ async function synthesizeSegmentWithVoice(id, text, assetsDir, fallbackDuration,
     '--out', outPath,
     '--words', wordsPath,
   ]);
+  let words = [];
+  try {
+    words = JSON.parse(await fs.readFile(wordsPath, 'utf8'));
+  } catch {
+    words = [];
+  }
   const audioDur = await probeAudioDuration(outPath).catch(() => fallbackDuration);
+  const env = await extractAudioEnvelope(outPath, 24);
   return {
     id,
     src: `assets/${fileName}`,
     audioDuration: round2(audioDur),
     clipDuration: round2(Math.max(1.1, audioDur + 0.24)),
+    words,
+    env,
   };
 }
 
@@ -702,13 +746,9 @@ async function buildOpalAd(script) {
   await fs.cp(adOpalTemplateDir, workDir, { recursive: true });
   const totalDuration = 12;
   const adSpec = script.ad_spec || {
-    metricTitle: 'Cobranza · Hoy',
-    metricValue: '$216.50',
-    metricSub: 'Tasa BCV auto',
-    avgLabel: 'meta',
-    morphBeforeLabel: '¿Cuaderno?',
-    morphAfterLabel: 'No más.',
-    morphSub: 'Fiados · BCV · WhatsApp',
+    eyebrow: 'Pulso-POS · Control de Fiados',
+    modulePill: 'Tasa BCV auto',
+    sheetTitle: 'Registrar Abono',
     ctaButton: '7 días gratis',
     url: 'PulsoPOS.web.app',
   };
@@ -742,12 +782,18 @@ async function buildSitcomGemini(script, enableTts) {
     const line = spec.lines[i];
     const id = `line-${String(i + 1).padStart(2, '0')}`;
     let lineDur = Number(line.duration || 2.8);
+    let audioDur = lineDur;
+    let words = [];
+    let env = [];
 
     if (enableTts) {
       const voice = line.speaker === 'gemini' ? sitcomGeminiVoice : ttsVoice;
       const rate = line.speaker === 'gemini' ? '+4%' : '+6%';
       const seg = await synthesizeSegmentWithVoice(id, line.speech || line.text, assetsDir, lineDur, voice, rate);
       lineDur = seg.clipDuration;
+      audioDur = seg.audioDuration;
+      words = seg.words || [];
+      env = seg.env || [];
       audioTags.push(
         `      <audio id="${id}" class="clip" src="${seg.src}" data-start="${round2(cursor)}" data-duration="${seg.audioDuration}" data-volume="1.0" data-track-index="2"></audio>`
       );
@@ -757,6 +803,9 @@ async function buildSitcomGemini(script, enableTts) {
       ...line,
       start: round2(cursor),
       duration: round2(lineDur),
+      audioDuration: round2(audioDur),
+      words,
+      env,
     });
     cursor = round2(cursor + lineDur + 0.14);
   }
