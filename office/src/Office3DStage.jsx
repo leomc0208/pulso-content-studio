@@ -19,6 +19,7 @@ import {
   makeStoneSlabTexture,
   resolveRoomState,
 } from './office3d/sceneAssets.js';
+import { resolveSeriesId } from './ideasCatalog.js';
 
 const ROOM_SPECS = [
   {
@@ -105,18 +106,22 @@ function shortLabel(text, max = 16) {
   return titled.length > max ? `${titled.slice(0, max - 1)}…` : titled;
 }
 
-function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {
+function getAgentNotif(specId, agent, jobs = [], ideasMap = {}, activeSeries = 'all') {
   const state = resolveRoomState(agent);
-  const activeJobs = jobs.filter((j) => j.status !== 'discarded');
+  const activeJobs = jobs
+    .filter((j) => j.status !== 'discarded')
+    .filter((j) => activeSeries === 'all' || resolveSeriesId(j) === activeSeries);
   const readyPassed = activeJobs.filter(
     (j) => j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed'
   );
-  const ideasList = Object.values(ideasMap || {});
+  const ideasList = Object.values(ideasMap || {}).filter(
+    (i) => i && (activeSeries === 'all' || resolveSeriesId(i) === activeSeries)
+  );
 
   if (specId === 'director') {
     const queued = activeJobs.filter((j) => j.status === 'queued');
     if (queued.length > 0) {
-      return { text: shortLabel(queued[0].topic), badge: String(queued.length), tone: 'amber' };
+      return { text: shortLabel(queued[0].topic), badge: String(queued.length), tone: 'blue' };
     }
     if (state === 'working') {
       return { text: shortLabel(agent?.current_task || 'Planificando'), badge: '●', tone: 'green' };
@@ -125,7 +130,7 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {
     return {
       text: nextReadyIdea > 0 ? `${nextReadyIdea} con guion` : 'En pausa',
       badge: nextReadyIdea > 0 ? String(nextReadyIdea) : '',
-      tone: nextReadyIdea > 0 ? 'amber' : 'idle',
+      tone: nextReadyIdea > 0 ? 'blue' : 'idle',
     };
   }
 
@@ -137,7 +142,7 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {
       return { text: shortLabel(scripting.title), badge: String(queuedCount + 1), tone: 'green' };
     }
     if (queuedCount > 0) {
-      return { text: `${queuedCount} en cola`, badge: String(queuedCount), tone: 'amber' };
+      return { text: `${queuedCount} en cola`, badge: String(queuedCount), tone: 'blue' };
     }
     if (readyCount > 0) {
       return { text: `${readyCount} guiones`, badge: String(readyCount), tone: 'green' };
@@ -151,7 +156,7 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {
       return { text: shortLabel(rendering[0].topic), badge: String(rendering.length), tone: 'green' };
     }
     if (readyPassed.length > 0) {
-      return { text: shortLabel(readyPassed[0].topic), badge: String(readyPassed.length), tone: 'amber' };
+      return { text: shortLabel(readyPassed[0].topic), badge: String(readyPassed.length), tone: 'blue' };
     }
     if (state === 'error') {
       return { text: 'Revisar error', badge: '!', tone: 'error' };
@@ -180,7 +185,7 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}) {
       return { text: shortLabel(publishing[0].topic), badge: String(publishing.length), tone: 'green' };
     }
     if (readyPassed.length > 0) {
-      return { text: 'Por aprobar', badge: String(readyPassed.length), tone: 'amber' };
+      return { text: 'Por aprobar', badge: String(readyPassed.length), tone: 'blue' };
     }
     const published = activeJobs.filter((j) => j.status === 'published').length;
     if (published > 0) {
@@ -216,7 +221,7 @@ function getIdealCameraPos(width, height) {
   };
 }
 
-export default function Office3DStage({ agents, jobs = [], ideasMap = {}, selectedId, onSelectAgent }) {
+export default function Office3DStage({ agents, jobs = [], ideasMap = {}, activeSeries = 'all', selectedId, onSelectAgent }) {
   const mountRef = useRef(null);
   const agentsRef = useRef(agents);
   const selectedIdRef = useRef(selectedId);
@@ -262,13 +267,14 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
 
     // Reflejos físicos suaves de estudio real (sin descargar HDR externo)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envTarget = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.36;
 
     const ideal = getIdealCameraPos(width, height);
     const camera = new THREE.PerspectiveCamera(ideal.fov, width / Math.max(1, height), 0.1, 100);
@@ -309,11 +315,11 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
       },
     };
 
-    // Iluminación cálida de fotografía de maqueta industrial
-    const hemi = new THREE.HemisphereLight(0xf3f6fb, 0x3a3630, 0.88);
+    // Iluminación limpia de estudio sobre fondo negro puro
+    const hemi = new THREE.HemisphereLight(0xf0f6ff, 0x161b24, 0.85);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.38);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.32);
     keyLight.position.set(8, 14, 9);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -326,21 +332,11 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xc8daf0, 0.48);
+    const fillLight = new THREE.DirectionalLight(0x8ec5ff, 0.45);
     fillLight.position.set(-9, 7, -8);
     scene.add(fillLight);
 
-    // Sombra suave proyectada sobre plano de estudio infinito (ancla la maqueta en el espacio)
-    const shadowFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.34 })
-    );
-    shadowFloor.rotation.x = -Math.PI / 2;
-    shadowFloor.position.y = -0.46;
-    shadowFloor.receiveShadow = true;
-    scene.add(shadowFloor);
-
-    // Texturas procedurales cálidas
+    // Texturas procedurales
     const oakTex = makeOakFloorTexture();
     const deskTex = makeOakFloorTexture();
     deskTex.repeat.set(0.8, 0.5);
@@ -348,10 +344,10 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
     const slatTex = makeSlatWallTexture();
     const texturesToDispose = [oakTex, deskTex, stoneTex, slatTex];
 
-    // Base arquitectónica tipo losa de concreto/terrazzo con bisel metálico
+    // Base arquitectónica Space Black con bisel metálico oscuro
     const plinth = new THREE.Mesh(
       new RoundedBoxGeometry(9.55, 0.44, 7.0, 4, 0.16),
-      new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.72, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.62, metalness: 0.18 })
     );
     plinth.position.set(0, -0.22, -0.05);
     plinth.receiveShadow = true;
@@ -360,13 +356,13 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
 
     const plinthLip = new THREE.Mesh(
       new RoundedBoxGeometry(9.64, 0.06, 7.09, 2, 0.03),
-      new THREE.MeshStandardMaterial({ color: 0x1f2530, roughness: 0.42, metalness: 0.55 })
+      new THREE.MeshStandardMaterial({ color: 0x0e1726, roughness: 0.35, metalness: 0.65 })
     );
     plinthLip.position.set(0, -0.39, -0.05);
     scene.add(plinthLip);
 
-    // Pasarelas sutiles en roble oscuro conectando las salas al set central
-    const walkwayMat = new THREE.MeshStandardMaterial({ color: 0x4b4238, roughness: 0.7 });
+    // Pasarelas sutiles en grafito oscuro conectando las salas al set central
+    const walkwayMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.65, metalness: 0.2 });
     const walkways = [
       [-1.7, -1.05, 0.86, 0.44, -0.58],
       [1.7, -1.05, 0.86, 0.44, 0.58],
@@ -740,16 +736,25 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
     renderer.domElement.addEventListener('pointerup', handlePointerUp);
 
+    let lastPortrait = width < height;
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       const w = entry.contentRect.width;
       const h = entry.contentRect.height;
       if (!w || !h) return;
       const nextIdeal = getIdealCameraPos(w, h);
+      const isPortrait = w < h;
       camera.fov = nextIdeal.fov;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (isPortrait !== lastPortrait) {
+        lastPortrait = isPortrait;
+        cameraGoal = null;
+        camera.position.copy(nextIdeal.pos);
+        controls.target.copy(nextIdeal.target);
+        controls.update();
+      }
     });
     resizeObserver.observe(container);
 
@@ -909,13 +914,13 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
     <div className="stage-3d-root">
       <div ref={mountRef} className="stage-3d-canvas" />
 
-      {/* Mini-mensajes Liquid Glass flotando encima de cada sala */}
+      {/* Etiquetas Apple Dark Mode flotando encima de cada sala */}
       <div className="bubbles-3d-layer">
         {ROOM_SPECS.map((spec) => {
           const agent = agents.find((a) => a.id === spec.id);
           const stateKey = resolveRoomState(agent);
           const isSelected = selectedId === spec.id;
-          const notif = getAgentNotif(spec.id, agent, jobs, ideasMap);
+          const notif = getAgentNotif(spec.id, agent, jobs, ideasMap, activeSeries);
           return (
             <button
               key={spec.id}
@@ -923,9 +928,9 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
               ref={(node) => {
                 bubbleRefs.current[spec.id] = node;
               }}
-              className={`bubble-3d glass-surface state-${stateKey} ${isSelected ? 'selected' : ''}`}
+              className={`bubble-3d state-${stateKey} ${isSelected ? 'selected' : ''}`}
               onClick={() => onSelectAgent(spec.id)}
-              aria-label={`Ver video actual de ${spec.name}`}
+              aria-label={`Abrir panel de ${spec.name}`}
             >
               {notif.badge && (
                 <span className={`bubble-notif-badge tone-${notif.tone}`}>
@@ -942,14 +947,14 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, select
         })}
       </div>
 
-      {/* Leyenda minimalista Liquid Glass */}
-      <div className="legend-pill glass-surface" aria-hidden="true">
+      {/* Leyenda minimalista Apple Dark Mode */}
+      <div className="legend-pill" aria-hidden="true">
         <span><i className="leg-dot green" /> Trabajando</span>
-        <span><i className="leg-dot yellow" /> En pausa</span>
+        <span><i className="leg-dot blue" /> En pausa</span>
       </div>
 
-      {/* Grupo único Liquid Glass para controles de cámara */}
-      <div className="zoom-cluster glass-surface" role="group" aria-label="Controles de cámara 3D">
+      {/* Controles de cámara 3D */}
+      <div className="zoom-cluster" role="group" aria-label="Controles de cámara 3D">
         <button
           type="button"
           className="zoom-seg-btn"

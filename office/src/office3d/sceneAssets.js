@@ -1,47 +1,47 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// Paleta arquitectónica cálida + señales claras de estado (sin look neón genérico)
+// Paleta Apple Dark Mode: Negro puro + Azul Apple (#0A84FF) + Verde iOS (#30D158)
 export const STATUS_COLORS = {
   working: {
-    hex: 0x0ed18b,
-    emissive: 0x059669,
-    rug: 0x108a62,
-    css: '#10b981',
-    lightIntensity: 8.5,
-    lampIntensity: 1.5,
-    coveIntensity: 1.25,
-    washOpacity: 0.36,
+    hex: 0x30d158,
+    emissive: 0x16a34a,
+    rug: 0x134e2e,
+    css: '#30d158',
+    lightIntensity: 7.4,
+    lampIntensity: 1.45,
+    coveIntensity: 1.2,
+    washOpacity: 0.3,
   },
   paused: {
-    hex: 0xf59e0b,
-    emissive: 0xd97706,
-    rug: 0xb0843c,
-    css: '#f59e0b',
-    lightIntensity: 5.5,
-    lampIntensity: 1.05,
-    coveIntensity: 0.85,
-    washOpacity: 0.22,
+    hex: 0x2563eb,
+    emissive: 0x1d4ed8,
+    rug: 0x162235,
+    css: '#0a84ff',
+    lightIntensity: 3.4,
+    lampIntensity: 0.72,
+    coveIntensity: 0.62,
+    washOpacity: 0.14,
   },
   waiting_approval: {
-    hex: 0xfbbf24,
-    emissive: 0xf59e0b,
-    rug: 0xc29336,
-    css: '#fbbf24',
+    hex: 0x0a84ff,
+    emissive: 0x0066e6,
+    rug: 0x0d366b,
+    css: '#0a84ff',
     lightIntensity: 6.4,
-    lampIntensity: 1.25,
-    coveIntensity: 1.05,
+    lampIntensity: 1.35,
+    coveIntensity: 1.18,
     washOpacity: 0.26,
   },
   error: {
-    hex: 0xef4444,
+    hex: 0xff453a,
     emissive: 0xdc2626,
-    rug: 0x9f3b3b,
-    css: '#ef4444',
-    lightIntensity: 6.8,
+    rug: 0x6b1d1d,
+    css: '#ff453a',
+    lightIntensity: 6.4,
     lampIntensity: 1.3,
     coveIntensity: 1.1,
-    washOpacity: 0.28,
+    washOpacity: 0.26,
   },
 };
 
@@ -96,19 +96,19 @@ export function makeStoneSlabTexture() {
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#313845';
+  ctx.fillStyle = '#14171f';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Grano mineral sutil tipo terrazzo/concreto arquitectónico
+  // Grano mineral oscuro estilo aluminio / pizarra Space Black
   for (let i = 0; i < 2400; i++) {
     const x = (i * 97) % 512;
     const y = (i * 193 + (i % 7) * 31) % 512;
     const size = 1 + (i % 2);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(15,23,42,0.08)';
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(148,163,184,0.04)' : 'rgba(0,0,0,0.16)';
     ctx.fillRect(x, y, size, size);
   }
   // Juntas de losa muy finas
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
   ctx.lineWidth = 1.5;
   for (let p = 0; p <= 512; p += 128) {
     ctx.beginPath();

@@ -28,7 +28,13 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import Office3DStage from './Office3DStage.jsx';
-import { IDEAS_CATALOG, IDEA_MODULES } from './ideasCatalog.js';
+import {
+  ALL_IDEAS_CATALOG,
+  SERIES_BY_ID,
+  TIKTOK_SERIES,
+  getCatalogForSeries,
+  resolveSeriesId,
+} from './ideasCatalog.js';
 import {
   auth,
   db,
@@ -41,20 +47,22 @@ import {
 const ACTIVE_AGENT_IDS = ['director', 'guionista', 'visual', 'qa', 'publicador'];
 
 const DEMO_AGENTS = [
-  { id: 'director', name: 'Planificador', role: 'Plan y Catálogo', status: 'idle', current_task: 'En pausa · 24 episodios listos', progress: 100 },
-  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini 4', status: 'working', current_task: 'Escribiendo hook y transiciones del Ep #02', progress: 78 },
-  { id: 'visual', name: 'Productor', role: 'HyperFrames + Alex', status: 'waiting_approval', current_task: 'Ep #01 listo para revisar y aprobar', progress: 100 },
-  { id: 'qa', name: 'QA', role: 'Calidad y Corrector', status: 'idle', current_task: 'En pausa · Último QA OK (1080×1920, -23 dB)', progress: 100 },
-  { id: 'publicador', name: 'Publicador', role: 'Multi-Red', status: 'idle', current_task: 'En pausa · Esperando aprobación', progress: 0 },
+  { id: 'director', name: 'Planificador', role: 'Parrilla 9am · 2pm · 7pm', status: 'idle', current_task: 'En pausa · 3 series TikTok listas', progress: 100 },
+  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini', status: 'working', current_task: 'Escribiendo hook TikTok para 2pm Anuncio', progress: 78 },
+  { id: 'visual', name: 'Productor', role: 'HyperFrames + 3D', status: 'waiting_approval', current_task: '3 videos listos para revisión final', progress: 100 },
+  { id: 'qa', name: 'QA', role: 'Visual + Audio', status: 'idle', current_task: 'En pausa · Último QA OK (1080×1920, -21 dB)', progress: 100 },
+  { id: 'publicador', name: 'Publicador', role: 'Solo TikTok', status: 'waiting_approval', current_task: 'Por aprobar · Turnos 9am / 2pm / 7pm VE', progress: 100 },
 ];
 
-// En vista previa muestra el último render real (se actualiza tras cada piloto verificado)
+// En modo vista previa muestra el último render real (se actualiza tras cada piloto verificado)
 const LATEST_REAL_VIDEO =
   'https://github.com/leomc0208/pulso-content-studio/releases/download/render-Q5CDAVu3mAEkEuKPFbxc/render-Q5CDAVu3mAEkEuKPFbxc.mp4';
 
 const DEMO_JOBS = [
   {
-    id: 'preview-real-voice',
+    id: 'demo-pulso-9am',
+    series: 'pulso_demo',
+    schedule_slot: '09:00',
     pillar: 'pulso',
     episode_id: 'abono-parcial',
     topic: 'Ep 01 · Cómo registrar un abono parcial',
@@ -62,81 +70,108 @@ const DEMO_JOBS = [
     video_url: LATEST_REAL_VIDEO,
     status: 'waiting_approval',
     qa_status: 'passed',
-    qa_metrics: { width: 1080, height: 1920, duration: 33.2, sizeMb: 9.6, meanVolumeDb: -23, visualQaPassed: true },
+    qa_metrics: { width: 1080, height: 1920, duration: 33.2, sizeMb: 9.6, meanVolumeDb: -21, visualQaPassed: true },
     has_voice: true,
     voice: 'es-VE-SebastianNeural',
     duration_seconds: 33.2,
     created_at: new Date().toISOString(),
   },
+  {
+    id: 'demo-ad-2pm',
+    series: 'pulso_ad',
+    schedule_slot: '14:00',
+    pillar: 'pulso_ad',
+    episode_id: 'ad-cuaderno-no-mas',
+    topic: '¿Cuaderno? No más.',
+    hook: 'Tu bodega bajo control en 1 toque: fiados, Tasa BCV y WhatsApp.',
+    cover_title: '¿CUADERNO? NO MÁS',
+    caption_tiktok: '¿Todavía anotas fiados en cuaderno? 📒❌\nControla cobranza, Tasa BCV automática y recordatorios por WhatsApp en un solo lugar.\nPrueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#AppParaNegocios', '#NegociosVenezuela', '#PagoMovil', '#BodegasVenezuela'],
+    video_url: LATEST_REAL_VIDEO,
+    status: 'waiting_approval',
+    qa_status: 'passed',
+    qa_metrics: { width: 1080, height: 1920, duration: 12.0, sizeMb: 4.8, meanVolumeDb: -16, visualQaPassed: true },
+    duration_seconds: 12.0,
+    created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
+  },
+  {
+    id: 'demo-sitcom-7pm',
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    episode_id: 'sitcom-ep01-ieee754',
+    topic: 'Ep 01 · 0.1 + 0.2 = 0.30000000000000004',
+    hook: 'Gemini… ¿por qué mi calculadora me está robando en JavaScript?',
+    cover_title: '0.1 + 0.2 EN JS',
+    caption_tiktok: 'Cuando descubres por qué 0.1 + 0.2 no es 0.3 en JavaScript 💀\nGemini explica IEEE 754 y por qué los seniors guardan dinero en centavos.\n¿Qué otro bug quieres en el Ep 02? Te leo 👇',
+    hashtags: ['#Programacion', '#GeminiAI', '#JavaScript', '#DevHumor', '#TechTikTok'],
+    video_url: LATEST_REAL_VIDEO,
+    status: 'waiting_approval',
+    qa_status: 'passed',
+    qa_metrics: { width: 1080, height: 1920, duration: 61.5, sizeMb: 14.2, meanVolumeDb: -19, visualQaPassed: true },
+    duration_seconds: 61.5,
+    created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
+  },
 ];
 
 const DEMO_LOGS = [
-  { id: 1, agent_id: 'qa', level: 'success', message: 'QA Visual activo: verifica frames RGB, movimiento real, 1080×1920 y audio no mudo', created_at: new Date().toISOString() },
-  { id: 2, agent_id: 'visual', level: 'success', message: 'Demo híbrida en vivo + voz Sebastián VE (es-VE-SebastianNeural) + karaoke + SFX listos', created_at: new Date().toISOString() },
-];
-
-const EPISODE_OPTIONS = [
-  { id: 'abono-parcial', label: '#01 Cómo registrar un abono parcial (Video en vivo)' },
-  { id: 'nuevo-cliente', label: '#02 Cómo agregar un cliente nuevo (Guion listo)' },
-  { id: 'recordatorios-whatsapp', label: '#03 Recordatorios por WhatsApp (Guion listo)' },
-  { id: 'liquidar-deuda', label: '#04 Cómo liquidar una deuda total (Guion listo)' },
-  { id: 'historial-abonos', label: '#05 Ver historial de abonos (Guion listo)' },
+  { id: 1, agent_id: 'director', level: 'info', message: 'Parrilla TikTok activa: 9:00 AM Explicación Pulso · 2:00 PM Anuncio · 7:00 PM Sitcom Gemini', created_at: new Date().toISOString() },
+  { id: 2, agent_id: 'qa', level: 'success', message: 'QA Visual OK: 1080×1920 verificado, movimiento real y audio nivelado para TikTok', created_at: new Date().toISOString() },
 ];
 
 const TEAM_DIRECTORY = [
   {
     id: 'director',
     name: 'Planificador',
-    role: 'Plan y Catálogo',
-    does: 'Decide cuántos y qué videos salen hoy del catálogo real de 26 funcionalidades de Pulso-POS.',
+    role: 'Parrilla TikTok 3x/día',
+    does: 'Organiza los 3 turnos diarios de TikTok (9am Explicación Pulso, 2pm Anuncio Pulso y 7pm Sitcom Gemini).',
     subtasks: [
-      { label: 'Catálogo 26 episodios', active: true },
-      { label: 'Cron diario VE', active: true },
-      { label: 'Priorizar capturas', active: true },
+      { label: '9am · Pulso (26 áreas)', active: true },
+      { label: '2pm · Anuncios (8 spots)', active: true },
+      { label: '7pm · Sitcom Gemini', active: true },
     ],
   },
   {
     id: 'guionista',
     name: 'Guionista',
-    role: 'Gemini 4 Helium',
-    does: 'El agente clave: crea hooks agresivos, transiciones fluidas sin solapamiento y copies por red.',
+    role: 'Guiones + Hooks',
+    does: 'Redacta guiones autocontenidos, ganchos de retención de 1 segundo, portadas y copies optimizados para TikTok.',
     subtasks: [
-      { label: 'Gemini 4 Helium', active: true },
-      { label: 'Anti-solapamiento', active: true },
-      { label: 'Copies YT/IG/TT', active: true },
+      { label: 'Gemini Prompts', active: true },
+      { label: 'Hooks TikTok 1s', active: true },
+      { label: 'Copy + 5 Hashtags', active: true },
     ],
   },
   {
     id: 'visual',
     name: 'Productor',
-    role: 'Video en Vivo',
-    does: 'Combina la grabación real de Pulso-POS dentro de un iPhone 3D con callouts, karaoke, SFX y voz Sebastián VE.',
+    role: 'HyperFrames + 3D',
+    does: 'Renderiza las 3 líneas visuales: Demos iPhone de Pulso, Motion Graphics estilo Apple/Opal y Sitcom 3D Dev × Gemini.',
     subtasks: [
-      { label: 'Grabación real 9:16', active: true },
-      { label: 'Voz Sebastián VE', active: true },
-      { label: 'Karaoke + SFX', active: true },
+      { label: 'Demo iPhone 9:16', active: true },
+      { label: 'Motion Graphics 12s', active: true },
+      { label: 'Sitcom 3D Gemini', active: true },
     ],
   },
   {
     id: 'qa',
     name: 'QA',
     role: 'Visual + Audio',
-    does: 'Revisa cada frame real dentro del iPhone (detecta recorte gris o pantallas congeladas), 1080×1920 y audio.',
+    does: 'Audita resolución 1080×1920, frames reales sin pantalla congelada, sincronía y volumen antes de pasar a TikTok.',
     subtasks: [
       { label: 'Inspección RGB', active: true },
       { label: 'Detector movimiento', active: true },
-      { label: 'Auto-reintento x1', active: true },
+      { label: 'Audio -16/-23 dB', active: true },
     ],
   },
   {
     id: 'publicador',
     name: 'Publicador',
-    role: 'Multi-Red',
-    does: 'Sube el video aprobado a YouTube Shorts, Instagram Reels, borrador TikTok y limpia el Release temporal.',
+    role: 'Solo TikTok',
+    does: 'Prepara vista previa final, portada sugerida y CopyKit en 1 toque para publicar en TikTok a las 9am, 2pm y 7pm VE.',
     subtasks: [
-      { label: 'YouTube API v3', active: true },
-      { label: 'IG Graph API', active: true },
-      { label: 'TikTok Inbox', active: true },
+      { label: 'TikTok 9am / 2pm / 7pm', active: true },
+      { label: 'CopyKit 1-Tap', active: true },
       { label: 'Auto-limpieza MP4', active: true },
     ],
   },
@@ -146,44 +181,55 @@ const STATUS_LABEL = {
   queued: 'En cola',
   scripting: 'Guionizando',
   rendering: 'Renderizando',
-  waiting_approval: 'Listo · Por aprobar',
+  waiting_approval: 'Por aprobar',
   approved: 'Aprobado',
   publishing: 'Publicando',
   published: 'Publicado',
   error: 'Error QA',
 };
 
-function getAgentCurrentJob(agentId, jobs = []) {
-  const active = jobs.filter((j) => j.status !== 'discarded');
-  if (agentId === 'director') {
-    return active.find((j) => j.status === 'queued') || active.find((j) => j.status === 'scripting') || active[0] || null;
-  }
-  if (agentId === 'visual') {
-    return (
-      active.find((j) => j.status === 'rendering') ||
-      active.find((j) => j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed') ||
-      active.find((j) => j.video_url && j.qa_status !== 'failed') ||
-      null
-    );
-  }
-  if (agentId === 'qa') {
-    return (
-      active.find((j) => j.qa_status === 'failed') ||
-      active.find((j) => j.qa_metrics) ||
-      active.find((j) => j.video_url) ||
-      null
-    );
-  }
-  if (agentId === 'publicador') {
-    return (
-      active.find((j) => j.status === 'approved' || j.status === 'publishing') ||
-      active.find((j) => j.status === 'waiting_approval' && j.video_url && j.qa_status === 'passed') ||
-      active.find((j) => j.status === 'published') ||
-      null
-    );
-  }
-  return null;
-}
+const MARKETING_FALLBACKS = {
+  'abono-parcial': {
+    cover_title: 'ABONO EN 4 SEG',
+    caption_tiktok: 'Cómo registrar un abono parcial con Pago Móvil y tasa BCV en segundos. 💸\nCalcula bolívares exactos, guarda el saldo y suma directo a Caja sin calculadora.\nComenta PULSO si quieres probarlo o entra a PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#PagoMovil', '#TasaBCV', '#NegociosVenezuela', '#PuntoDeVenta'],
+  },
+  'nuevo-cliente': {
+    cover_title: 'CLIENTES EN ORDEN',
+    caption_tiktok: 'Control de fiados en Venezuela: registra tus clientes con WhatsApp y cédula en segundos. 📇\nOlvídate de hojas sueltas o números perdidos.\nComenta PULSO o pruébalo gratis en PulsoPOS.web.app. ¿Dónde anotas tus clientes hoy?',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#SistemaDeVentas', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'recordatorios-whatsapp': {
+    cover_title: 'COBRA POR WHATSAPP',
+    caption_tiktok: 'Cobranza por WhatsApp para bodegas y comercios en Venezuela: manda el aviso en 1 toque. 📲\nFiltra quién venció o vence hoy y envía el mensaje listo sin pena.\nComenta PULSO o entra a PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#Cobranza', '#WhatsAppBusiness', '#NegociosVenezuela', '#ComerciosVenezuela'],
+  },
+  'liquidar-deuda': {
+    cover_title: 'LIQUIDA EN 1 TOQUE',
+    caption_tiktok: 'Control de fiados: liquida una deuda completa en 1 toque y cuadra tu Caja al instante. ✅\nEl cliente pasa a Al Día y el monto suma directo en Cobrado Hoy.\nComenta PULSO o pruébalo en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#PuntoDeVenta'],
+  },
+  'historial-abonos': {
+    cover_title: 'HISTORIAL DE FIADOS',
+    caption_tiktok: 'Control de fiados en Venezuela: mira cada abono de un cliente sin buscar en cuadernos. 📒❌\nTotal abonado, fecha y saldo pendiente exacto al instante.\nPruébalo en PulsoPOS.web.app. ¿Todavía anotas en cuaderno o Excel? Te leo 👇',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'filtros-cobranza': {
+    cover_title: 'QUIÉN TE DEBE HOY',
+    caption_tiktok: 'Sistema de cobranza para comercios: mira en segundos quién venció y quién vence hoy. 🎯\nEmpieza tu día cobrando primero lo urgente sin revisar listas eternas.\nComenta PULSO o entra a PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#Cobranza', '#ControlDeFiados', '#NegociosVenezuela', '#EmprendedoresVenezuela'],
+  },
+  'ad-cuaderno-no-mas': {
+    cover_title: '¿CUADERNO? NO MÁS',
+    caption_tiktok: '¿Todavía llevas los fiados en cuaderno? 📒❌\nFiados, Tasa BCV automática y recordatorios por WhatsApp en un solo toque.\nPrueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#AppParaNegocios', '#NegociosVenezuela', '#PagoMovil', '#BodegasVenezuela'],
+  },
+  'sitcom-ep01-ieee754': {
+    cover_title: '0.1 + 0.2 EN JS',
+    caption_tiktok: '¿Por qué 0.1 + 0.2 da 0.30000000000000004 en JavaScript? 💀\nGemini lo explica en 60 segundos y te cuenta por qué los seniors guardan dinero en centavos.\n¿Qué bug quieres en el Ep 02? 👇',
+    hashtags: ['#Programacion', '#GeminiAI', '#JavaScript', '#DevHumor', '#TechTikTok'],
+  },
+};
 
 function SmartVideo({ url, className = 'job-video', compact = false }) {
   const [failed, setFailed] = useState(false);
@@ -217,51 +263,6 @@ function SmartVideo({ url, className = 'job-video', compact = false }) {
   );
 }
 
-const MARKETING_FALLBACKS = {
-  'abono-parcial': {
-    cover_title: 'ABONO EN 4 SEG',
-    caption_tiktok: 'Cómo registrar un abono parcial con Pago Móvil y tasa BCV en segundos. 💸\nCalcula bolívares exactos, guarda el saldo y suma directo a Caja sin calculadora.\nComenta PULSO si quieres probarlo o entra a PulsoPOS.web.app.',
-    caption_instagram: 'Control de fiados en Venezuela: registra abonos parciales con Pago Móvil y tasa BCV automática.\nBaja Por Cobrar, suma en Caja y manda el comprobante por WhatsApp en 1 toque.\n\nPruébalo en PulsoPOS.web.app (link en perfil).',
-    caption_youtube: 'Cómo registrar un abono parcial con Pago Móvil y tasa BCV | Pulso-POS #Shorts',
-    hashtags: ['#PulsoPOS', '#PagoMovil', '#TasaBCV', '#NegociosVenezuela', '#PuntoDeVenta'],
-  },
-  'nuevo-cliente': {
-    cover_title: 'CLIENTES EN ORDEN',
-    caption_tiktok: 'Control de fiados en Venezuela: registra tus clientes con WhatsApp y cédula en segundos. 📇\nOlvídate de hojas sueltas o números perdidos.\nComenta PULSO o pruébalo gratis en PulsoPOS.web.app. ¿Dónde anotas tus clientes hoy?',
-    caption_instagram: 'Deja de perder teléfonos y cuentas en cuadernos. Crea la ficha de cada cliente con WhatsApp (+58) y cédula lista para cobrar.\n\nPruébalo en PulsoPOS.web.app (link en perfil).',
-    caption_youtube: 'Cómo organizar tus clientes y fiados en tu celular | Pulso-POS #Shorts',
-    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#SistemaDeVentas', '#NegociosVenezuela', '#BodegasVenezuela'],
-  },
-  'recordatorios-whatsapp': {
-    cover_title: 'COBRA POR WHATSAPP',
-    caption_tiktok: 'Cobranza por WhatsApp para bodegas y comercios en Venezuela: manda el aviso en 1 toque. 📲\nFiltra quién venció o vence hoy y envía el mensaje listo sin pena.\nComenta PULSO o entra a PulsoPOS.web.app.',
-    caption_instagram: '¿Te cuesta escribirle uno por uno a los clientes con deudas vencidas? Pulso filtra vencidos y te redacta el mensaje de WhatsApp en 1 segundo.\n\nPruébalo en PulsoPOS.web.app.',
-    caption_youtube: 'Cómo cobrar deudas vencidas por WhatsApp en 1 toque | Pulso-POS #Shorts',
-    hashtags: ['#PulsoPOS', '#Cobranza', '#WhatsAppBusiness', '#NegociosVenezuela', '#ComerciosVenezuela'],
-  },
-  'liquidar-deuda': {
-    cover_title: 'LIQUIDA EN 1 TOQUE',
-    caption_tiktok: 'Control de fiados: liquida una deuda completa en 1 toque y cuadra tu Caja al instante. ✅\nEl cliente pasa a Al Día y el monto suma directo en Cobrado Hoy.\nComenta PULSO o pruébalo en PulsoPOS.web.app.',
-    caption_instagram: 'Cuando un cliente salda todo, liquida su cuenta en 1 toque: baja Por Cobrar y suma directo en tu caja del día.\n\nPruébalo en PulsoPOS.web.app.',
-    caption_youtube: 'Cómo liquidar una deuda completa en 1 toque | Pulso-POS #Shorts',
-    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#PuntoDeVenta'],
-  },
-  'historial-abonos': {
-    cover_title: 'HISTORIAL DE FIADOS',
-    caption_tiktok: 'Control de fiados en Venezuela: mira cada abono de un cliente sin buscar en cuadernos. 📒❌\nTotal abonado, fecha y saldo pendiente exacto al instante.\nPruébalo en PulsoPOS.web.app. ¿Todavía anotas en cuaderno o Excel? Te leo 👇',
-    caption_instagram: 'Evita malentendidos con tus clientes: muestra cada abono con fecha, monto y saldo pendiente exacto desde tu celular.\n\nPruébalo en PulsoPOS.web.app (link en perfil).',
-    caption_youtube: 'Cómo ver el historial de abonos de un cliente | Pulso-POS #Shorts',
-    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#BodegasVenezuela'],
-  },
-  'filtros-cobranza': {
-    cover_title: 'QUIÉN TE DEBE HOY',
-    caption_tiktok: 'Sistema de cobranza para comercios: mira en segundos quién venció y quién vence hoy. 🎯\nEmpieza tu día cobrando primero lo urgente sin revisar listas eternas.\nComenta PULSO o entra a PulsoPOS.web.app.',
-    caption_instagram: 'Abre Cobranza y filtra con un toque: Todos, Vencen Hoy, Vencidos o Sin Deuda. Prioriza tu caja en segundos.\n\nPruébalo en PulsoPOS.web.app.',
-    caption_youtube: 'Cómo priorizar cobros vencidos vs. vencen hoy | Pulso-POS #Shorts',
-    hashtags: ['#PulsoPOS', '#Cobranza', '#ControlDeFiados', '#NegociosVenezuela', '#EmprendedoresVenezuela'],
-  },
-};
-
 async function copyTextSafe(text) {
   try {
     if (navigator?.clipboard?.writeText) {
@@ -288,34 +289,34 @@ async function copyTextSafe(text) {
 }
 
 function CopyKit({ job, onCopied }) {
-  const [net, setNet] = useState('tiktok');
   const [copied, setCopied] = useState(false);
 
   if (!job) return null;
+  const seriesId = resolveSeriesId(job);
+  const seriesInfo = SERIES_BY_ID[seriesId];
   const fb = MARKETING_FALLBACKS[job.episode_id] || null;
   const hasNewSeo = Boolean(job.cover_title);
 
   const coverTitle = job.cover_title || fb?.cover_title || '';
-  const tagsRaw = hasNewSeo && Array.isArray(job.hashtags) && job.hashtags.length
-    ? job.hashtags
-    : (fb?.hashtags || job.hashtags || ['#PulsoPOS', '#ControlDeFiados', '#NegociosVenezuela', '#PuntoDeVenta']);
+  const tagsRaw =
+    hasNewSeo && Array.isArray(job.hashtags) && job.hashtags.length
+      ? job.hashtags
+      : fb?.hashtags || job.hashtags || seriesInfo.defaultHashtags;
   const tagsText = tagsRaw.slice(0, 5).join(' ');
 
   const rawCaption =
-    net === 'tiktok'
-      ? (hasNewSeo && job.caption_tiktok ? job.caption_tiktok : fb?.caption_tiktok || job.caption_tiktok)
-      : net === 'instagram'
-        ? (hasNewSeo && job.caption_instagram ? job.caption_instagram : fb?.caption_instagram || job.caption_instagram)
-        : (hasNewSeo && job.caption_youtube ? job.caption_youtube : fb?.caption_youtube || job.caption_youtube);
+    (hasNewSeo && job.caption_tiktok ? job.caption_tiktok : fb?.caption_tiktok || job.caption_tiktok) ||
+    (seriesId === 'sitcom_gemini'
+      ? `${job.topic || 'Dev × Gemini'}\n${job.hook || 'Nuevo episodio de comedia tech con Gemini.'}`
+      : `${job.topic || 'Pulso-POS'}\nPruébalo 7 días gratis en PulsoPOS.web.app.`);
 
-  const captionBody = rawCaption || `${job.topic || 'Pulso-POS'}\nPruébalo en PulsoPOS.web.app`;
-  const fullText = net === 'youtube' ? captionBody : `${captionBody}\n\n${tagsText}`;
+  const fullText = `${rawCaption}\n\n${tagsText}`;
 
   const handleCopy = async () => {
     const ok = await copyTextSafe(fullText);
     if (ok) {
       setCopied(true);
-      onCopied?.(`Copy de ${net === 'tiktok' ? 'TikTok' : net === 'instagram' ? 'Instagram' : 'YouTube'} copiado ✓`);
+      onCopied?.(`Copy de TikTok (${seriesInfo.slot}) copiado ✓`);
       window.setTimeout(() => setCopied(false), 1800);
     }
   };
@@ -323,34 +324,22 @@ function CopyKit({ job, onCopied }) {
   return (
     <div className="copy-kit">
       <div className="copy-kit-head">
-        <div className="copy-net-pills">
-          {[
-            { id: 'tiktok', label: 'TikTok' },
-            { id: 'instagram', label: 'IG' },
-            { id: 'youtube', label: 'YT' },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`copy-net-pill ${net === item.id ? 'active' : ''}`}
-              onClick={() => setNet(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <span className="copy-tiktok-label">
+          <span>TikTok Copy</span>
+          <span className="copy-slot-chip">{seriesInfo.slot}</span>
+        </span>
         <button
           type="button"
           className={`copy-btn ${copied ? 'done' : ''}`}
           onClick={handleCopy}
         >
-          {copied ? <Check size={11} /> : <Copy size={11} />}
+          {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? 'Copiado' : 'Copiar'}
         </button>
       </div>
       {coverTitle && (
         <div className="copy-cover-row">
-          <span>Portada sugerida:</span>
+          <span>Portada TikTok:</span>
           <strong>{coverTitle}</strong>
         </div>
       )}
@@ -359,8 +348,10 @@ function CopyKit({ job, onCopied }) {
   );
 }
 
-function buildPlannerPills(jobs = [], ideasMap = {}) {
-  const activeJobs = jobs.filter((j) => j.status !== 'discarded');
+function buildPlannerPills(jobs = [], ideasMap = {}, activeSeries = 'all') {
+  const activeJobs = jobs
+    .filter((j) => j.status !== 'discarded')
+    .filter((j) => activeSeries === 'all' || resolveSeriesId(j) === activeSeries);
   const items = [];
   const usedEpisodes = new Set();
 
@@ -368,15 +359,18 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
   const ideaEntries = Object.values(ideasMap || {})
     .filter((it) => it && ['script_ready', 'scripting', 'queued_script'].includes(it.status))
     .map((it) => {
-      const cat = IDEAS_CATALOG.find((c) => c.id === (it.episode_id || it.id));
+      const cat = ALL_IDEAS_CATALOG.find((c) => c.id === (it.episode_id || it.id));
+      const seriesId = resolveSeriesId({ ...it, series: it.series || cat?.series });
       return {
         ...it,
+        seriesId,
         epId: it.episode_id || it.id,
         number: cat?.number ?? 99,
         title: cat?.title || it.title || it.id,
         hook: it.script?.hook || '',
       };
     })
+    .filter((it) => activeSeries === 'all' || it.seriesId === activeSeries)
     .sort((a, b) => a.number - b.number);
 
   for (const idea of ideaEntries) {
@@ -390,6 +384,7 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
     const matchingError = activeJobs.find(
       (j) => j.episode_id === idea.epId && (j.status === 'error' || j.qa_status === 'failed')
     );
+    const slotTag = SERIES_BY_ID[idea.seriesId]?.shortSlot || '9 AM';
 
     if (matchingReady) {
       items.push({
@@ -397,6 +392,8 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
         kind: 'job',
         job: matchingReady,
         epId: idea.epId,
+        seriesId: idea.seriesId,
+        slotTag,
         label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
         statusText: 'Listo',
         tone: 'ready',
@@ -409,6 +406,8 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
         kind: 'job',
         job: matchingActive,
         epId: idea.epId,
+        seriesId: idea.seriesId,
+        slotTag,
         label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
         statusText: STATUS_LABEL[matchingActive.status] || matchingActive.status,
         tone: 'working',
@@ -421,6 +420,8 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
         kind: 'idea',
         idea,
         epId: idea.epId,
+        seriesId: idea.seriesId,
+        slotTag,
         label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
         statusText: 'Guionizando…',
         tone: 'working',
@@ -433,6 +434,8 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
         kind: 'idea',
         idea,
         epId: idea.epId,
+        seriesId: idea.seriesId,
+        slotTag,
         label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
         statusText: idea.order ? `En cola #${idea.order}` : 'En cola',
         tone: 'ready',
@@ -445,6 +448,8 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
         kind: 'job',
         job: matchingError,
         epId: idea.epId,
+        seriesId: idea.seriesId,
+        slotTag,
         label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
         statusText: 'Error QA',
         tone: 'error',
@@ -457,8 +462,10 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
         kind: 'idea',
         idea,
         epId: idea.epId,
+        seriesId: idea.seriesId,
+        slotTag,
         label: `#${String(idea.number).padStart(2, '0')} ${idea.title}`,
-        statusText: 'Guion · Falta grabar',
+        statusText: 'Guion · Por producir',
         tone: 'cyan',
         hook: idea.hook,
         isReady: false,
@@ -466,23 +473,33 @@ function buildPlannerPills(jobs = [], ideasMap = {}) {
     }
   }
 
-  // 2) Jobs reales que no estén ya cubiertos arriba (excluye duplicados y publicados)
-  const inProgressJobs = activeJobs.filter(
+  // 2) Jobs reales que no estén ya cubiertos arriba (incluye listos de demo/anuncio/sitcom)
+  const extraJobs = activeJobs.filter(
     (j) =>
-      ['queued', 'scripting', 'rendering', 'approved', 'publishing', 'error'].includes(j.status) &&
+      ['waiting_approval', 'queued', 'scripting', 'rendering', 'approved', 'publishing', 'error'].includes(j.status) &&
       (!j.episode_id || !usedEpisodes.has(j.episode_id))
   );
-  for (const job of inProgressJobs) {
+  for (const job of extraJobs) {
+    const seriesId = resolveSeriesId(job);
+    const slotTag = SERIES_BY_ID[seriesId]?.shortSlot || '9 AM';
+    const isReady = job.status === 'waiting_approval' && Boolean(job.video_url) && job.qa_status === 'passed';
     items.push({
       key: `job-${job.id}`,
       kind: 'job',
       job,
       epId: job.episode_id,
+      seriesId,
+      slotTag,
       label: job.topic,
-      statusText: STATUS_LABEL[job.status] || job.status,
-      tone: job.status === 'error' || job.qa_status === 'failed' ? 'error' : 'working',
+      statusText: isReady ? 'Listo' : STATUS_LABEL[job.status] || job.status,
+      tone:
+        job.status === 'error' || job.qa_status === 'failed'
+          ? 'error'
+          : isReady
+          ? 'ready'
+          : 'working',
       hook: job.hook || '',
-      isReady: false,
+      isReady,
     });
   }
 
@@ -514,16 +531,34 @@ export default function App() {
   const [ideasError, setIdeasError] = useState(null);
   const [expandedIdeaId, setExpandedIdeaId] = useState(null);
 
+  const [activeSeries, setActiveSeries] = useState('all'); // all | pulso_demo | pulso_ad | sitcom_gemini
+  const [guionistaSeries, setGuionistaSeries] = useState('pulso_demo');
   const [selectedId, setSelectedId] = useState(null);
   const [publisherJobId, setPublisherJobId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState('queue'); // queue | team | logs
-  const [videosFilter, setVideosFilter] = useState('ready'); // ready | published
+  const [videosFilter, setVideosFilter] = useState('ready'); // ready | in_progress | published
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [newPillar, setNewPillar] = useState('pulso');
+  const [newSeries, setNewSeries] = useState('pulso_demo');
   const [newEpisode, setNewEpisode] = useState('abono-parcial');
   const [newTopic, setNewTopic] = useState('');
   const [isLiveSynced, setIsLiveSynced] = useState(false);
+
+  const handleChangeSeries = (seriesId) => {
+    setActiveSeries(seriesId);
+    if (seriesId !== 'all') {
+      setGuionistaSeries(seriesId);
+      setNewSeries(seriesId);
+      const firstItem = getCatalogForSeries(seriesId).items[0];
+      if (firstItem) setNewEpisode(firstItem.id);
+    }
+  };
+
+  const handleSelectNewSeries = (seriesId) => {
+    setNewSeries(seriesId);
+    const firstItem = getCatalogForSeries(seriesId).items[0];
+    setNewEpisode(firstItem ? firstItem.id : '');
+  };
 
   useEffect(() => {
     if (!isFirebaseEnabled || !auth) return;
@@ -583,7 +618,7 @@ export default function App() {
     );
 
     const unsubJobs = onSnapshot(
-      query(collection(db, 'jobs'), orderBy('created_at', 'desc'), limit(20)),
+      query(collection(db, 'jobs'), orderBy('created_at', 'desc'), limit(25)),
       (snap) => {
         setJobs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
@@ -664,13 +699,14 @@ export default function App() {
   };
 
   const handleApprove = async (job) => {
+    const seriesInfo = SERIES_BY_ID[resolveSeriesId(job)];
     if (canWriteLive) {
       try {
         await updateDoc(doc(db, 'jobs', job.id), {
           status: 'approved',
           updated_at: new Date().toISOString(),
         });
-        setToast(`Aprobado: "${job.topic}" → en cola del Publicador (9am / 2pm / 7pm VE).`);
+        setToast(`Aprobado para TikTok (${seriesInfo.slot}): "${job.topic}".`);
         setPublisherJobId(job.id);
       } catch (err) {
         setToast(err?.message || 'No se pudo aprobar el video.');
@@ -678,7 +714,7 @@ export default function App() {
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'approved' } : j)));
-    setToast(`Aprobado: "${job.topic}" → en cola del Publicador.`);
+    setToast(`Aprobado para TikTok (${seriesInfo.slot}): "${job.topic}".`);
   };
 
   const handleDiscard = async (job) => {
@@ -703,26 +739,32 @@ export default function App() {
       0
     );
     const now = new Date().toISOString();
+    const seriesInfo = SERIES_BY_ID[idea.series || 'pulso_demo'];
 
-    const nextDoc = isQueued || isReady
-      ? {
-          episode_id: idea.id,
-          title: idea.title,
-          module: idea.module,
-          approved: false,
-          status: 'idle',
-          order: null,
-          updated_at: now,
-        }
-      : {
-          episode_id: idea.id,
-          title: idea.title,
-          module: idea.module,
-          approved: true,
-          status: 'queued_script',
-          order: currentMaxOrder + 1,
-          updated_at: now,
-        };
+    const nextDoc =
+      isQueued || isReady
+        ? {
+            episode_id: idea.id,
+            series: seriesInfo.id,
+            schedule_slot: seriesInfo.slotCode,
+            title: idea.title,
+            module: idea.module,
+            approved: false,
+            status: 'idle',
+            order: null,
+            updated_at: now,
+          }
+        : {
+            episode_id: idea.id,
+            series: seriesInfo.id,
+            schedule_slot: seriesInfo.slotCode,
+            title: idea.title,
+            module: idea.module,
+            approved: true,
+            status: 'queued_script',
+            order: currentMaxOrder + 1,
+            updated_at: now,
+          };
 
     if (canWriteLive) {
       try {
@@ -746,20 +788,23 @@ export default function App() {
 
   const handleCreateJob = async (e) => {
     e.preventDefault();
-    const chosenEpisode = newPillar === 'pulso' ? newEpisode : '';
-    const epObj = EPISODE_OPTIONS.find((ep) => ep.id === chosenEpisode);
+    const seriesInfo = SERIES_BY_ID[newSeries] || SERIES_BY_ID.pulso_demo;
+    const seriesItems = getCatalogForSeries(seriesInfo.id).items;
+    const chosenItem = seriesItems.find((ep) => ep.id === newEpisode) || null;
     const topic =
       newTopic.trim() ||
-      (epObj ? epObj.label.replace(/\s*\(.*\)$/, '') : newPillar === 'pulso' ? 'Tip rápido de Pulso-POS' : 'Avance Build in Public');
+      (chosenItem ? `#${String(chosenItem.number).padStart(2, '0')} · ${chosenItem.title}` : seriesInfo.name);
 
     if (canWriteLive) {
       const now = new Date().toISOString();
       await addDoc(collection(db, 'jobs'), {
-        pillar: newPillar,
-        episode_id: chosenEpisode || null,
+        series: seriesInfo.id,
+        schedule_slot: seriesInfo.slotCode,
+        pillar: seriesInfo.pillar,
+        episode_id: chosenItem?.id || null,
         topic,
         hook: '',
-        hashtags: [],
+        hashtags: seriesInfo.defaultHashtags,
         status: 'queued',
         created_at: now,
         updated_at: now,
@@ -768,12 +813,17 @@ export default function App() {
       setJobs((prev) => [
         {
           id: `demo-${Date.now()}`,
-          pillar: newPillar,
-          episode_id: chosenEpisode || null,
+          series: seriesInfo.id,
+          schedule_slot: seriesInfo.slotCode,
+          pillar: seriesInfo.pillar,
+          episode_id: chosenItem?.id || null,
           topic,
-          hook: `Nuevo guion sobre: ${topic}`,
-          hashtags: ['#PulsoPOS'],
+          hook: chosenItem?.context || `Nuevo video TikTok (${seriesInfo.slot}): ${topic}`,
+          hashtags: seriesInfo.defaultHashtags,
           status: 'waiting_approval',
+          qa_status: 'passed',
+          qa_metrics: { width: 1080, height: 1920, duration: seriesInfo.id === 'pulso_ad' ? 12 : 35, visualQaPassed: true },
+          video_url: LATEST_REAL_VIDEO,
           created_at: new Date().toISOString(),
         },
         ...prev,
@@ -782,14 +832,19 @@ export default function App() {
     setNewTopic('');
     setSheetOpen(false);
     setTab('queue');
+    setVideosFilter('ready');
     setDrawerOpen(true);
   };
 
-  const activeJobs = jobs.filter((j) => j.status !== 'discarded');
+  // Filtrado por serie activa de TikTok
+  const allActiveJobs = jobs.filter((j) => j.status !== 'discarded');
+  const activeJobs = allActiveJobs.filter(
+    (j) => activeSeries === 'all' || resolveSeriesId(j) === activeSeries
+  );
+
   const readyRaw = activeJobs.filter(
     (j) => ['waiting_approval', 'approved', 'publishing'].includes(j.status) && Boolean(j.video_url) && j.qa_status === 'passed'
   );
-  // Deduplicar por episode_id dejando solo el render verificado más reciente
   const seenEpisodes = new Set();
   const readyVideos = readyRaw.filter((j) => {
     if (!j.episode_id) return true;
@@ -797,15 +852,33 @@ export default function App() {
     seenEpisodes.add(j.episode_id);
     return true;
   });
+
+  const allReadyCountBySeries = Object.fromEntries(
+    TIKTOK_SERIES.map((s) => [
+      s.id,
+      allActiveJobs.filter(
+        (j) =>
+          resolveSeriesId(j) === s.id &&
+          ['waiting_approval', 'approved', 'publishing'].includes(j.status) &&
+          Boolean(j.video_url) &&
+          j.qa_status === 'passed'
+      ).length,
+    ])
+  );
+
   const pendingApprovalCount = readyVideos.filter((j) => j.status === 'waiting_approval').length;
   const publishedVideos = activeJobs.filter((j) => j.status === 'published');
-  const plannerPills = buildPlannerPills(jobs, ideasMap);
+  const plannerPills = buildPlannerPills(jobs, ideasMap, activeSeries);
   const inProgressItems = plannerPills.filter((it) => !it.isReady);
 
-  // Listas específicas por etapa (solo pastillas, sin video fuera de Publicador)
   const productorPills = plannerPills.filter(
-    (it) => it.statusText === 'Renderizando' || it.statusText === 'Guion · Falta grabar' || it.isReady || it.statusText === 'En cola'
+    (it) =>
+      it.statusText === 'Renderizando' ||
+      it.statusText === 'Guion · Por producir' ||
+      it.isReady ||
+      it.statusText === 'En cola'
   );
+
   const qaPills = activeJobs
     .filter((j) => j.qa_status === 'passed' || j.qa_status === 'failed')
     .reduce((acc, j) => {
@@ -813,6 +886,7 @@ export default function App() {
       acc.push(j);
       return acc;
     }, []);
+
   const publisherJobs = [...readyVideos, ...publishedVideos.slice(0, 3)];
   const activePublisherJob =
     publisherJobs.find((j) => j.id === publisherJobId) || publisherJobs[0] || null;
@@ -824,11 +898,10 @@ export default function App() {
   const selectedMember = selectedId ? TEAM_DIRECTORY.find((m) => m.id === selectedId) : null;
   const selectedAgent = selectedId ? agents.find((a) => a.id === selectedId) : null;
   const selectedState = selectedAgent ? agentStateKey(selectedAgent) : 'paused';
-  const selectedLogs = selectedId
-    ? logs.filter((l) => l.agent_id === selectedId).slice(0, 2)
-    : [];
 
-  // Pantalla separada de carga / login: no muestra nada de la oficina ni videos antes de iniciar sesión
+  const activeSeriesObj = activeSeries === 'all' ? null : SERIES_BY_ID[activeSeries];
+
+  // Pantalla de carga / Login Apple Dark Mode
   if (isFirebaseEnabled && !authReady) {
     return (
       <div className="app-viewport">
@@ -850,11 +923,11 @@ export default function App() {
             <div className="login-logo">P</div>
             <h1>Pulso HQ</h1>
             <p className="login-subtitle">
-              Inicia sesión para entrar a tu oficina 3D y ver tus videos en vivo.
+              Inicia sesión para entrar a tu estudio 3D de TikTok (9am · 2pm · 7pm).
             </p>
 
             {toast && (
-              <div className="inline-toast" style={{ marginBottom: 16, textAlign: 'left' }}>
+              <div className="inline-toast is-error" style={{ marginBottom: 16, textAlign: 'left' }}>
                 <span>{toast}</span>
                 <button type="button" onClick={() => setToast(null)} aria-label="Cerrar">
                   <X size={14} />
@@ -878,7 +951,7 @@ export default function App() {
             </button>
 
             <p className="login-hint">
-              Si ves error de dominio autorizado, agrega <strong>leomc0208.github.io</strong> en Firebase → Authentication → Settings → Authorized domains.
+              Si ves error de dominio autorizado, agrega <strong>leomc0208.github.io</strong> en Firebase → Authentication → Authorized domains.
             </p>
           </div>
         </div>
@@ -888,16 +961,17 @@ export default function App() {
 
   return (
     <div className="app-viewport">
-      {/* Oficina 3D real interactiva (Three.js) con salas en verde/amarillo y notificaciones en vivo */}
+      {/* Oficina 3D interactiva sobre fondo negro puro OLED */}
       <Office3DStage
         agents={agents}
         jobs={jobs}
         ideasMap={ideasMap}
+        activeSeries={activeSeries}
         selectedId={selectedId}
         onSelectAgent={handleSelectAgent}
       />
 
-      {/* HUD flotante mínimo */}
+      {/* HUD superior Apple Dark Mode */}
       <div className="floating-hud">
         <button
           type="button"
@@ -908,7 +982,10 @@ export default function App() {
           }}
         >
           <span className="brand-mark">P</span>
-          <span className="hud-title">Pulso HQ</span>
+          <span className="hud-brand-text">
+            <span className="hud-title">Pulso HQ</span>
+            <span className="hud-subtitle">TikTok · 3 series</span>
+          </span>
           <span className={`conn-dot ${connClass}`} />
         </button>
 
@@ -917,9 +994,9 @@ export default function App() {
             type="button"
             className="hud-icon-btn hud-icon-primary"
             onClick={() => setSheetOpen(true)}
-            aria-label="Nuevo video"
+            aria-label="Nuevo video TikTok"
           >
-            <Plus size={19} strokeWidth={2.6} />
+            <Plus size={19} strokeWidth={2.5} />
           </button>
           <button
             type="button"
@@ -933,25 +1010,60 @@ export default function App() {
         </div>
       </div>
 
-      {/* Al pulsar Guionista: banner del guion actual + checklist compacta desplegable */}
+      {/* Selector diario de las 3 Series TikTok (9am · 2pm · 7pm) */}
+      <div className="series-bar-wrap">
+        <div className="series-segmented" role="tablist" aria-label="Series diarias de TikTok">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSeries === 'all'}
+            className={`series-seg-btn ${activeSeries === 'all' ? 'active' : ''}`}
+            onClick={() => handleChangeSeries('all')}
+          >
+            <span className="series-seg-slot">3x</span>
+            <span className="series-seg-name">Todas</span>
+          </button>
+          {TIKTOK_SERIES.map((series) => (
+            <button
+              key={series.id}
+              type="button"
+              role="tab"
+              aria-selected={activeSeries === series.id}
+              className={`series-seg-btn ${activeSeries === series.id ? 'active' : ''}`}
+              onClick={() => handleChangeSeries(series.id)}
+            >
+              {allReadyCountBySeries[series.id] > 0 && <span className="series-seg-dot" />}
+              <span className="series-seg-slot">{series.shortSlot}</span>
+              <span className="series-seg-name">{series.shortName}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Guionista: catálogo interactivo de las 3 series TikTok */}
       {selectedMember && selectedMember.id === 'guionista' && !drawerOpen && (() => {
-        const queuedIdeas = Object.values(ideasMap)
-          .filter((i) => i?.status === 'queued_script')
+        const currentSeriesInfo = SERIES_BY_ID[guionistaSeries] || SERIES_BY_ID.pulso_demo;
+        const { modules, items: catalogItems } = getCatalogForSeries(currentSeriesInfo.id);
+
+        const seriesIdeas = Object.values(ideasMap).filter(
+          (i) => i && resolveSeriesId(i) === currentSeriesInfo.id
+        );
+        const queuedIdeas = seriesIdeas
+          .filter((i) => i.status === 'queued_script')
           .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
-        const scriptingIdea = Object.values(ideasMap).find((i) => i?.status === 'scripting');
-        const readyIdeas = Object.values(ideasMap).filter((i) => i?.status === 'script_ready');
-        const queueCount = queuedIdeas.length;
-        const readyCount = readyIdeas.length;
+        const scriptingIdea = seriesIdeas.find((i) => i.status === 'scripting');
+        const readyIdeas = seriesIdeas.filter((i) => i.status === 'script_ready');
         const activeBanner = scriptingIdea || queuedIdeas[0] || null;
 
         return (
-          <div className={`ideas-card state-${selectedState}`} role="dialog" aria-label="Lista de ideas del Guionista">
-            <div className="inspector-head" style={{ marginBottom: 6 }}>
+          <div className={`ideas-card state-${selectedState}`} role="dialog" aria-label="Ideas del Guionista">
+            <div className="sheet-grabber" />
+            <div className="inspector-head" style={{ marginBottom: 8 }}>
               <div className="inspector-title">
-                <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+                <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
                 <div>
-                  <strong>Guionista · Ideas</strong>
-                  <span>{queueCount} en cola · {readyCount} listos</span>
+                  <strong>Guionista · {currentSeriesInfo.slot}</strong>
+                  <span>{queuedIdeas.length} en cola · {readyIdeas.length} listos</span>
                 </div>
               </div>
               <button
@@ -964,6 +1076,21 @@ export default function App() {
               </button>
             </div>
 
+            <div className="inline-series-tabs" role="tablist" aria-label="Serie del guionista">
+              {TIKTOK_SERIES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={guionistaSeries === s.id}
+                  className={`inline-series-tab ${guionistaSeries === s.id ? 'active' : ''}`}
+                  onClick={() => setGuionistaSeries(s.id)}
+                >
+                  {s.shortSlot} · {s.shortName}
+                </button>
+              ))}
+            </div>
+
             {activeBanner && (
               <div className="guionista-active-banner">
                 <strong>{scriptingIdea ? 'Escribiendo ahora:' : 'Siguiente en cola:'}</strong> {activeBanner.title}
@@ -971,11 +1098,11 @@ export default function App() {
             )}
 
             <p className="ideas-sub">
-              Marca el check en orden para redactar el guion (sin repetir otros videos). Toca una fila para ver/ocultar más detalle.
+              {currentSeriesInfo.format} — Marca el check en orden para guionizar sin repetir temas.
             </p>
 
             {ideasError && (
-              <div className="inline-toast" style={{ marginBottom: 8 }}>
+              <div className="inline-toast is-error" style={{ marginBottom: 8 }}>
                 <span>{ideasError}</span>
                 <button type="button" onClick={() => setIdeasError(null)} aria-label="Cerrar">
                   <X size={13} />
@@ -984,8 +1111,8 @@ export default function App() {
             )}
 
             <div className="ideas-scroll">
-              {IDEA_MODULES.map((mod) => {
-                const modIdeas = IDEAS_CATALOG.filter((it) => it.module === mod);
+              {modules.map((mod) => {
+                const modIdeas = catalogItems.filter((it) => it.module === mod);
                 return (
                   <div key={mod}>
                     <div className="idea-module-label">{mod}</div>
@@ -1036,18 +1163,18 @@ export default function App() {
                           {isExpanded && (
                             <div className="idea-expand">
                               <div>{idea.context}</div>
-                              <div className="idea-scope"><strong>Solo cubre:</strong> {idea.scope}</div>
-                              <div className="idea-exclude"><strong>No explica:</strong> {idea.exclude}</div>
+                              <div className="idea-scope"><strong>Enfoque:</strong> {idea.scope}</div>
+                              <div className="idea-exclude"><strong>Evitar:</strong> {idea.exclude}</div>
                               {state?.script?.hook && (
                                 <div className="idea-script-box">
-                                  <strong>Hook generado ({state.model_used || 'Gemini'}):</strong> {state.script.hook}
+                                  <strong>Hook ({state.model_used || 'Gemini'}):</strong> {state.script.hook}
                                 </div>
                               )}
                               {st === 'queued_script' && (
-                                <div style={{ color: '#fde68a' }}>En cola #{orderNum} · Se redactará solo en orden.</div>
+                                <div style={{ color: '#409cff' }}>En cola #{orderNum} · Turno {currentSeriesInfo.slot} TikTok.</div>
                               )}
                               {st === 'error' && state?.error && (
-                                <div style={{ color: '#fca5a5' }}>Error: {state.error}</div>
+                                <div style={{ color: '#ff453a' }}>Error: {state.error}</div>
                               )}
                             </div>
                           )}
@@ -1062,15 +1189,16 @@ export default function App() {
         );
       })()}
 
-      {/* Tarjeta al pulsar Planificador: lista en pastillas de todo lo que está en plan */}
+      {/* Planificador: parrilla 9am / 2pm / 7pm + cola */}
       {selectedMember && selectedMember.id === 'director' && !drawerOpen && (
-        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label={selectedMember.name}>
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="Planificador">
+          <div className="sheet-grabber" />
           <div className="inspector-head">
             <div className="inspector-title">
-              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
               <div>
-                <strong>{selectedMember.name}</strong>
-                <span>{plannerPills.length} en plan · Catálogo 26</span>
+                <strong>Planificador</strong>
+                <span>{plannerPills.length} en plan · Parrilla TikTok</span>
               </div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1088,9 +1216,29 @@ export default function App() {
             </div>
           </div>
 
+          <div className="schedule-strip">
+            {TIKTOK_SERIES.map((s) => {
+              const readyN = allReadyCountBySeries[s.id] || 0;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`schedule-slot-card ${activeSeries === s.id ? 'active' : ''}`}
+                  onClick={() => handleChangeSeries(activeSeries === s.id ? 'all' : s.id)}
+                >
+                  <span className="schedule-slot-time">{s.slot}</span>
+                  <span className="schedule-slot-name">{s.shortName}</span>
+                  <span className="schedule-slot-meta">
+                    {readyN > 0 ? `${readyN} listo${readyN === 1 ? '' : 's'}` : 'Sin video'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           {plannerPills.length === 0 ? (
             <p className="inspector-task">
-              No hay videos en plan todavía. Marca ideas en Guionista para armar la cola.
+              No hay videos en plan para {activeSeriesObj ? `${activeSeriesObj.slot} (${activeSeriesObj.name})` : 'hoy'}. Marca ideas en Guionista.
             </p>
           ) : (
             <div className="planner-pills-list">
@@ -1105,7 +1253,10 @@ export default function App() {
                     setDrawerOpen(true);
                   }}
                 >
-                  <span className="planner-pill-title">{pill.label}</span>
+                  <span className="planner-pill-left">
+                    <span className="planner-slot-tag">{pill.slotTag}</span>
+                    <span className="planner-pill-title">{pill.label}</span>
+                  </span>
                   <span className="planner-pill-status">{pill.statusText}</span>
                 </button>
               ))}
@@ -1117,6 +1268,7 @@ export default function App() {
               type="button"
               className="btn btn-sm"
               onClick={() => {
+                if (activeSeries !== 'all') setGuionistaSeries(activeSeries);
                 setSelectedId('guionista');
               }}
             >
@@ -1127,25 +1279,26 @@ export default function App() {
               className="btn btn-primary btn-sm"
               onClick={() => {
                 setTab('queue');
-                setVideosFilter('in_progress');
+                setVideosFilter(readyVideos.length > 0 ? 'ready' : 'in_progress');
                 setDrawerOpen(true);
               }}
             >
-              <Video size={13} /> En proceso ({inProgressItems.length})
+              <Video size={13} /> Cola ({plannerPills.length})
             </button>
           </div>
         </div>
       )}
 
-      {/* Tarjeta al pulsar Productor: lista en pastillas (SIN video) */}
+      {/* Productor: estado por serie (Demo / Motion Graphics / Sitcom 3D) */}
       {selectedMember && selectedMember.id === 'visual' && !drawerOpen && (
         <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="Productor">
+          <div className="sheet-grabber" />
           <div className="inspector-head">
             <div className="inspector-title">
-              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
               <div>
                 <strong>Productor</strong>
-                <span>{productorPills.length} en producción</span>
+                <span>{productorPills.length} en producción · HyperFrames</span>
               </div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1159,7 +1312,7 @@ export default function App() {
           </div>
 
           {productorPills.length === 0 ? (
-            <p className="inspector-task">Sin guiones listos todavía. Marca ideas en Guionista.</p>
+            <p className="inspector-task">Sin guiones listos en esta serie. Marca ideas en Guionista.</p>
           ) : (
             <div className="planner-pills-list">
               {productorPills.map((pill) => {
@@ -1167,7 +1320,7 @@ export default function App() {
                   ? 'Pasó a QA / Pub.'
                   : pill.statusText === 'Renderizando'
                   ? 'Renderizando…'
-                  : 'Esperando grabación';
+                  : 'Pendiente';
                 return (
                   <button
                     key={pill.key}
@@ -1184,7 +1337,10 @@ export default function App() {
                       }
                     }}
                   >
-                    <span className="planner-pill-title">{pill.label}</span>
+                    <span className="planner-pill-left">
+                      <span className="planner-slot-tag">{pill.slotTag}</span>
+                      <span className="planner-pill-title">{pill.label}</span>
+                    </span>
                     <span className="planner-pill-status">{statusLabel}</span>
                   </button>
                 );
@@ -1193,33 +1349,26 @@ export default function App() {
           )}
 
           <div className="inspector-actions">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setSelectedId('qa')}
-            >
+            <button type="button" className="btn btn-sm" onClick={() => setSelectedId('qa')}>
               Ver QA
             </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => setSelectedId('publicador')}
-            >
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setSelectedId('publicador')}>
               <Video size={13} /> Ir a Publicador
             </button>
           </div>
         </div>
       )}
 
-      {/* Tarjeta al pulsar QA: lista en pastillas (SIN video) */}
+      {/* QA */}
       {selectedMember && selectedMember.id === 'qa' && !drawerOpen && (
         <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="QA">
+          <div className="sheet-grabber" />
           <div className="inspector-head">
             <div className="inspector-title">
-              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
               <div>
                 <strong>QA</strong>
-                <span>{qaPills.length} auditado{qaPills.length === 1 ? '' : 's'}</span>
+                <span>{qaPills.length} auditado{qaPills.length === 1 ? '' : 's'} · 9:16 TikTok</span>
               </div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1233,11 +1382,12 @@ export default function App() {
           </div>
 
           {qaPills.length === 0 ? (
-            <p className="inspector-task">Aún no hay videos renderizados para auditar.</p>
+            <p className="inspector-task">Aún no hay videos renderizados para auditar en esta serie.</p>
           ) : (
             <div className="planner-pills-list">
               {qaPills.map((job) => {
                 const ok = job.qa_status === 'passed';
+                const slotTag = SERIES_BY_ID[resolveSeriesId(job)]?.shortSlot || '9 AM';
                 const statusLabel = ok
                   ? job.qa_metrics?.motionDiff != null
                     ? `OK · Δ${job.qa_metrics.motionDiff}`
@@ -1257,7 +1407,10 @@ export default function App() {
                       }
                     }}
                   >
-                    <span className="planner-pill-title">{job.topic}</span>
+                    <span className="planner-pill-left">
+                      <span className="planner-slot-tag">{slotTag}</span>
+                      <span className="planner-pill-title">{job.topic}</span>
+                    </span>
                     <span className="planner-pill-status">{statusLabel}</span>
                   </button>
                 );
@@ -1266,33 +1419,26 @@ export default function App() {
           )}
 
           <div className="inspector-actions">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setSelectedId('visual')}
-            >
+            <button type="button" className="btn btn-sm" onClick={() => setSelectedId('visual')}>
               Ver Productor
             </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => setSelectedId('publicador')}
-            >
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setSelectedId('publicador')}>
               <Video size={13} /> Ir a Publicador
             </button>
           </div>
         </div>
       )}
 
-      {/* Tarjeta al pulsar Publicador: ÚNICO agente con vista previa de video para probar y aprobar */}
+      {/* Publicador: 100% TikTok (vista previa + CopyKit TikTok + aprobar) */}
       {selectedMember && selectedMember.id === 'publicador' && !drawerOpen && (
-        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="Publicador">
+        <div className={`inspector-card state-${selectedState}`} role="dialog" aria-label="Publicador TikTok">
+          <div className="sheet-grabber" />
           <div className="inspector-head">
             <div className="inspector-title">
-              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 10, height: 10 }} />
+              <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
               <div>
-                <strong>Publicador</strong>
-                <span>Revisión final · YT / IG / TikTok</span>
+                <strong>Publicador · TikTok</strong>
+                <span>Revisión final · 9am / 2pm / 7pm VE</span>
               </div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1307,16 +1453,19 @@ export default function App() {
 
           {publisherJobs.length > 1 && (
             <div className="pub-selector-pills">
-              {publisherJobs.map((j) => (
-                <button
-                  key={j.id}
-                  type="button"
-                  className={`pub-sel-pill ${activePublisherJob?.id === j.id ? 'active' : ''}`}
-                  onClick={() => setPublisherJobId(j.id)}
-                >
-                  {j.topic.replace(/^Ep\s*\d+\s*·\s*/i, '').slice(0, 18)}
-                </button>
-              ))}
+              {publisherJobs.map((j) => {
+                const sInfo = SERIES_BY_ID[resolveSeriesId(j)];
+                return (
+                  <button
+                    key={j.id}
+                    type="button"
+                    className={`pub-sel-pill ${activePublisherJob?.id === j.id ? 'active' : ''}`}
+                    onClick={() => setPublisherJobId(j.id)}
+                  >
+                    {sInfo.shortSlot} · {j.topic.replace(/^Ep\s*\d+\s*·\s*/i, '').slice(0, 14)}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -1326,41 +1475,42 @@ export default function App() {
             </div>
           )}
 
-          {activePublisherJob ? (
-            <div className="inspector-job-box">
-              <div className="inspector-job-head">
-                <span className={`badge ${activePublisherJob.status}`}>
-                  {activePublisherJob.status === 'approved'
-                    ? 'Aprobado · Turno 9am/2pm/7pm VE'
-                    : STATUS_LABEL[activePublisherJob.status] || activePublisherJob.status}
-                </span>
-                <span className="qa-chip ok">
-                  {activePublisherJob.qa_metrics?.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
-                </span>
-              </div>
-              <p className="inspector-job-title">{activePublisherJob.topic}</p>
-              {activePublisherJob.hook && <p className="inspector-job-hook">{activePublisherJob.hook}</p>}
-              {activePublisherJob.qa_metrics && (
-                <div className="qa-meta-row" style={{ marginBottom: 0 }}>
-                  {activePublisherJob.qa_metrics.width && (
-                    <span className="qa-chip">{activePublisherJob.qa_metrics.width}×{activePublisherJob.qa_metrics.height}</span>
-                  )}
-                  {activePublisherJob.qa_metrics.duration && (
-                    <span className="qa-chip">{activePublisherJob.qa_metrics.duration}s</span>
-                  )}
-                  {activePublisherJob.qa_metrics.meanVolumeDb != null && (
-                    <span className="qa-chip">{activePublisherJob.qa_metrics.meanVolumeDb} dB</span>
-                  )}
+          {activePublisherJob ? (() => {
+            const jobSeries = SERIES_BY_ID[resolveSeriesId(activePublisherJob)];
+            return (
+              <div className="inspector-job-box">
+                <div className="inspector-job-head">
+                  <span className={`badge series-${jobSeries.id}`}>
+                    {jobSeries.slot} · {jobSeries.name}
+                  </span>
+                  <span className="qa-chip ok">
+                    {activePublisherJob.qa_metrics?.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                  </span>
                 </div>
-              )}
-              {activePublisherJob.video_url && (
-                <SmartVideo url={activePublisherJob.video_url} className="inspector-job-video" compact />
-              )}
-              <CopyKit job={activePublisherJob} onCopied={setToast} />
-            </div>
-          ) : (
+                <p className="inspector-job-title">{activePublisherJob.topic}</p>
+                {activePublisherJob.hook && <p className="inspector-job-hook">{activePublisherJob.hook}</p>}
+                {activePublisherJob.qa_metrics && (
+                  <div className="qa-meta-row" style={{ marginBottom: 0 }}>
+                    {activePublisherJob.qa_metrics.width && (
+                      <span className="qa-chip">{activePublisherJob.qa_metrics.width}×{activePublisherJob.qa_metrics.height}</span>
+                    )}
+                    {activePublisherJob.qa_metrics.duration && (
+                      <span className="qa-chip">{activePublisherJob.qa_metrics.duration}s</span>
+                    )}
+                    {activePublisherJob.qa_metrics.meanVolumeDb != null && (
+                      <span className="qa-chip">{activePublisherJob.qa_metrics.meanVolumeDb} dB</span>
+                    )}
+                  </div>
+                )}
+                {activePublisherJob.video_url && (
+                  <SmartVideo url={activePublisherJob.video_url} className="inspector-job-video" compact />
+                )}
+                <CopyKit job={activePublisherJob} onCopied={setToast} />
+              </div>
+            );
+          })() : (
             <p className="inspector-task">
-              No hay videos terminados todavía para probar o publicar.
+              No hay videos terminados todavía para TikTok en esta serie.
             </p>
           )}
 
@@ -1376,19 +1526,19 @@ export default function App() {
                 className="btn btn-primary btn-sm"
                 onClick={() => handleApprove(activePublisherJob)}
               >
-                <Check size={13} /> Aprobar
+                <Check size={13} /> Aprobar TikTok
               </button>
             )}
             {activePublisherJob?.status === 'approved' && (
               <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
-                ✓ Aprobado en cola
+                ✓ Programado para TikTok
               </span>
             )}
             {activePublisherJob && (
               <button
                 type="button"
                 className="btn btn-danger"
-                style={{ width: 34, minHeight: 34 }}
+                style={{ width: 36, minHeight: 34 }}
                 onClick={() => handleDiscard(activePublisherJob)}
                 aria-label="Descartar"
               >
@@ -1399,7 +1549,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Acceso rápido discreto para ver el video listo */}
+      {/* Acceso rápido inferior a videos listos */}
       {pendingCount > 0 && !drawerOpen && (
         <button
           type="button"
@@ -1410,21 +1560,24 @@ export default function App() {
             setDrawerOpen(true);
           }}
         >
-          <Video size={14} />
-          <span>{pendingCount === 1 ? 'Ver video listo' : `${pendingCount} videos listos`}</span>
+          <Video size={15} />
+          <span>{pendingCount === 1 ? '1 video listo' : `${pendingCount} videos listos`}</span>
         </button>
       )}
 
-      {/* Menú lateral deslizante */}
+      {/* Menú lateral Apple Dark Mode */}
       {drawerOpen && (
         <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head">
-              <h2>Pulso HQ</h2>
+              <div>
+                <h2>Pulso HQ</h2>
+                <div className="drawer-head-sub">Estudio TikTok · 9am / 2pm / 7pm</div>
+              </div>
               <button
                 type="button"
-                className="hud-icon-btn"
-                style={{ width: 34, height: 34 }}
+                className="inspector-close"
+                style={{ width: 32, height: 32 }}
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Cerrar menú"
               >
@@ -1446,7 +1599,7 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <span style={{ color: 'var(--muted)' }}>Modo vista previa</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Modo vista previa</span>
                     <button type="button" className="btn btn-sm btn-primary" style={{ flex: 'none' }} onClick={handleSignIn} disabled={authBusy}>
                       <LogIn size={12} /> {authBusy ? '...' : 'Entrar'}
                     </button>
@@ -1480,6 +1633,26 @@ export default function App() {
 
               {tab === 'queue' && (
                 <>
+                  <div className="drawer-series-pills">
+                    <button
+                      type="button"
+                      className={`drawer-series-pill ${activeSeries === 'all' ? 'active' : ''}`}
+                      onClick={() => handleChangeSeries('all')}
+                    >
+                      Todas
+                    </button>
+                    {TIKTOK_SERIES.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`drawer-series-pill ${activeSeries === s.id ? 'active' : ''}`}
+                        onClick={() => handleChangeSeries(s.id)}
+                      >
+                        {s.shortSlot} · {s.shortName}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="videos-subfilter" role="tablist" aria-label="Filtrar videos">
                     <button
                       type="button"
@@ -1506,113 +1679,115 @@ export default function App() {
 
                   {videosFilter === 'in_progress' ? (
                     inProgressItems.length === 0 ? (
-                      <div className="empty-state">No hay videos en cola ni con guion pendiente de grabar.</div>
+                      <div className="empty-state">No hay videos en cola ni guiones pendientes para esta serie.</div>
                     ) : (
-                      inProgressItems.map((item) => (
-                        <div className="job-item" key={item.key}>
-                          <div className="job-top">
-                            <span className="badge pulso">
-                              {item.kind === 'idea' ? 'guion' : (item.job?.pillar || 'pulso').replace(/_/g, ' ')}
-                            </span>
-                            <span className={`badge ${item.tone === 'error' ? 'error' : item.tone === 'cyan' ? 'script_ready' : item.tone === 'ready' ? 'queued_script' : 'rendering'}`}>
-                              {item.statusText}
-                            </span>
-                          </div>
-                          <p className="job-title">{item.label}</p>
-                          {item.hook && <p className="job-hook">{item.hook}</p>}
-                          <div className="job-actions">
-                            {item.kind === 'idea' ? (
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => {
-                                  setDrawerOpen(false);
-                                  setExpandedIdeaId(item.epId);
-                                  setSelectedId('guionista');
-                                }}
-                              >
-                                Ver guion en Guionista
-                              </button>
-                            ) : (
-                              <>
-                                {item.job?.qa_errors?.[0] && (
-                                  <span style={{ fontSize: 11, color: '#fca5a5', flex: 1 }}>
-                                    {item.job.qa_errors[0]}
-                                  </span>
-                                )}
-                                <button className="btn btn-danger" onClick={() => handleDiscard(item.job)} aria-label="Descartar">
-                                  <Trash2 size={14} />
+                      inProgressItems.map((item) => {
+                        const sInfo = SERIES_BY_ID[item.seriesId] || SERIES_BY_ID.pulso_demo;
+                        return (
+                          <div className="job-item" key={item.key}>
+                            <div className="job-top">
+                              <span className={`badge series-${sInfo.id}`}>
+                                {sInfo.slot} · {sInfo.shortName}
+                              </span>
+                              <span className={`badge ${item.tone === 'error' ? 'error' : 'rendering'}`}>
+                                {item.statusText}
+                              </span>
+                            </div>
+                            <p className="job-title">{item.label}</p>
+                            {item.hook && <p className="job-hook">{item.hook}</p>}
+                            <div className="job-actions">
+                              {item.kind === 'idea' ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() => {
+                                    setDrawerOpen(false);
+                                    setGuionistaSeries(sInfo.id);
+                                    setExpandedIdeaId(item.epId);
+                                    setSelectedId('guionista');
+                                  }}
+                                >
+                                  Ver guion en Guionista
                                 </button>
-                              </>
-                            )}
+                              ) : (
+                                <>
+                                  {item.job?.qa_errors?.[0] && (
+                                    <span style={{ fontSize: 11, color: '#ff453a', flex: 1 }}>
+                                      {item.job.qa_errors[0]}
+                                    </span>
+                                  )}
+                                  <button className="btn btn-danger" onClick={() => handleDiscard(item.job)} aria-label="Descartar">
+                                    <Trash2 size={14} />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     )
                   ) : visibleJobs.length === 0 ? (
                     <div className="empty-state">
                       {videosFilter === 'published'
-                        ? 'Aún no hay videos publicados.'
+                        ? 'Aún no hay videos publicados en TikTok.'
                         : 'Solo aparecen aquí videos terminados y aprobados por QA Visual.'}
                     </div>
                   ) : (
-                    visibleJobs.map((job) => (
-                      <div className="job-item" key={job.id}>
-                        <div className="job-top">
-                          <span className={`badge ${job.pillar || 'pulso'}`}>
-                            {(job.pillar || 'pulso').replace(/_/g, ' ')}
-                          </span>
-                          <span className={`badge ${job.status}`}>
-                            {STATUS_LABEL[job.status] || job.status}
-                          </span>
-                        </div>
-                        <p className="job-title">{job.topic}</p>
-                        {job.hook && <p className="job-hook">{job.hook}</p>}
-                        {job.qa_metrics && (
-                          <div className="qa-meta-row">
-                            <span className="qa-chip ok">
-                              {job.qa_metrics.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                    visibleJobs.map((job) => {
+                      const sInfo = SERIES_BY_ID[resolveSeriesId(job)];
+                      return (
+                        <div className="job-item" key={job.id}>
+                          <div className="job-top">
+                            <span className={`badge series-${sInfo.id}`}>
+                              {sInfo.slot} · {sInfo.name}
                             </span>
-                            {job.qa_metrics.width && (
-                              <span className="qa-chip">{job.qa_metrics.width}×{job.qa_metrics.height}</span>
-                            )}
-                            {job.qa_metrics.duration && (
-                              <span className="qa-chip">{job.qa_metrics.duration}s</span>
-                            )}
-                            {job.qa_metrics.sizeMb && (
-                              <span className="qa-chip">{job.qa_metrics.sizeMb} MB</span>
-                            )}
+                            <span className={`badge ${job.status}`}>
+                              {STATUS_LABEL[job.status] || job.status}
+                            </span>
                           </div>
-                        )}
-                        {job.video_url && <SmartVideo url={job.video_url} className="job-video" />}
-                        <CopyKit job={job} onCopied={setToast} />
-                        <div className="job-actions">
-                          {job.video_url && (
-                            <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
-                              <ExternalLink size={12} /> Abrir MP4
-                            </a>
+                          <p className="job-title">{job.topic}</p>
+                          {job.hook && <p className="job-hook">{job.hook}</p>}
+                          {job.qa_metrics && (
+                            <div className="qa-meta-row">
+                              <span className="qa-chip ok">
+                                {job.qa_metrics.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                              </span>
+                              {job.qa_metrics.width && (
+                                <span className="qa-chip">{job.qa_metrics.width}×{job.qa_metrics.height}</span>
+                              )}
+                              {job.qa_metrics.duration && (
+                                <span className="qa-chip">{job.qa_metrics.duration}s</span>
+                              )}
+                              {job.qa_metrics.sizeMb && (
+                                <span className="qa-chip">{job.qa_metrics.sizeMb} MB</span>
+                              )}
+                            </div>
                           )}
-                          {job.status === 'waiting_approval' && (
-                            <button className="btn btn-primary" onClick={() => handleApprove(job)}>
-                              <Check size={14} /> Aprobar
+                          {job.video_url && <SmartVideo url={job.video_url} className="job-video" />}
+                          <CopyKit job={job} onCopied={setToast} />
+                          <div className="job-actions" style={{ marginTop: 10 }}>
+                            {job.video_url && (
+                              <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
+                                <ExternalLink size={12} /> MP4
+                              </a>
+                            )}
+                            {job.status === 'waiting_approval' && (
+                              <button className="btn btn-primary" onClick={() => handleApprove(job)}>
+                                <Check size={14} /> Aprobar TikTok
+                              </button>
+                            )}
+                            {job.status === 'approved' && (
+                              <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
+                                ✓ Programado {sInfo.slot}
+                              </span>
+                            )}
+                            <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
+                              <Trash2 size={14} />
                             </button>
-                          )}
-                          {job.status === 'approved' && (
-                            <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
-                              ✓ Aprobado en cola
-                            </span>
-                          )}
-                          {job.status === 'published' && job.youtube_url && (
-                            <a className="btn" href={job.youtube_url} target="_blank" rel="noreferrer">
-                              <Play size={14} /> Ver Short
-                            </a>
-                          )}
-                          <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
-                            <Trash2 size={14} />
-                          </button>
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
 
                   {videosFilter === 'ready' && inProgressItems.length > 0 && (
@@ -1627,7 +1802,7 @@ export default function App() {
                 </>
               )}
 
-              {tab === 'team' && (
+              {tab === 'team' &&
                 TEAM_DIRECTORY.map((member) => {
                   const live = agents.find((a) => a.id === member.id);
                   return (
@@ -1649,10 +1824,9 @@ export default function App() {
                       </div>
                     </div>
                   );
-                })
-              )}
+                })}
 
-              {tab === 'logs' && (
+              {tab === 'logs' &&
                 logs.map((log) => (
                   <div className={`log-row ${log.level || 'info'}`} key={log.id}>
                     <div className="log-meta">
@@ -1666,62 +1840,87 @@ export default function App() {
                     </div>
                     <div>{log.message}</div>
                   </div>
-                ))
-              )}
+                ))}
             </div>
           </aside>
         </div>
       )}
 
-      {/* Modal nuevo video */}
+      {/* Modal Nuevo Video orientado a las 3 Series TikTok */}
       {sheetOpen && (
         <div className="sheet-backdrop" onClick={() => setSheetOpen(false)}>
-          <form
-            className="sheet"
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleCreateJob}
-          >
+          <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={handleCreateJob}>
+            <div className="sheet-grabber" />
             <div className="sheet-head">
-              <h2>Nuevo video</h2>
+              <h2>Nuevo video TikTok</h2>
               <button
                 type="button"
-                className="hud-icon-btn"
-                style={{ width: 34, height: 34 }}
+                className="inspector-close"
+                style={{ width: 32, height: 32 }}
                 onClick={() => setSheetOpen(false)}
                 aria-label="Cerrar"
               >
                 <X size={16} />
               </button>
             </div>
+
             <div className="field">
-              <label htmlFor="pillar">Pilar</label>
-              <select id="pillar" value={newPillar} onChange={(e) => setNewPillar(e.target.value)}>
-                <option value="pulso">Pulso-POS (50%)</option>
-                <option value="build_in_public">Build in Public (30%)</option>
-                <option value="dev_services">Servicios Dev (20%)</option>
+              <label>Elige la serie y horario (hora VE)</label>
+              <div className="series-picker-grid">
+                {TIKTOK_SERIES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`series-picker-card ${newSeries === s.id ? 'active' : ''}`}
+                    onClick={() => handleSelectNewSeries(s.id)}
+                  >
+                    <span className="series-picker-time">{s.slot}</span>
+                    <span className="series-picker-title">{s.shortName}</span>
+                    <span className="series-picker-sub">{s.format.split(' · ')[0]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="episode">
+                {newSeries === 'pulso_demo'
+                  ? 'Área de Pulso-POS'
+                  : newSeries === 'pulso_ad'
+                  ? 'Plantilla de anuncio'
+                  : 'Episodio de Sitcom Dev × Gemini'}
+              </label>
+              <select
+                id="episode"
+                value={newEpisode}
+                onChange={(e) => setNewEpisode(e.target.value)}
+              >
+                {getCatalogForSeries(newSeries).items.map((ep) => (
+                  <option key={ep.id} value={ep.id}>
+                    #{String(ep.number).padStart(2, '0')} · {ep.title}
+                  </option>
+                ))}
               </select>
             </div>
-            {newPillar === 'pulso' && (
-              <div className="field">
-                <label htmlFor="episode">Episodio</label>
-                <select id="episode" value={newEpisode} onChange={(e) => setNewEpisode(e.target.value)}>
-                  {EPISODE_OPTIONS.map((ep) => (
-                    <option key={ep.id} value={ep.id}>{ep.label}</option>
-                  ))}
-                </select>
-              </div>
-            )}
+
             <div className="field">
-              <label htmlFor="topic">Tema opcional</label>
+              <label htmlFor="topic">Tema o variación personalizada (opcional)</label>
               <input
                 id="topic"
-                placeholder="Ej: Cómo evitar perder dinero en fiados"
+                placeholder={
+                  newSeries === 'pulso_demo'
+                    ? 'Ej: Cómo cobrar un fiado vencido en 5 segundos'
+                    : newSeries === 'pulso_ad'
+                    ? 'Ej: Anuncio corto de Tasa BCV automática'
+                    : 'Ej: Ep 02 · Gemini explica por qué falló el deploy el viernes'
+                }
                 value={newTopic}
                 onChange={(e) => setNewTopic(e.target.value)}
               />
             </div>
+
             <button className="btn btn-primary" style={{ width: '100%' }} type="submit">
-              <RefreshCw size={14} /> Enviar al Planificador
+              <RefreshCw size={14} /> Enviar al Planificador ({SERIES_BY_ID[newSeries]?.slot})
             </button>
           </form>
         </div>
