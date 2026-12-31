@@ -235,7 +235,7 @@ async function checkVisualFrames(stepWindows, errors, warnings) {
     }
   }
 
-  // 3) Comprobar movimiento real dentro de la pantalla del iPhone (no capturas estáticas congeladas)
+  // 3) Comprobar movimiento real
   if (stepWindows.length >= 2) {
     const win = stepWindows[Math.min(2, stepWindows.length - 1)];
     if (win.duration >= 1.6) {
@@ -249,6 +249,21 @@ async function checkVisualFrames(stepWindows, errors, warnings) {
       } catch (err) {
         warnings.push(`No se pudo medir movimiento en ${win.id}: ${err.message}`);
       }
+    }
+  } else {
+    // Composiciones 100% Motion Graphics / 3D (Anuncio Opal 2pm o Sitcom Dev × Gemini 7pm)
+    try {
+      const a = await extractRawFrame(mp4Path, 1.2, 180, 320);
+      const b = await extractRawFrame(mp4Path, 4.5, 180, 320);
+      const okA = checkFrameIntegrity(a, 180, 320, 'motion@1.2s', errors);
+      const okB = checkFrameIntegrity(b, 180, 320, 'motion@4.5s', errors);
+      checked.push({ target: 'motion@1.2s', ok: okA }, { target: 'motion@4.5s', ok: okB });
+      maxMotionDiff = frameMeanDiff(a, b);
+      if (maxMotionDiff < 0.5) {
+        errors.push(`QA visual [motion]: escena congelada entre 1.2s y 4.5s (diff=${maxMotionDiff.toFixed(2)})`);
+      }
+    } catch (err) {
+      warnings.push(`No se pudo medir movimiento full-frame: ${err.message}`);
     }
   }
 

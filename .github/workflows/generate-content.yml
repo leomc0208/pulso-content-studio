@@ -10,12 +10,14 @@ on:
         required: false
         type: string
       pillar:
-        description: 'Pilar editorial'
+        description: 'Serie / pilar editorial (9am pulso, 2pm pulso_ad, 7pm sitcom_gemini)'
         required: false
         type: choice
         options:
           - ''
           - pulso
+          - pulso_ad
+          - sitcom_gemini
           - build_in_public
           - dev_services
       topic:

@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+    <title>Dev × Gemini — Sitcom 3D (9:16)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #060918;
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: linear-gradient(180deg, #050816 0%, #0b112b 62%, #131c42 100%);
+      }
+
+      /* Ciudad nocturna minimalista de fondo */
+      .city-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* Ventana macOS de código / consola detrás de los personajes */
+      .mac-window-layer {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        top: 390px;
+        z-index: 3;
+        pointer-events: none;
+        transition: none;
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .mac-window {
+        width: 100%;
+        border-radius: 28px;
+        background: rgba(13, 17, 29, 0.96);
+        border: 2px solid rgba(148, 163, 184, 0.22);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+
+      .mac-titlebar {
+        height: 64px;
+        padding: 0 26px;
+        background: rgba(23, 29, 46, 0.98);
+        border-bottom: 1.5px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        position: relative;
+      }
+
+      .mac-dots {
+        display: flex;
+        gap: 12px;
+      }
+      .mac-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+      }
+      .mac-dot.red { background: #ff5f56; }
+      .mac-dot.yellow { background: #ffbd2e; }
+      .mac-dot.green { background: #27c93f; }
+
+      .mac-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 23px;
+        font-weight: 600;
+        color: #94a3b8;
+        letter-spacing: 0.01em;
+      }
+
+      .mac-body {
+        padding: 46px 42px 52px;
+        min-height: 490px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 24px;
+        font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      }
+
+      .code-line {
+        display: flex;
+        align-items: baseline;
+        gap: 24px;
+        font-size: 36px;
+        line-height: 1.45;
+        color: #e2e8f0;
+        white-space: pre-wrap;
+      }
+      .code-ln {
+        width: 32px;
+        color: #475569;
+        text-align: right;
+        flex-shrink: 0;
+        user-select: none;
+      }
+      .kw { color: #93c5fd; font-weight: 700; }
+      .num { color: #fbbf24; font-weight: 700; }
+      .str { color: #4ade80; }
+      .fn { color: #38bdf8; }
+
+      .console-big {
+        font-size: 56px;
+        font-weight: 800;
+        color: #ffffff;
+        text-align: center;
+        letter-spacing: -0.02em;
+      }
+
+      .console-sub {
+        font-size: 28px;
+        font-weight: 600;
+        color: #94a3b8;
+        text-align: center;
+      }
+
+      .alert-box {
+        padding: 28px 30px;
+        border-radius: 20px;
+        font-size: 38px;
+        font-weight: 800;
+        text-align: center;
+        word-break: break-all;
+      }
+      .alert-box.error {
+        background: rgba(239, 68, 68, 0.16);
+        border: 2.5px solid rgba(248, 113, 113, 0.72);
+        color: #fecaca;
+      }
+      .alert-box.success {
+        background: rgba(16, 185, 129, 0.16);
+        border: 2.5px solid rgba(52, 211, 153, 0.76);
+        color: #6ee7b7;
+      }
+      .alert-box.info {
+        background: rgba(66, 133, 244, 0.16);
+        border: 2.5px solid rgba(96, 165, 250, 0.72);
+        color: #bfdbfe;
+      }
+
+      /* Canvas WebGL 3D encima de la ventana macOS (con transparencia alpha) */
+      #stage3d {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        z-index: 6;
+      }
+
+      /* Subtítulos limpios arriba en safe area de TikTok */
+      .subtitle-wrap {
+        position: absolute;
+        top: 215px;
+        left: 68px;
+        right: 68px;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .subtitle-text {
+        font-size: 46px;
+        font-weight: 800;
+        line-height: 1.24;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        text-shadow:
+          0 4px 18px rgba(0, 0, 0, 0.92),
+          0 1px 4px rgba(0, 0, 0, 0.95);
+        max-width: 920px;
+      }
+
+      /* Marca discreta inferior */
+      .ep-footer {
+        position: absolute;
+        bottom: 138px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        z-index: 20;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        color: rgba(255, 255, 255, 0.42);
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="sitcom-gemini"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+      data-duration="__TOTAL_DURATION__"
+    >
+      <canvas class="city-backdrop" id="cityCanvas" width="1080" height="1920"></canvas>
+
+      <div class="mac-window-layer" id="macLayer">
+        <div class="mac-window">
+          <div class="mac-titlebar">
+            <div class="mac-dots">
+              <span class="mac-dot red"></span>
+              <span class="mac-dot yellow"></span>
+              <span class="mac-dot green"></span>
+            </div>
+            <div class="mac-title" id="macTitle">calculadora.js</div>
+          </div>
+          <div class="mac-body" id="macBody"></div>
+        </div>
+      </div>
+
+      <canvas id="stage3d" width="1080" height="1920"></canvas>
+
+      <div class="subtitle-wrap">
+        <div class="subtitle-text" id="subtitleText"></div>
+      </div>
+
+      <div class="ep-footer" id="epFooter">__EPISODE_FOOTER__</div>
+
+      <!-- Música lo-fi chill de fondo + voces de diálogo -->
+      <audio id="bgm-lofi" class="clip" src="assets/audio/sitcom-lofi-65s.mp3" data-start="0" data-duration="__TOTAL_DURATION__" data-volume="0.22" data-track-index="1"></audio>
+      <!-- __AUDIO__ -->
+    </div>
+
+    <script type="module">
+      import * as THREE from './assets/vendor/three.module.js';
+
+      const SITCOM_DATA = __SITCOM_DATA_JSON__;
+      const totalDur = Number(document.getElementById('root').getAttribute('data-duration') || 45);
+
+      // 1) Dibujar ciudad nocturna en 2D Canvas de fondo
+      (function drawCity() {
+        const c = document.getElementById('cityCanvas');
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 1920);
+        grad.addColorStop(0, '#050816');
+        grad.addColorStop(0.58, '#0b1230');
+        grad.addColorStop(1, '#1a234b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        const buildings = [
+          [0, 620, 160],
+          [145, 760, 175],
+          [305, 560, 140],
+          [430, 820, 190],
+          [600, 680, 165],
+          [748, 790, 180],
+          [910, 600, 175],
+        ];
+        buildings.forEach(([x, h, w], bi) => {
+          const y = 1480 - h;
+          ctx.fillStyle = bi % 2 === 0 ? '#0c1228' : '#111936';
+          ctx.fillRect(x, y, w, h + 180);
+          // Ventanas iluminadas
+          for (let wy = y + 32; wy < 1380; wy += 52) {
+            for (let wx = x + 20; wx < x + w - 28; wx += 36) {
+              const seed = (wx * 17 + wy * 31 + bi * 13) % 19;
+              if (seed < 7) {
+                ctx.fillStyle = seed < 5 ? '#fde047' : '#60a5fa';
+                ctx.globalAlpha = seed < 5 ? 0.85 : 0.45;
+                ctx.fillRect(wx, wy, 18, 24);
+              }
+            }
+          }
+          ctx.globalAlpha = 1;
+        });
+      })();
+
+      // 2) Escena 3D Three.js (Dev low-poly + Gemini con colores REALES de Google Gemini)
+      const canvas = document.getElementById('stage3d');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, 1080 / 1920, 0.1, 80);
+
+      // Luces cinematográficas
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.15);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      dirLight.position.set(4, 9, 8);
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.85);
+      rimLight.position.set(-6, 5, -5);
+      scene.add(rimLight);
+
+      // Piso de bloques / teclas 3D flotantes (icónico de Ep 01)
+      const floorBlocks = [];
+      const blockGeo = new THREE.BoxGeometry(0.9, 0.42, 0.9);
+      for (let gx = -5; gx <= 5; gx++) {
+        for (let gz = -4; gz <= 4; gz++) {
+          const shade = (Math.abs(gx) + Math.abs(gz)) % 2 === 0 ? 0x52609e : 0x45528a;
+          const mat = new THREE.MeshStandardMaterial({
+            color: shade,
+            roughness: 0.42,
+            metalness: 0.12,
+          });
+          const m = new THREE.Mesh(blockGeo, mat);
+          m.position.set(gx * 1.02, -1.65, gz * 1.02);
+          scene.add(m);
+          floorBlocks.push({ mesh: m, gx, gz, baseY: -1.65 });
+        }
+      }
+
+      // ---- PERSONAJE 1: DEV LOW-POLY (Gorro coral + Hoodie menta) ----
+      const devGroup = new THREE.Group();
+      devGroup.position.set(-1.05, -1.42, 0.35);
+      scene.add(devGroup);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xeed0b6, roughness: 0.72, flatShading: true });
+      const beanieMat = new THREE.MeshStandardMaterial({ color: 0xf16252, roughness: 0.65, flatShading: true });
+      const beanieRimMat = new THREE.MeshStandardMaterial({ color: 0xd94b3d, roughness: 0.68, flatShading: true });
+      const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x4eb9a8, roughness: 0.62 });
+      const hoodieDarkMat = new THREE.MeshStandardMaterial({ color: 0x3a9486, roughness: 0.68 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x3d4766, roughness: 0.75 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x0b0f19, roughness: 0.3 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+
+      // Piernas y zapatos
+      [-0.24, 0.24].forEach((lx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.32), pantsMat);
+        leg.position.set(lx, 0.42, 0);
+        devGroup.add(leg);
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.46), shoeMat);
+        shoe.position.set(lx, 0.08, 0.06);
+        devGroup.add(shoe);
+      });
+
+      // Torso (hoodie verde menta con cordones y bolsillo)
+      const devBodyPivot = new THREE.Group();
+      devBodyPivot.position.set(0, 0.76, 0);
+      devGroup.add(devBodyPivot);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.05, 0.56), hoodieMat);
+      torso.position.set(0, 0.52, 0);
+      devBodyPivot.add(torso);
+
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.06), hoodieDarkMat);
+      pocket.position.set(0, 0.24, 0.29);
+      devBodyPivot.add(pocket);
+
+      [-0.14, 0.14].forEach((cx) => {
+        const cord = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.34, 0.04), whiteMat);
+        cord.position.set(cx, 0.76, 0.29);
+        devBodyPivot.add(cord);
+      });
+
+      // Brazos articulados (pueden levantarse cuando está en shock!)
+      function makeDevArm(side) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.69, 0.96, 0);
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.82, 0.32), hoodieMat);
+        sleeve.position.set(0, -0.34, 0);
+        pivot.add(sleeve);
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.24), skinMat);
+        hand.position.set(0, -0.82, 0);
+        pivot.add(hand);
+        devBodyPivot.add(pivot);
+        return pivot;
+      }
+      const devLeftArm = makeDevArm(-1);
+      const devRightArm = makeDevArm(1);
+
+      // Cabeza low-poly + gorro beanie
+      const devHeadPivot = new THREE.Group();
+      devHeadPivot.position.set(0, 1.15, 0);
+      devBodyPivot.add(devHeadPivot);
+
+      const devHead = new THREE.Mesh(new THREE.IcosahedronGeometry(0.64, 1), skinMat);
+      devHead.position.set(0, 0.52, 0);
+      devHead.scale.set(1.02, 0.96, 0.95);
+      devHeadPivot.add(devHead);
+
+      // Gorro beanie coral + borde + pompón
+      const beanieDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.68, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.54),
+        beanieMat
+      );
+      beanieDome.position.set(0, 0.64, 0);
+      devHeadPivot.add(beanieDome);
+
+      const beanieRim = new THREE.Mesh(new THREE.CylinderGeometry(0.69, 0.68, 0.19, 12), beanieRimMat);
+      beanieRim.position.set(0, 0.68, 0);
+      devHeadPivot.add(beanieRim);
+
+      const pomPom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), beanieMat);
+      pomPom.position.set(0, 1.38, 0);
+      devHeadPivot.add(pomPom);
+
+      // Ojos, cejas y boca animada del Dev
+      const devLeftEye = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.08), blackMat);
+      devLeftEye.position.set(-0.22, 0.48, 0.58);
+      const devRightEye = devLeftEye.clone();
+      devRightEye.position.x = 0.22;
+      devHeadPivot.add(devLeftEye, devRightEye);
+
+      const devLeftBrow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.055, 0.08), blackMat);
+      devLeftBrow.position.set(-0.22, 0.66, 0.6);
+      const devRightBrow = devLeftBrow.clone();
+      devRightBrow.position.x = 0.22;
+      devHeadPivot.add(devLeftBrow, devRightBrow);
+
+      const devMouth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.08), blackMat);
+      devMouth.position.set(0, 0.2, 0.59);
+      devHeadPivot.add(devMouth);
+
+      // ---- PERSONAJE 2: MUÑECO GEMINI CON LOS 4 COLORES REALES DE GOOGLE GEMINI ----
+      function createRealGeminiTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        // Base azul Google Gemini limpia
+        ctx.fillStyle = '#4285F4';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Los 4 colores oficiales de la chispa de Google Gemini distribuidos en las 4 puntas:
+        // Derecha / Arriba: Azul Google (#4285F4)
+        // Izquierda: Rojo Google (#EA4335)
+        // Abajo-Izquierda: Amarillo Google (#FBBC05)
+        // Abajo / Derecha-Baja: Verde Google (#34A853)
+        const spots = [
+          { x: 350, y: 120, r: 300, color: 'rgba(66, 133, 244, 0.98)' },  // Top-right Blue
+          { x: 80, y: 200, r: 245, color: 'rgba(234, 67, 53, 0.95)' },    // Left Red
+          { x: 165, y: 420, r: 245, color: 'rgba(251, 188, 5, 0.96)' },   // Bottom-left Yellow
+          { x: 365, y: 410, r: 240, color: 'rgba(52, 168, 83, 0.95)' },   // Bottom-right Green
+          { x: 256, y: 240, r: 175, color: 'rgba(138, 180, 248, 0.48)' }, // Soft luminous center so eyes pop cleanly
+        ];
+        spots.forEach((s) => {
+          const g = ctx.createRadialGradient(s.x, s.y, 12, s.x, s.y, s.r);
+          g.addColorStop(0, s.color);
+          g.addColorStop(0.6, s.color.replace(/0\.\d+\)$/, '0.45)'));
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 512);
+        });
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const geminiGroup = new THREE.Group();
+      geminiGroup.position.set(1.05, -0.56, 0.45);
+      scene.add(geminiGroup);
+
+      // Forma de estrella de 4 puntas esculpida (gordita y kawaii como en Ep 01)
+      const starShape = new THREE.Shape();
+      const R = 0.88;
+      const C = 0.26;
+      starShape.moveTo(0, R);
+      starShape.bezierCurveTo(C * 0.45, C * 1.15, C * 1.15, C * 0.45, R, 0);
+      starShape.bezierCurveTo(C * 1.15, -C * 0.45, C * 0.45, -C * 1.15, 0, -R);
+      starShape.bezierCurveTo(-C * 0.45, -C * 1.15, -C * 1.15, -C * 0.45, -R, 0);
+      starShape.bezierCurveTo(-C * 1.15, C * 0.45, -C * 0.45, C * 1.15, 0, R);
+
+      const starGeo = new THREE.ExtrudeGeometry(starShape, {
+        depth: 0.26,
+        bevelEnabled: true,
+        bevelThickness: 0.16,
+        bevelSize: 0.12,
+        bevelSegments: 8,
+        curveSegments: 24,
+      });
+      starGeo.center();
+
+      // Normalizar UVs de la estrella al rango [0..1] para que los 4 colores reales de Gemini cubran de punta a punta
+      starGeo.computeBoundingBox();
+      const bb = starGeo.boundingBox;
+      const posAttr = starGeo.attributes.position;
+      const uvAttr = starGeo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        const u = (posAttr.getX(i) - bb.min.x) / (bb.max.x - bb.min.x);
+        const v = (posAttr.getY(i) - bb.min.y) / (bb.max.y - bb.min.y);
+        uvAttr.setXY(i, u, v);
+      }
+      uvAttr.needsUpdate = true;
+
+      const geminiTex = createRealGeminiTexture();
+      const geminiMat = new THREE.MeshPhysicalMaterial({
+        map: geminiTex,
+        emissive: new THREE.Color(0x0c1a38),
+        emissiveIntensity: 0.16,
+        roughness: 0.28,
+        metalness: 0.05,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.28,
+      });
+
+      const geminiBody = new THREE.Mesh(starGeo, geminiMat);
+      geminiGroup.add(geminiBody);
+
+      // Luz azul suave debajo de Gemini (ilumina los cubos del piso sin crear punto blanco en la barbilla)
+      const geminiGlow = new THREE.PointLight(0x4285f4, 2.8, 5.2, 1.6);
+      geminiGlow.position.set(0, -1.05, 0.2);
+      geminiGroup.add(geminiGlow);
+
+      // Manitas y patitas kawaii
+      const limbMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.35 });
+      [-0.48, 0.48].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 8), limbMat);
+        arm.position.set(ax, -0.22, 0.05);
+        arm.rotation.z = ax < 0 ? 0.85 : -0.85;
+        geminiGroup.add(arm);
+      });
+      [-0.18, 0.18].forEach((fx) => {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.16), limbMat);
+        foot.position.set(fx, -0.86, 0.04);
+        geminiGroup.add(foot);
+      });
+
+      // Ojos kawaii + brillos + mejillas + boca animada
+      const eyeGroupOpen = new THREE.Group();
+      const eyeGeo = new THREE.SphereGeometry(0.095, 16, 16);
+      const shineGeo = new THREE.SphereGeometry(0.032, 10, 10);
+      [-0.22, 0.22].forEach((ex) => {
+        const eye = new THREE.Mesh(eyeGeo, blackMat);
+        eye.position.set(ex, 0.07, 0.29);
+        eye.scale.set(0.88, 1.15, 0.55);
+        eyeGroupOpen.add(eye);
+
+        const shine = new THREE.Mesh(shineGeo, whiteMat);
+        shine.position.set(ex + 0.03, 0.11, 0.34);
+        eyeGroupOpen.add(shine);
+      });
+      geminiGroup.add(eyeGroupOpen);
+
+      // Ojos felices cerrados (^ ^) para remates cómicos
+      const eyeGroupHappy = new THREE.Group();
+      [-0.22, 0.22].forEach((ex) => {
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.022, 8, 16, Math.PI), blackMat);
+        arc.position.set(ex, 0.06, 0.32);
+        eyeGroupHappy.add(arc);
+      });
+      eyeGroupHappy.visible = false;
+      geminiGroup.add(eyeGroupHappy);
+
+      // Mejillas rosadas sutiles
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65 });
+      [-0.36, 0.36].forEach((bx) => {
+        const blush = new THREE.Mesh(new THREE.CircleGeometry(0.068, 16), blushMat);
+        blush.position.set(bx, -0.02, 0.31);
+        geminiGroup.add(blush);
+      });
+
+      const geminiMouth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.08), blackMat);
+      geminiMouth.position.set(0, -0.1, 0.31);
+      geminiGroup.add(geminiMouth);
+
+      // 3) Presets de cámara Sitcom calibrados para 9:16 vertical (sin recortes ni solapamientos)
+      const CAMERAS = {
+        wide: { pos: [0, 0.95, 11.6], target: [0, 0.25, 0], macScale: 0.96, macY: -90, macOp: 1 },
+        dev: { pos: [-1.05, 0.72, 6.6], target: [-1.05, 0.62, 0.35], macScale: 0.94, macY: -100, macOp: 0.88 },
+        dev_shocked: { pos: [-1.05, 0.75, 6.3], target: [-1.05, 0.65, 0.35], macScale: 0.94, macY: -100, macOp: 0.85 },
+        gemini: { pos: [1.05, -0.15, 5.8], target: [1.05, -0.35, 0.45], macScale: 0.94, macY: -100, macOp: 0.85 },
+        gemini_high: { pos: [1.95, 1.05, 5.7], target: [1.05, -0.4, 0.45], macScale: 0.92, macY: -110, macOp: 0.7 },
+        screen: { pos: [0, 2.35, 9.6], target: [0, -1.85, 0], macScale: 1.0, macY: 90, macOp: 1 },
+      };
+
+      const macLayer = document.getElementById('macLayer');
+      const macTitle = document.getElementById('macTitle');
+      const macBody = document.getElementById('macBody');
+      const subtitleText = document.getElementById('subtitleText');
+
+      const screensById = Object.fromEntries((SITCOM_DATA.screens || []).map((s) => [s.id, s]));
+      const lines = SITCOM_DATA.lines || [];
+      let lastScreenId = null;
+
+      function applyScreen(screenId) {
+        if (screenId === lastScreenId) return;
+        lastScreenId = screenId;
+        const scr = screensById[screenId] || (SITCOM_DATA.screens || [])[0];
+        if (!scr) return;
+        macTitle.textContent = scr.title || 'console.js';
+        macBody.innerHTML = scr.html || '';
+      }
+
+      function renderAt(t) {
+        // Encontrar línea de diálogo activa en el segundo t
+        let activeLine = lines[0] || null;
+        for (let i = 0; i < lines.length; i++) {
+          if (t >= lines[i].start) activeLine = lines[i];
+        }
+
+        const camKey = activeLine?.camera || 'wide';
+        const camPreset = CAMERAS[camKey] || CAMERAS.wide;
+        const speaker = activeLine?.speaker || 'dev';
+        const emotion = activeLine?.emotion || 'neutral';
+        const isSpeaking =
+          activeLine && t >= activeLine.start && t <= activeLine.start + activeLine.duration - 0.12;
+
+        // Pantalla macOS + subtítulo
+        applyScreen(activeLine?.screen || 'code-1');
+        subtitleText.textContent = activeLine?.text || '';
+
+        // Posición de cámara con micro-movimiento orgánico
+        camera.position.set(
+          camPreset.pos[0] + Math.sin(t * 0.9) * 0.04,
+          camPreset.pos[1] + Math.cos(t * 0.7) * 0.03,
+          camPreset.pos[2]
+        );
+        camera.lookAt(camPreset.target[0], camPreset.target[1], camPreset.target[2]);
+
+        macLayer.style.zIndex = camKey === 'screen' ? '12' : '3';
+        macLayer.style.opacity = String(camPreset.macOp);
+        macLayer.style.transform = `translate3d(0, ${camPreset.macY}px, 0) scale(${camPreset.macScale})`;
+
+        // Ocultar personajes en plano dedicado de pantalla
+        const showChars = camKey !== 'screen';
+        devGroup.visible = showChars;
+        geminiGroup.visible = showChars;
+
+        // Animar bloques del piso
+        for (let i = 0; i < floorBlocks.length; i++) {
+          const b = floorBlocks[i];
+          b.mesh.position.y = b.baseY + Math.sin(t * 1.4 + b.gx * 0.7 + b.gz * 0.6) * 0.09;
+        }
+
+        // Animación del Dev
+        const devTalking = isSpeaking && speaker === 'dev';
+        const devLip = devTalking ? 0.55 + Math.abs(Math.sin(t * 19.5)) * 1.45 : 0.35;
+        devMouth.scale.set(devTalking ? 0.92 : 1.0, devLip, 1);
+
+        devBodyPivot.position.y = 0.76 + Math.sin(t * 2.2) * 0.025;
+        devHeadPivot.rotation.y = camKey === 'wide' ? 0.18 + Math.sin(t * 1.3) * 0.04 : Math.sin(t * 1.5) * 0.05;
+        devHeadPivot.rotation.x = devTalking ? Math.sin(t * 6.5) * 0.04 : 0;
+
+        if (emotion === 'shocked' && speaker === 'dev') {
+          devLeftArm.rotation.z = -2.65 + Math.sin(t * 9) * 0.08;
+          devRightArm.rotation.z = 2.65 - Math.sin(t * 9) * 0.08;
+          devLeftBrow.rotation.z = 0.28;
+          devRightBrow.rotation.z = -0.28;
+          devMouth.scale.set(1.15, 2.2, 1);
+        } else {
+          devLeftArm.rotation.z = -0.1 + (devTalking ? Math.sin(t * 5) * 0.08 : 0);
+          devRightArm.rotation.z = 0.1 - (devTalking ? Math.cos(t * 5) * 0.08 : 0);
+          devLeftBrow.rotation.z = emotion === 'confused' ? 0.18 : 0;
+          devRightBrow.rotation.z = emotion === 'confused' ? -0.18 : 0;
+        }
+
+        // Animación de Gemini (flotación, giro suave, lip-sync, ojos felices en remate)
+        const gemTalking = isSpeaking && speaker === 'gemini';
+        geminiGroup.position.y = -0.52 + Math.sin(t * 2.8) * 0.11;
+        geminiGroup.rotation.z = Math.sin(t * 1.6) * 0.06;
+        geminiGroup.rotation.y = camKey === 'wide' ? -0.22 + Math.sin(t * 1.4) * 0.08 : Math.sin(t * 1.2) * 0.1;
+
+        const gemLip = gemTalking ? 0.65 + Math.abs(Math.sin(t * 21.0)) * 1.85 : 0.45;
+        geminiMouth.scale.set(gemTalking ? 0.95 : 1.0, gemLip, 1);
+
+        const isHappyGem = speaker === 'gemini' && (emotion === 'smug' || emotion === 'happy');
+        eyeGroupOpen.visible = !isHappyGem;
+        eyeGroupHappy.visible = isHappyGem;
+        geminiGlow.intensity = gemTalking ? 3.2 + Math.sin(t * 8) * 0.5 : 2.4;
+
+        renderer.render(scene, camera);
+      }
+
+      // Render inicial (soporta ?t=4.2 para inspección visual; en HyperFrames inicia en 0)
+      const initT = Number(new URLSearchParams(window.location.search).get('t') || 0);
+      renderAt(Number.isFinite(initT) ? initT : 0);
+
+      // Registro determinista HyperFrames + GSAP
+      window.__timelines = window.__timelines || {};
+      if (window.gsap) {
+        const tl = window.gsap.timeline({ paused: true });
+        const proxy = { t: 0 };
+        tl.to(proxy, { t: totalDur, duration: totalDur, ease: 'none', onUpdate: () => renderAt(proxy.t) }, 0);
+        window.__timelines['sitcom-gemini'] = tl;
+      } else {
+        let curT = 0;
+        window.__timelines['sitcom-gemini'] = {
+          seek(t) { curT = Number(t) || 0; renderAt(curT); return this; },
+          time(t) { if (t === undefined) return curT; curT = Number(t) || 0; renderAt(curT); return this; },
+          progress(p) { if (p === undefined) return curT / totalDur; curT = Number(p) * totalDur; renderAt(curT); return this; },
+          duration() { return totalDur; },
+          totalDuration() { return totalDur; },
+          pause() { return this; },
+        };
+      }
+      window.__renderAt = renderAt;
+    </script>
+  </body>
+</html>

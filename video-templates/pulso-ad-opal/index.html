@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+    <title>Pulso-POS — Anuncio Apple / Opal Motion Graphics (9:16)</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --surface: #141416;
+        --surface-2: #1c1c1e;
+        --blue: #0a84ff;
+        --cyan: #38bdf8;
+        --green: #30d158;
+        --red: #ff453a;
+        --text: #ffffff;
+        --muted: #8e8e93;
+        --dim: #48484a;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #000000;
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Inter, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #000000;
+      }
+
+      /* Iluminación cinematográfica ultra sutil (sin ruido ni ondas) */
+      .studio-top-glow {
+        position: absolute;
+        left: 50%;
+        top: -260px;
+        width: 1360px;
+        height: 920px;
+        margin-left: -680px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 60% 52% at 50% 42%,
+          rgba(165, 198, 255, 0.24) 0%,
+          rgba(10, 132, 255, 0.08) 42%,
+          rgba(0, 0, 0, 0) 76%
+        );
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .studio-center-bloom {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 960px;
+        height: 960px;
+        margin-left: -480px;
+        margin-top: -480px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(10, 132, 255, 0.22) 0%,
+          rgba(56, 189, 248, 0.06) 40%,
+          rgba(0, 0, 0, 0) 72%
+        );
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .act {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        z-index: 10;
+        will-change: transform, opacity, filter;
+      }
+
+      /* ============================================================
+         ACTO 1 (0.0s - 2.4s): Macro-Tilt 3D Bar Chart (Estilo Opal)
+         ============================================================ */
+      .act1-stage {
+        width: 1080px;
+        height: 1920px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1200px;
+      }
+
+      .chart-plane {
+        width: 920px;
+        padding: 58px 54px 48px;
+        border-radius: 44px;
+        background: linear-gradient(180deg, rgba(28, 28, 32, 0.92) 0%, rgba(12, 12, 15, 0.96) 100%);
+        border: 1.5px solid rgba(255, 255, 255, 0.11);
+        box-shadow:
+          0 60px 140px rgba(0, 0, 0, 0.92),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        transform-style: preserve-3d;
+        will-change: transform, filter;
+      }
+
+      .chart-kicker {
+        font-size: 24px;
+        font-weight: 600;
+        color: #8e8e93;
+        letter-spacing: 0.02em;
+        margin-bottom: 10px;
+      }
+
+      .chart-metric-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 52px;
+      }
+
+      .chart-metric {
+        font-size: 86px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        color: #ffffff;
+        line-height: 1;
+      }
+
+      .chart-sub {
+        font-size: 24px;
+        font-weight: 600;
+        color: #64d2ff;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.14);
+        border: 1px solid rgba(10, 132, 255, 0.36);
+      }
+
+      .chart-grid-wrap {
+        position: relative;
+        height: 410px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 0 22px 54px;
+      }
+
+      .chart-avg-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 158px;
+        border-top: 2.5px dashed rgba(255, 255, 255, 0.24);
+        z-index: 4;
+      }
+
+      .chart-avg-label {
+        position: absolute;
+        right: 4px;
+        top: -34px;
+        font-size: 22px;
+        font-weight: 600;
+        color: #8e8e93;
+        letter-spacing: 0.02em;
+      }
+
+      .bar-col {
+        position: relative;
+        width: 82px;
+        height: 320px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .bar-track {
+        position: relative;
+        width: 68px;
+        height: 300px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.055);
+        overflow: hidden;
+        display: flex;
+        align-items: flex-end;
+      }
+
+      .bar-fill {
+        width: 100%;
+        height: 40%;
+        border-radius: 12px 12px 4px 4px;
+        background: linear-gradient(180deg, rgba(161, 161, 170, 0.56) 0%, rgba(82, 82, 91, 0.34) 100%);
+        transform-origin: bottom center;
+      }
+
+      .bar-col.is-active .bar-track {
+        background: rgba(10, 132, 255, 0.14);
+        box-shadow: 0 0 42px rgba(10, 132, 255, 0.45);
+      }
+
+      .bar-col.is-active .bar-fill {
+        background: linear-gradient(180deg, #40c8ff 0%, #0a84ff 55%, #0055cc 100%);
+        box-shadow:
+          0 0 48px rgba(10, 132, 255, 0.9),
+          inset 0 2px 0 rgba(255, 255, 255, 0.72);
+      }
+
+      .bar-day {
+        position: absolute;
+        bottom: -48px;
+        font-size: 26px;
+        font-weight: 600;
+        color: #636366;
+      }
+
+      .bar-col.is-active .bar-day {
+        color: #ffffff;
+        font-weight: 700;
+      }
+
+      /* ============================================================
+         ACTO 2 (2.4s - 5.6s): Beam-Border Pills + Converging Score
+         ============================================================ */
+      .act2-stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .score-header {
+        position: absolute;
+        top: 560px;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .score-kicker {
+        font-size: 32px;
+        font-weight: 600;
+        color: #8e8e93;
+        letter-spacing: 0.01em;
+        margin-bottom: 14px;
+      }
+
+      .score-value-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .score-big {
+        font-size: 132px;
+        font-weight: 700;
+        letter-spacing: -0.045em;
+        color: #ffffff;
+        line-height: 0.95;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .score-arrow {
+        width: 0;
+        height: 0;
+        border-left: 20px solid transparent;
+        border-right: 20px solid transparent;
+        border-bottom: 30px solid #30d158;
+        filter: drop-shadow(0 0 18px rgba(48, 209, 88, 0.75));
+      }
+
+      .bracket-svg {
+        position: absolute;
+        top: 805px;
+        left: 50%;
+        width: 780px;
+        height: 110px;
+        margin-left: -390px;
+        overflow: visible;
+        opacity: 0;
+      }
+
+      .pills-row {
+        position: relative;
+        width: 1080px;
+        height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 34px;
+        will-change: transform;
+      }
+
+      .beam-pill-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        will-change: transform, opacity, filter;
+      }
+
+      .beam-pill {
+        position: relative;
+        width: 284px;
+        height: 136px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #16181e 0%, #0b0c10 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.78),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      }
+
+      .beam-svg {
+        position: absolute;
+        inset: -3px;
+        width: calc(100% + 6px);
+        height: calc(100% + 6px);
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      .beam-icon {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        color: #64d2ff;
+      }
+
+      .beam-num {
+        font-size: 56px;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .beam-label {
+        font-size: 30px;
+        font-weight: 600;
+        color: #a1a1a6;
+        letter-spacing: -0.01em;
+      }
+
+      /* ============================================================
+         ACTO 3 (5.6s - 8.2s): Apple Squircle Morph + Ripple Pulse
+         ============================================================ */
+      .act3-stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 44px;
+      }
+
+      .morph-eyebrow {
+        font-size: 32px;
+        font-weight: 600;
+        color: #8e8e93;
+        letter-spacing: 0.01em;
+        opacity: 0;
+      }
+
+      .squircle-wrap {
+        position: relative;
+        width: 280px;
+        height: 280px;
+        display: grid;
+        place-items: center;
+      }
+
+      .squircle-ripple {
+        position: absolute;
+        inset: -16px;
+        border-radius: 74px;
+        border: 3px solid rgba(10, 132, 255, 0.85);
+        box-shadow: 0 0 60px rgba(10, 132, 255, 0.65);
+        opacity: 0;
+      }
+
+      .squircle-box {
+        position: relative;
+        width: 260px;
+        height: 260px;
+        border-radius: 64px;
+        background: linear-gradient(155deg, #1a1d24 0%, #090a0d 100%);
+        border: 2px solid rgba(255, 255, 255, 0.16);
+        box-shadow:
+          0 34px 90px rgba(0, 0, 0, 0.9),
+          0 0 70px rgba(10, 132, 255, 0.28),
+          inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .squircle-beam {
+        position: absolute;
+        inset: -4px;
+        width: calc(100% + 8px);
+        height: calc(100% + 8px);
+        pointer-events: none;
+      }
+
+      .morph-icon-layer {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        will-change: transform, opacity, filter;
+      }
+
+      .morph-caption-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+        min-height: 130px;
+      }
+
+      .morph-title {
+        font-size: 62px;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        color: #ffffff;
+        line-height: 1.05;
+      }
+
+      .morph-sub {
+        font-size: 30px;
+        font-weight: 500;
+        color: #8e8e93;
+        letter-spacing: -0.01em;
+      }
+
+      /* ============================================================
+         ACTO 4 (8.2s - 9.9s): Metallic Specular Start Pill (Opal)
+         ============================================================ */
+      .act4-stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 36px;
+      }
+
+      .start-pill {
+        position: relative;
+        width: 660px;
+        height: 158px;
+        border-radius: 999px;
+        background: linear-gradient(110deg, #3c4352 0%, #16181e 38%, #181c26 62%, #4a5572 100%);
+        border: 2px solid rgba(255, 255, 255, 0.24);
+        box-shadow:
+          0 34px 90px rgba(0, 0, 0, 0.85),
+          0 0 80px rgba(10, 132, 255, 0.22),
+          inset 0 2px 1px rgba(255, 255, 255, 0.36),
+          inset 0 -2px 6px rgba(0, 0, 0, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        overflow: hidden;
+        will-change: transform, opacity;
+      }
+
+      .start-pill-sheen {
+        position: absolute;
+        top: -40%;
+        left: -40%;
+        width: 45%;
+        height: 180%;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.34) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        transform: skewX(-24deg);
+      }
+
+      .start-pill-play {
+        width: 0;
+        height: 0;
+        border-top: 18px solid transparent;
+        border-bottom: 18px solid transparent;
+        border-left: 28px solid #ffffff;
+        position: relative;
+        z-index: 2;
+      }
+
+      .start-pill-text {
+        font-size: 48px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+        position: relative;
+        z-index: 2;
+      }
+
+      .start-pill-sub {
+        font-size: 28px;
+        font-weight: 500;
+        color: #8e8e93;
+        letter-spacing: 0.01em;
+      }
+
+      /* ============================================================
+         ACTO 5 (9.9s - 12.0s): Apple Eclipse Logo -> URL Outro
+         ============================================================ */
+      .act5-stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .outro-logo-wrap,
+      .outro-url-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        will-change: transform, opacity, filter;
+      }
+
+      .outro-logo-img {
+        width: 470px;
+        height: auto;
+        filter: brightness(0) invert(1) drop-shadow(0 18px 48px rgba(10, 132, 255, 0.25));
+      }
+
+      .outro-url-text {
+        font-size: 56px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        color: rgba(255, 255, 255, 0.92);
+      }
+
+      .outro-url-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #0a84ff;
+        box-shadow: 0 0 22px #0a84ff;
+        margin-bottom: 22px;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="pulso-ad-opal"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+      data-duration="__TOTAL_DURATION__"
+    >
+      <div class="studio-top-glow" id="topGlow"></div>
+      <div class="studio-center-bloom" id="centerBloom"></div>
+
+      <!-- ACTO 1: Macro-Tilt 3D Bar Chart -->
+      <section class="act" id="act1">
+        <div class="act1-stage">
+          <div class="chart-plane" id="chartPlane">
+            <div class="chart-kicker" id="metricTitle">Cobranza · Hoy</div>
+            <div class="chart-metric-row">
+              <div class="chart-metric" id="metricValue">$216.50</div>
+              <div class="chart-sub" id="metricSub">Tasa BCV auto</div>
+            </div>
+            <div class="chart-grid-wrap" id="chartGrid">
+              <div class="chart-avg-line">
+                <span class="chart-avg-label" id="avgLabel">meta</span>
+              </div>
+              <!-- Barras inyectadas por script -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTO 2: Beam-Border Pills + Converging Score Bracket -->
+      <section class="act" id="act2">
+        <div class="act2-stage">
+          <div class="score-header" id="scoreHeader">
+            <div class="score-kicker" id="scoreLabel">En caja hoy</div>
+            <div class="score-value-row">
+              <div class="score-big" id="scoreBig">+$58</div>
+              <div class="score-arrow"></div>
+            </div>
+          </div>
+
+          <svg class="bracket-svg" id="bracketSvg" viewBox="0 0 780 110" fill="none">
+            <path
+              id="bracketPath"
+              d="M 40 96 C 40 52, 90 52, 340 52 C 378 52, 390 30, 390 10 C 390 30, 402 52, 440 52 C 690 52, 740 52, 740 96"
+              stroke="rgba(255,255,255,0.42)"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+          </svg>
+
+          <div class="pills-row" id="pillsRow"></div>
+        </div>
+      </section>
+
+      <!-- ACTO 3: Apple Squircle Morph + Ripple -->
+      <section class="act" id="act3">
+        <div class="act3-stage">
+          <div class="morph-eyebrow" id="morphEyebrow">Pulso-POS</div>
+          <div class="squircle-wrap" id="squircleWrap">
+            <div class="squircle-ripple" id="squircleRipple"></div>
+            <div class="squircle-box" id="squircleBox">
+              <svg class="squircle-beam" viewBox="0 0 268 268" fill="none">
+                <rect
+                  id="squircleBeamRect"
+                  x="3"
+                  y="3"
+                  width="262"
+                  height="262"
+                  rx="65"
+                  stroke="url(#sqGrad)"
+                  stroke-width="4"
+                  stroke-dasharray="220 820"
+                  stroke-linecap="round"
+                />
+                <defs>
+                  <linearGradient id="sqGrad" x1="0" y1="0" x2="268" y2="268" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#38BDF8" />
+                    <stop offset="50%" stop-color="#0A84FF" />
+                    <stop offset="100%" stop-color="#FFFFFF" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="morph-icon-layer" id="morphBeforeIcon"></div>
+              <div class="morph-icon-layer" id="morphAfterIcon"></div>
+            </div>
+          </div>
+          <div class="morph-caption-wrap">
+            <div class="morph-title" id="morphTitle">Sin cuaderno</div>
+            <div class="morph-sub" id="morphSub">Cobranza · BCV · WhatsApp</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTO 4: Metallic Specular Start Pill -->
+      <section class="act" id="act4">
+        <div class="act4-stage">
+          <div class="start-pill" id="startPill">
+            <div class="start-pill-sheen" id="startSheen"></div>
+            <span class="start-pill-play"></span>
+            <span class="start-pill-text" id="ctaButtonText">7 días gratis</span>
+          </div>
+          <div class="start-pill-sub" id="ctaSubText">Sin tarjeta · Desde tu celular</div>
+        </div>
+      </section>
+
+      <!-- ACTO 5: Apple Eclipse Outro -->
+      <section class="act" id="act5">
+        <div class="act5-stage">
+          <div class="outro-logo-wrap" id="outroLogo">
+            <img class="outro-logo-img" src="assets/brand/pulso-logo.png" alt="Pulso" />
+          </div>
+          <div class="outro-url-wrap" id="outroUrl">
+            <div class="outro-url-dot"></div>
+            <div class="outro-url-text" id="outroUrlText">PulsoPOS.web.app</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pistas de audio: beat electrónico estilo Opal + SFX en los cortes -->
+      <audio id="bgm-opal" class="clip" src="assets/audio/beat-opal-12s.mp3" data-start="0" data-duration="12" data-volume="0.82" data-track-index="1"></audio>
+      <audio id="sfx-cut1" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="2.28" data-duration="0.45" data-volume="0.42" data-track-index="2"></audio>
+      <audio id="sfx-pop1" class="clip" src="assets/sfx/pop.mp3" data-start="4.05" data-duration="0.45" data-volume="0.45" data-track-index="2"></audio>
+      <audio id="sfx-morph" class="clip" src="assets/sfx/notification.mp3" data-start="6.35" data-duration="0.7" data-volume="0.45" data-track-index="2"></audio>
+      <audio id="sfx-click" class="clip" src="assets/sfx/click-soft.mp3" data-start="9.1" data-duration="0.35" data-volume="0.6" data-track-index="2"></audio>
+      <audio id="sfx-outro" class="clip" src="assets/sfx/chime.mp3" data-start="9.9" data-duration="0.9" data-volume="0.48" data-track-index="2"></audio>
+      <!-- __AUDIO__ -->
+    </div>
+
+    <script>
+      const AD_DATA = __AD_DATA_JSON__;
+
+      const ICONS = {
+        notebook_x: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m9.5 8 5 5"/><path d="m14.5 8-5 5"/></svg>`,
+        check_glow: `<svg width="116" height="116" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke="#0A84FF" stroke-opacity="0.55" stroke-width="1.6"/><path d="m8.2 12.4 2.6 2.6 5.4-5.8"/></svg>`,
+        lock: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4" fill="#FFFFFF" stroke="none"/></svg>`,
+        whatsapp: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="m9.5 12 1.8 1.8 3.6-3.8" stroke="#FFFFFF"/></svg>`,
+        calc_x: `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><path d="m9.5 12 5 5"/><path d="m14.5 12-5 5"/></svg>`,
+        pill_bolt: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+        pill_dollar: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+        pill_msg: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+        pill_shield: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+        pill_box: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`,
+      };
+
+      // Hidratar DOM desde AD_DATA
+      document.getElementById('metricTitle').textContent = AD_DATA.metricTitle || 'Cobranza · Hoy';
+      document.getElementById('metricValue').textContent = AD_DATA.metricValue || '$216.50';
+      document.getElementById('metricSub').textContent = AD_DATA.metricSub || 'Tasa BCV auto';
+      document.getElementById('avgLabel').textContent = AD_DATA.avgLabel || 'meta';
+      document.getElementById('scoreLabel').textContent = AD_DATA.scoreLabel || 'En caja hoy';
+      document.getElementById('morphEyebrow').textContent = AD_DATA.morphEyebrow || 'Pulso-POS';
+      document.getElementById('morphSub').textContent = AD_DATA.morphSub || 'Cobranza · BCV · WhatsApp';
+      document.getElementById('ctaButtonText').textContent = AD_DATA.ctaButton || '7 días gratis';
+      document.getElementById('ctaSubText').textContent = AD_DATA.ctaSub || 'Sin tarjeta · Desde tu celular';
+      document.getElementById('outroUrlText').textContent = AD_DATA.url || 'PulsoPOS.web.app';
+      document.getElementById('morphBeforeIcon').innerHTML = ICONS[AD_DATA.morphBeforeIcon || 'notebook_x'] || ICONS.notebook_x;
+      document.getElementById('morphAfterIcon').innerHTML = ICONS[AD_DATA.morphAfterIcon || 'check_glow'] || ICONS.check_glow;
+
+      const barsData = AD_DATA.bars || [
+        { day: 'L', pct: 34 },
+        { day: 'M', pct: 48 },
+        { day: 'X', pct: 41 },
+        { day: 'J', pct: 55 },
+        { day: 'V', pct: 86 },
+        { day: 'S', pct: 62 },
+        { day: 'D', pct: 50 },
+      ];
+      const activeBarIdx = Number.isInteger(AD_DATA.activeBarIndex) ? AD_DATA.activeBarIndex : 4;
+      const chartGrid = document.getElementById('chartGrid');
+      const barFillEls = [];
+      barsData.forEach((b, idx) => {
+        const col = document.createElement('div');
+        col.className = `bar-col${idx === activeBarIdx ? ' is-active' : ''}`;
+        col.innerHTML = `<div class="bar-track"><div class="bar-fill"></div></div><span class="bar-day">${b.day}</span>`;
+        chartGrid.appendChild(col);
+        barFillEls.push({ el: col.querySelector('.bar-fill'), pct: b.pct, isActive: idx === activeBarIdx });
+      });
+
+      const pillsData = AD_DATA.pills || [
+        { icon: 'pill_dollar', label: 'Fiados', target: 58, prefix: '$', suffix: '' },
+        { icon: 'pill_bolt', label: 'Tasa BCV', target: 1, prefix: '', suffix: 's' },
+        { icon: 'pill_msg', label: 'WhatsApp', target: 12, prefix: '+', suffix: '' },
+      ];
+      const pillsRow = document.getElementById('pillsRow');
+      const pillRefs = pillsData.map((p, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'beam-pill-wrap';
+        wrap.innerHTML = `
+          <div class="beam-pill">
+            <svg class="beam-svg" viewBox="0 0 290 142" fill="none">
+              <rect x="3" y="3" width="284" height="136" rx="68" stroke="rgba(255,255,255,0.14)" stroke-width="2.5" />
+              <rect class="beam-arc" x="3" y="3" width="284" height="136" rx="68" stroke="url(#pillGrad${idx})" stroke-width="4" stroke-dasharray="190 660" stroke-linecap="round" />
+              <defs>
+                <linearGradient id="pillGrad${idx}" x1="0" y1="0" x2="290" y2="142" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" />
+                  <stop offset="45%" stop-color="#38BDF8" />
+                  <stop offset="100%" stop-color="#0A84FF" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span class="beam-icon">${ICONS[p.icon] || ICONS.pill_bolt}</span>
+            <span class="beam-num">0</span>
+          </div>
+          <span class="beam-label">${p.label}</span>
+        `;
+        pillsRow.appendChild(wrap);
+        return {
+          wrap,
+          arc: wrap.querySelector('.beam-arc'),
+          numEl: wrap.querySelector('.beam-num'),
+          target: Number(p.target || 0),
+          prefix: p.prefix || '',
+          suffix: p.suffix || '',
+        };
+      });
+
+      // Funciones deterministas de easing (Apple Spring / Expo / Cubic)
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const prog = (t, a, b) => clamp01((t - a) / Math.max(0.0001, b - a));
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+      const easeInCubic = (x) => x * x * x;
+      const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      const easeOutExpo = (x) => (x === 1 ? 1 : 1 - Math.pow(2, -10 * x));
+      const easeOutBack = (x) => {
+        const c1 = 1.45;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      };
+
+      const act1 = document.getElementById('act1');
+      const act2 = document.getElementById('act2');
+      const act3 = document.getElementById('act3');
+      const act4 = document.getElementById('act4');
+      const act5 = document.getElementById('act5');
+      const chartPlane = document.getElementById('chartPlane');
+      const scoreHeader = document.getElementById('scoreHeader');
+      const scoreBig = document.getElementById('scoreBig');
+      const bracketSvg = document.getElementById('bracketSvg');
+      const bracketPath = document.getElementById('bracketPath');
+      const morphEyebrow = document.getElementById('morphEyebrow');
+      const squircleWrap = document.getElementById('squircleWrap');
+      const squircleRipple = document.getElementById('squircleRipple');
+      const squircleBeamRect = document.getElementById('squircleBeamRect');
+      const morphBeforeIcon = document.getElementById('morphBeforeIcon');
+      const morphAfterIcon = document.getElementById('morphAfterIcon');
+      const morphTitle = document.getElementById('morphTitle');
+      const morphSub = document.getElementById('morphSub');
+      const startPill = document.getElementById('startPill');
+      const startSheen = document.getElementById('startSheen');
+      const ctaSubText = document.getElementById('ctaSubText');
+      const outroLogo = document.getElementById('outroLogo');
+      const outroUrl = document.getElementById('outroUrl');
+      const topGlow = document.getElementById('topGlow');
+      const centerBloom = document.getElementById('centerBloom');
+
+      const totalDur = Number(document.getElementById('root').getAttribute('data-duration') || 12);
+      const scorePrefix = AD_DATA.scorePrefix ?? '+$';
+      const scoreTarget = Number(AD_DATA.scoreTarget ?? 58);
+      const scoreSuffix = AD_DATA.scoreSuffix ?? '';
+      const morphBeforeText = AD_DATA.morphBeforeLabel || '¿Cuaderno?';
+      const morphAfterText = AD_DATA.morphAfterLabel || 'No más.';
+
+      function renderAt(t) {
+        // ---- Iluminación ambiental ----
+        const glowTopOp =
+          t >= 9.6
+            ? easeOutCubic(prog(t, 9.6, 10.4)) * (1 - easeInCubic(prog(t, 11.4, 12.0)))
+            : t < 2.4
+              ? 0.28 * easeOutCubic(prog(t, 0, 0.5)) * (1 - prog(t, 2.1, 2.4))
+              : 0;
+        topGlow.style.opacity = glowTopOp.toFixed(3);
+
+        const bloomOp =
+          t >= 5.6 && t < 9.9
+            ? 0.85 * easeOutCubic(prog(t, 5.6, 6.2)) * (1 - prog(t, 9.4, 9.9))
+            : t >= 2.4 && t < 5.6
+              ? 0.52 * easeOutCubic(prog(t, 2.4, 3.0)) * (1 - prog(t, 5.2, 5.6))
+              : 0;
+        centerBloom.style.opacity = bloomOp.toFixed(3);
+
+        // ---- ACTO 1 (0.00s - 2.40s): Macro-Tilt 3D Bar Chart ----
+        if (t < 2.55) {
+          const enter = easeOutExpo(prog(t, 0.0, 0.55));
+          const zoomMacro = easeInOutCubic(prog(t, 0.65, 2.05));
+          const exit = easeInCubic(prog(t, 2.08, 2.45));
+          const op = enter * (1 - exit);
+          act1.style.opacity = op.toFixed(3);
+
+          const rotX = lerp(44, 8, zoomMacro);
+          const rotZ = lerp(-8, 0, zoomMacro);
+          const scale = lerp(0.88, 1.22, zoomMacro) + exit * 0.38;
+          const tx = lerp(0, -42, zoomMacro);
+          const ty = lerp(60, -40, zoomMacro);
+          const blur = (1 - enter) * 14 + exit * 20;
+
+          chartPlane.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          chartPlane.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
+
+          barFillEls.forEach((b, idx) => {
+            const pBar = easeOutExpo(prog(t, 0.12 + idx * 0.06, 0.85 + idx * 0.07));
+            const extraPop = b.isActive ? easeOutBack(prog(t, 0.85, 1.55)) * 0.16 : 0;
+            const hPct = b.pct * pBar * (1 + extraPop);
+            b.el.style.height = `${Math.min(100, hPct).toFixed(1)}%`;
+          });
+        } else {
+          act1.style.opacity = '0';
+        }
+
+        // ---- ACTO 2 (2.35s - 5.65s): Beam-Border Pills + Converging Score ----
+        if (t >= 2.32 && t < 5.72) {
+          const enter = easeOutExpo(prog(t, 2.35, 2.75));
+          const exit = easeInCubic(prog(t, 5.28, 5.62));
+          act2.style.opacity = (enter * (1 - exit)).toFixed(3);
+
+          const converge = easeInOutCubic(prog(t, 3.85, 4.45));
+          const rowY = lerp(0, 125, converge);
+          const rowScale = lerp(1.16, 0.92, converge) + exit * 0.25;
+          const rowBlur = exit * 16;
+          pillsRow.style.transform = `translate3d(0, ${rowY.toFixed(1)}px, 0) scale(${rowScale.toFixed(3)})`;
+          pillsRow.style.filter = rowBlur > 0.2 ? `blur(${rowBlur.toFixed(1)}px)` : 'none';
+
+          pillRefs.forEach((p, idx) => {
+            const appearAt = 2.4 + idx * 0.34;
+            const pIn = easeOutBack(prog(t, appearAt, appearAt + 0.42));
+            const pCount = easeOutExpo(prog(t, appearAt + 0.05, appearAt + 1.15));
+            const val = Math.round(p.target * pCount);
+            p.numEl.textContent = `${p.prefix}${val}${p.suffix}`;
+
+            // Haz de luz recorriendo el borde
+            const dashOffset = -((t - appearAt) * 420 + idx * 180);
+            p.arc.style.strokeDashoffset = dashOffset.toFixed(1);
+
+            // Depth-of-field sutil en píldoras laterales al converger (estilo Opal 00:04)
+            const edgeBlur = idx === 1 ? 0 : converge * 2.2;
+            const yOff = (1 - pIn) * 48;
+            p.wrap.style.opacity = clamp01(pIn).toFixed(3);
+            p.wrap.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0) scale(${lerp(0.82, 1, pIn).toFixed(3)})`;
+            p.wrap.style.filter = edgeBlur > 0.2 ? `blur(${edgeBlur.toFixed(1)}px)` : 'none';
+          });
+
+          // Llave curva convergente + Hero Score arriba
+          const scoreP = easeOutExpo(prog(t, 4.08, 4.68));
+          const scoreNum = Math.round(scoreTarget * easeOutExpo(prog(t, 4.08, 4.95)));
+          scoreBig.textContent = `${scorePrefix}${scoreNum}${scoreSuffix}`;
+          scoreHeader.style.opacity = (scoreP * (1 - exit)).toFixed(3);
+          scoreHeader.style.transform = `translate3d(0, ${lerp(36, 0, scoreP).toFixed(1)}px, 0) scale(${lerp(0.92, 1, scoreP).toFixed(3)})`;
+
+          const brP = easeOutCubic(prog(t, 4.0, 4.55));
+          bracketSvg.style.opacity = (brP * (1 - exit)).toFixed(3);
+          bracketPath.style.strokeDasharray = '900';
+          bracketPath.style.strokeDashoffset = ((1 - brP) * 900).toFixed(1);
+        } else {
+          act2.style.opacity = '0';
+        }
+
+        // ---- ACTO 3 (5.55s - 8.25s): Squircle Icon Morph + Pulse ----
+        if (t >= 5.55 && t < 8.3) {
+          const enter = easeOutBack(prog(t, 5.6, 6.08));
+          const exit = easeInCubic(prog(t, 7.9, 8.25));
+          act3.style.opacity = (clamp01(enter) * (1 - exit)).toFixed(3);
+
+          const morphP = easeInOutCubic(prog(t, 6.32, 6.82));
+          const sqScale = lerp(0.76, 1.0, enter) * (1 + Math.sin(morphP * Math.PI) * 0.14) * (1 - exit * 0.15);
+          squircleWrap.style.transform = `scale(${sqScale.toFixed(3)})`;
+
+          squircleBeamRect.style.strokeDashoffset = (-(t - 5.6) * 520).toFixed(1);
+
+          // Cross-morph con blur de velocidad
+          const bOp = 1 - easeOutCubic(prog(t, 6.32, 6.6));
+          const aOp = easeOutCubic(prog(t, 6.48, 6.82));
+          morphBeforeIcon.style.opacity = bOp.toFixed(3);
+          morphBeforeIcon.style.transform = `scale(${lerp(1, 0.55, 1 - bOp).toFixed(3)}) rotate(${lerp(0, -18, 1 - bOp).toFixed(1)}deg)`;
+          morphBeforeIcon.style.filter = bOp < 0.99 ? `blur(${((1 - bOp) * 14).toFixed(1)}px)` : 'none';
+
+          morphAfterIcon.style.opacity = aOp.toFixed(3);
+          morphAfterIcon.style.transform = `scale(${lerp(0.55, 1, aOp).toFixed(3)})`;
+          morphAfterIcon.style.filter = aOp < 0.99 ? `blur(${((1 - aOp) * 14).toFixed(1)}px)` : 'none';
+
+          // Onda circular expansiva al completar morph
+          const ripP = easeOutExpo(prog(t, 6.48, 7.35));
+          squircleRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.85 : 0).toFixed(3);
+          squircleRipple.style.transform = `scale(${lerp(0.95, 1.65, ripP).toFixed(3)})`;
+
+          morphEyebrow.style.opacity = (easeOutCubic(prog(t, 5.75, 6.15)) * (1 - exit)).toFixed(3);
+          morphTitle.textContent = t < 6.52 ? morphBeforeText : morphAfterText;
+          const titlePop = t < 6.52 ? easeOutCubic(prog(t, 5.7, 6.05)) : easeOutBack(prog(t, 6.52, 6.95));
+          morphTitle.style.opacity = clamp01(titlePop).toFixed(3);
+          morphTitle.style.transform = `translate3d(0, ${lerp(20, 0, titlePop).toFixed(1)}px, 0)`;
+          morphSub.style.opacity = (easeOutCubic(prog(t, 6.65, 7.05)) * (1 - exit)).toFixed(3);
+        } else {
+          act3.style.opacity = '0';
+        }
+
+        // ---- ACTO 4 (8.20s - 9.95s): Metallic Specular Start Pill ----
+        if (t >= 8.18 && t < 10.0) {
+          const enter = easeOutBack(prog(t, 8.22, 8.68));
+          const exit = easeInCubic(prog(t, 9.62, 9.92));
+          act4.style.opacity = (clamp01(enter) * (1 - exit)).toFixed(3);
+
+          // Micro-clic táctil en 9.10s
+          const pressDown = easeOutCubic(prog(t, 9.05, 9.16));
+          const pressUp = easeOutBack(prog(t, 9.16, 9.38));
+          const pressScale = 1 - pressDown * 0.075 + pressUp * 0.095;
+          const finalScale = lerp(0.84, 1, enter) * pressScale * (1 - exit * 0.12);
+          startPill.style.transform = `scale(${finalScale.toFixed(3)})`;
+
+          // Barrido especular diagonal
+          const sheenP = easeInOutCubic(prog(t, 8.45, 9.45));
+          startSheen.style.left = `${lerp(-45, 130, sheenP).toFixed(1)}%`;
+
+          ctaSubText.style.opacity = (easeOutCubic(prog(t, 8.5, 8.85)) * (1 - exit)).toFixed(3);
+        } else {
+          act4.style.opacity = '0';
+        }
+
+        // ---- ACTO 5 (9.88s - 12.00s): Apple Eclipse Logo -> URL ----
+        if (t >= 9.85) {
+          act5.style.opacity = '1';
+
+          const logoIn = easeOutCubic(prog(t, 9.9, 10.35));
+          const logoOut = easeInCubic(prog(t, 10.72, 11.02));
+          outroLogo.style.opacity = (logoIn * (1 - logoOut)).toFixed(3);
+          outroLogo.style.transform = `scale(${lerp(0.92, 1.0, logoIn).toFixed(3)})`;
+          outroLogo.style.filter = logoOut > 0.02 ? `blur(${(logoOut * 10).toFixed(1)}px)` : 'none';
+
+          const urlIn = easeOutCubic(prog(t, 10.94, 11.28));
+          const urlOut = easeInCubic(prog(t, 11.68, 12.0));
+          outroUrl.style.opacity = (urlIn * (1 - urlOut)).toFixed(3);
+          outroUrl.style.transform = `translate3d(0, ${lerp(14, 0, urlIn).toFixed(1)}px, 0)`;
+        } else {
+          act5.style.opacity = '0';
+        }
+      }
+
+      // Render inicial (soporta ?t=1.4 para inspección visual; en HyperFrames inicia en 0)
+      const initT = Number(new URLSearchParams(window.location.search).get('t') || 0);
+      renderAt(Number.isFinite(initT) ? initT : 0);
+
+      // Registro determinista compatible con HyperFrames + GSAP (con fallback offline)
+      window.__timelines = window.__timelines || {};
+      if (window.gsap) {
+        const tl = window.gsap.timeline({ paused: true });
+        const proxy = { t: 0 };
+        tl.to(proxy, { t: totalDur, duration: totalDur, ease: 'none', onUpdate: () => renderAt(proxy.t) }, 0);
+        window.__timelines['pulso-ad-opal'] = tl;
+      } else {
+        let curT = 0;
+        window.__timelines['pulso-ad-opal'] = {
+          seek(t) { curT = Number(t) || 0; renderAt(curT); return this; },
+          time(t) { if (t === undefined) return curT; curT = Number(t) || 0; renderAt(curT); return this; },
+          progress(p) { if (p === undefined) return curT / totalDur; curT = Number(p) * totalDur; renderAt(curT); return this; },
+          duration() { return totalDur; },
+          totalDuration() { return totalDur; },
+          pause() { return this; },
+        };
+      }
+      window.__renderAt = renderAt;
+    </script>
+  </body>
+</html>

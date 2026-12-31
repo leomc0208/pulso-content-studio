@@ -181,9 +181,21 @@ export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed)
     .filter((t) => t.startsWith('#') && !bannedTags.has(t.toLowerCase()))
     .slice(0, 5);
 
+  const resolvedSeries =
+    episode.series === 'pulso_ad' || pillar.id === 'pulso_ad'
+      ? 'pulso_ad'
+      : episode.series === 'sitcom_gemini' || pillar.id === 'sitcom_gemini'
+        ? 'sitcom_gemini'
+        : 'pulso_demo';
+  const scheduleSlot =
+    episode.schedule_slot ||
+    (resolvedSeries === 'pulso_ad' ? '14:00' : resolvedSeries === 'sitcom_gemini' ? '19:00' : '09:00');
+
   return {
     episode_id: episode.id,
     episode_number: episode.number,
+    series: resolvedSeries,
+    schedule_slot: scheduleSlot,
     module: episode.module || '',
     pillar: pillar.id,
     pillar_label: pillar.label,
@@ -196,6 +208,8 @@ export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed)
     hook: generated?.hook || episode.hook || episode.context || episode.title,
     cta: generated?.cta || episode.cta || pillar.cta,
     steps: mergedSteps,
+    ad_spec: generated?.ad_spec || episode.ad_spec || null,
+    sitcom_spec: generated?.sitcom_spec || episode.sitcom_spec || null,
     caption_youtube: generated?.caption_youtube || episode.caption_youtube || `${episode.title} | Pulso-POS #Shorts`,
     caption_instagram: generated?.caption_instagram || episode.caption_instagram || `${episode.context || episode.title}\n\n${pillar.cta}`,
     caption_tiktok: generated?.caption_tiktok || episode.caption_tiktok || `${episode.context || episode.title}\nPruébalo en PulsoPOS.web.app`,
@@ -206,27 +220,44 @@ export function mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed)
 async function main() {
   await seedAgentsIfNeeded();
 
-  // AGENTE 1: Planificador — elige el episodio real de Pulso-POS
+  // AGENTE 1: Planificador — elige el episodio real de las 3 series TikTok
   await updateAgent('director', {
     status: 'working',
     current_task: 'Seleccionando episodio del plan...',
     progress: 25,
   });
 
-  const episode =
-    findEpisode(requestedEpisode) ||
-    pickNextEpisode(new Date().getUTCDate() + new Date().getUTCHours());
+  let episode = findEpisode(requestedEpisode);
+  if (!episode && requestedPillar === 'pulso_ad') {
+    episode = findEpisode('ad-cuaderno-no-mas');
+  } else if (!episode && requestedPillar === 'sitcom_gemini') {
+    episode = findEpisode('sitcom-ep01-ieee754');
+  }
+  if (!episode) {
+    episode = pickNextEpisode(new Date().getUTCDate() + new Date().getUTCHours());
+  }
   const pillarId = requestedPillar && PILLARS[requestedPillar] ? requestedPillar : episode.pillar;
   const pillar = PILLARS[pillarId] || PILLARS.pulso;
+  const resolvedSeries =
+    episode.series === 'pulso_ad' || pillar.id === 'pulso_ad'
+      ? 'pulso_ad'
+      : episode.series === 'sitcom_gemini' || pillar.id === 'sitcom_gemini'
+        ? 'sitcom_gemini'
+        : 'pulso_demo';
+  const scheduleSlot =
+    episode.schedule_slot ||
+    (resolvedSeries === 'pulso_ad' ? '14:00' : resolvedSeries === 'sitcom_gemini' ? '19:00' : '09:00');
 
   const totalCatalog = EPISODES.length;
   const readyCount = EPISODES.filter((e) => e.hasRealCaptures).length;
   await logEvent(
     'director',
-    `Plan: Episodio #${String(episode.number).padStart(2, '0')} "${episode.title}" (${readyCount}/${totalCatalog} con capturas reales)`
+    `Plan (${scheduleSlot}): #${String(episode.number).padStart(2, '0')} "${episode.title}" [${resolvedSeries}]`
   );
 
   const job = await createJob({
+    series: resolvedSeries,
+    schedule_slot: scheduleSlot,
     pillar: pillar.id,
     episode_id: episode.id,
     topic: requestedTopic || episode.title,
@@ -251,7 +282,7 @@ async function main() {
       }
       const snap = await admin.firestore().collection('ideas').doc(episode.id).get();
       const existing = snap.exists ? snap.data()?.script : null;
-      if (existing?.hook && Array.isArray(existing?.steps) && existing.steps.length > 0) {
+      if (existing?.hook && (Array.isArray(existing?.steps) || existing?.ad_spec || existing?.sitcom_spec)) {
         generated = existing;
         modelUsed = existing.model_used || snap.data()?.model_used || 'firestore-script';
         console.log(`[guionista] Reutilizando guion ya aprobado de Firestore para ${episode.id} (${modelUsed})`);
@@ -261,7 +292,9 @@ async function main() {
     }
   }
 
-  if (!generated) {
+  // Para pulso_ad y sitcom_gemini con spec curado, respetar su spec visual/diálogo (evitar prompt de Pulso demo)
+  const hasCuratedSeriesSpec = Boolean(episode.ad_spec || episode.sitcom_spec);
+  if (!generated && !hasCuratedSeriesSpec) {
     await updateAgent('guionista', {
       status: 'working',
       current_task: `Escribiendo guion (${process.env.GEMINI_API_KEY ? 'Gemini 4' : 'curado'})...`,
@@ -281,6 +314,8 @@ async function main() {
   await fs.writeFile(outputPath, JSON.stringify(payload, null, 2), 'utf8');
 
   await updateJob(job.id, {
+    series: payload.series,
+    schedule_slot: payload.schedule_slot,
     topic: payload.topic,
     chapter_label: payload.chapter_label || '',
     cover_title: payload.cover_title || '',

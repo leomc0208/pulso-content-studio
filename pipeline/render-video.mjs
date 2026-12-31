@@ -15,6 +15,8 @@ const execFileAsync = promisify(execFile);
 const scriptPath = process.env.SCRIPT_IN || path.resolve('renders/script.json');
 const liveTemplateDir = path.resolve('video-templates/pulso-demo-live');
 const demoTemplateDir = path.resolve('video-templates/pulso-demo-iphone');
+const adOpalTemplateDir = path.resolve('video-templates/pulso-ad-opal');
+const sitcomTemplateDir = path.resolve('video-templates/sitcom-gemini');
 const fallbackTemplateDir = path.resolve('video-templates/pulso-vertical');
 const workDir = path.resolve('renders/project');
 const outputMp4 = path.resolve('renders/output.mp4');
@@ -24,6 +26,7 @@ const hfPkg = process.env.HYPERFRAMES_PKG || 'hyperframes@0.10.80';
 const hfArgs = hfBin === 'npx' ? ['--yes', hfPkg] : [];
 const ttsEngine = process.env.TTS_ENGINE || 'edge-tts';
 const ttsVoice = process.env.TTS_VOICE || (ttsEngine === 'kokoro' ? 'em_alex' : 'es-VE-SebastianNeural');
+const sitcomGeminiVoice = process.env.SITCOM_GEMINI_VOICE || 'es-MX-DaliaNeural';
 const ttsSpeed = process.env.TTS_SPEED || '1.08';
 const ttsRate = process.env.TTS_RATE || '+6%';
 const edgeTtsPython = process.env.EDGE_TTS_PYTHON || 'python3';
@@ -672,6 +675,109 @@ async function buildFallbackTemplate(script) {
   return totalDuration;
 }
 
+async function synthesizeSegmentWithVoice(id, text, assetsDir, fallbackDuration, voiceName, rate = '+4%') {
+  const clean = cleanSpeechText(text);
+  const fileName = `voice-${id}.mp3`;
+  const outPath = path.join(assetsDir, fileName);
+  const wordsPath = path.join(assetsDir, `voice-${id}.words.json`);
+  await runCmd(edgeTtsPython, [
+    edgeTtsScript,
+    '--text', clean,
+    '--voice', voiceName,
+    '--rate', rate,
+    '--out', outPath,
+    '--words', wordsPath,
+  ]);
+  const audioDur = await probeAudioDuration(outPath).catch(() => fallbackDuration);
+  return {
+    id,
+    src: `assets/${fileName}`,
+    audioDuration: round2(audioDur),
+    clipDuration: round2(Math.max(1.1, audioDur + 0.24)),
+  };
+}
+
+async function buildOpalAd(script) {
+  await fs.rm(workDir, { recursive: true, force: true });
+  await fs.cp(adOpalTemplateDir, workDir, { recursive: true });
+  const totalDuration = 12;
+  const adSpec = script.ad_spec || {
+    metricTitle: 'Cobranza · Hoy',
+    metricValue: '$216.50',
+    metricSub: 'Tasa BCV auto',
+    avgLabel: 'meta',
+    morphBeforeLabel: '¿Cuaderno?',
+    morphAfterLabel: 'No más.',
+    morphSub: 'Fiados · BCV · WhatsApp',
+    ctaButton: '7 días gratis',
+    url: 'PulsoPOS.web.app',
+  };
+  const indexPath = path.join(workDir, 'index.html');
+  let html = await fs.readFile(indexPath, 'utf8');
+  html = html
+    .replaceAll('__TOTAL_DURATION__', String(totalDuration))
+    .replace('__AD_DATA_JSON__', JSON.stringify(adSpec))
+    .replace('<!-- __AUDIO__ -->', '');
+  await fs.writeFile(indexPath, html, 'utf8');
+  return totalDuration;
+}
+
+async function buildSitcomGemini(script, enableTts) {
+  await fs.rm(workDir, { recursive: true, force: true });
+  await fs.cp(sitcomTemplateDir, workDir, { recursive: true });
+  const assetsDir = path.join(workDir, 'assets');
+  const spec = script.sitcom_spec || {
+    footer: `DEV × GEMINI · EP ${String(script.episode_number || 1).padStart(2, '0')}`,
+    screens: [{ id: 'code-1', title: 'console.js', html: `<div class="console-big">${escapeHtml(script.topic)}</div>` }],
+    lines: [
+      { speaker: 'dev', camera: 'wide', screen: 'code-1', emotion: 'confused', text: script.hook || script.topic, speech: script.hook || script.topic, duration: 3.2 },
+    ],
+  };
+
+  let cursor = 0.25;
+  const timedLines = [];
+  const audioTags = [];
+
+  for (let i = 0; i < (spec.lines || []).length; i++) {
+    const line = spec.lines[i];
+    const id = `line-${String(i + 1).padStart(2, '0')}`;
+    let lineDur = Number(line.duration || 2.8);
+
+    if (enableTts) {
+      const voice = line.speaker === 'gemini' ? sitcomGeminiVoice : ttsVoice;
+      const rate = line.speaker === 'gemini' ? '+4%' : '+6%';
+      const seg = await synthesizeSegmentWithVoice(id, line.speech || line.text, assetsDir, lineDur, voice, rate);
+      lineDur = seg.clipDuration;
+      audioTags.push(
+        `      <audio id="${id}" class="clip" src="${seg.src}" data-start="${round2(cursor)}" data-duration="${seg.audioDuration}" data-volume="1.0" data-track-index="2"></audio>`
+      );
+    }
+
+    timedLines.push({
+      ...line,
+      start: round2(cursor),
+      duration: round2(lineDur),
+    });
+    cursor = round2(cursor + lineDur + 0.14);
+  }
+
+  const totalDuration = round2(Math.max(10, cursor + 0.6));
+  const payload = {
+    screens: spec.screens || [],
+    lines: timedLines,
+  };
+
+  const indexPath = path.join(workDir, 'index.html');
+  let html = await fs.readFile(indexPath, 'utf8');
+  html = html
+    .replaceAll('__TOTAL_DURATION__', String(totalDuration))
+    .replaceAll('__EPISODE_FOOTER__', escapeHtml(spec.footer || `DEV × GEMINI · EP ${String(script.episode_number || 1).padStart(2, '0')}`))
+    .replace('__SITCOM_DATA_JSON__', JSON.stringify(payload))
+    .replace('<!-- __AUDIO__ -->', audioTags.join('\n'));
+  await fs.writeFile(indexPath, html, 'utf8');
+  return totalDuration;
+}
+
 async function main() {
   const script = JSON.parse(await fs.readFile(scriptPath, 'utf8'));
   const shouldRender = process.env.SKIP_RENDER !== 'true';
@@ -684,28 +790,48 @@ async function main() {
     progress: 15,
   });
 
-  const episodeAssets = path.resolve('video-assets/episodes', script.episode_id || '');
-  const hasReal = await exists(episodeAssets);
-  let meta = null;
-  let liveVideoPath = null;
-  if (hasReal) {
-    const metaPath = path.join(episodeAssets, 'meta.json');
-    if (await exists(metaPath)) {
-      meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
-      const candidate = path.join(episodeAssets, meta.live_video_file || 'demo-flow.webm');
-      if (meta.has_live_video && (await exists(candidate))) {
-        liveVideoPath = candidate;
+  const seriesId =
+    script.series === 'pulso_ad' || script.pillar === 'pulso_ad'
+      ? 'pulso_ad'
+      : script.series === 'sitcom_gemini' || script.pillar === 'sitcom_gemini'
+        ? 'sitcom_gemini'
+        : 'pulso_demo';
+
+  let hasReal = false;
+  let hasLiveVideo = false;
+  let renderMode = 'plantilla base';
+  let totalDuration = 12;
+
+  if (seriesId === 'pulso_ad') {
+    renderMode = 'anuncio Opal Motion Graphics (2pm)';
+    totalDuration = await buildOpalAd(script);
+  } else if (seriesId === 'sitcom_gemini') {
+    renderMode = 'sitcom 3D Dev × Gemini (7pm)';
+    totalDuration = await buildSitcomGemini(script, enableTts);
+  } else {
+    const episodeAssets = path.resolve('video-assets/episodes', script.episode_id || '');
+    hasReal = await exists(episodeAssets);
+    let meta = null;
+    let liveVideoPath = null;
+    if (hasReal) {
+      const metaPath = path.join(episodeAssets, 'meta.json');
+      if (await exists(metaPath)) {
+        meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+        const candidate = path.join(episodeAssets, meta.live_video_file || 'demo-flow.webm');
+        if (meta.has_live_video && (await exists(candidate))) {
+          liveVideoPath = candidate;
+        }
       }
     }
-  }
-  const hasLiveVideo = Boolean(liveVideoPath);
-  const renderMode = hasLiveVideo ? 'híbrida en vivo' : hasReal ? 'iPhone real' : 'plantilla base';
+    hasLiveVideo = Boolean(liveVideoPath);
+    renderMode = hasLiveVideo ? 'híbrida en vivo' : hasReal ? 'iPhone real' : 'plantilla base';
 
-  const totalDuration = hasLiveVideo
-    ? await buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVideoPath)
-    : hasReal
-      ? await buildIphoneDemo(script, shouldRender, enableTts)
-      : await buildFallbackTemplate(script);
+    totalDuration = hasLiveVideo
+      ? await buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVideoPath)
+      : hasReal
+        ? await buildIphoneDemo(script, shouldRender, enableTts)
+        : await buildFallbackTemplate(script);
+  }
 
   if (!shouldRender) {
     await logEvent('visual', `Composición HTML lista (${renderMode})`, {

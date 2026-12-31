@@ -52,6 +52,40 @@ export const PILLARS = {
     cta: '¿Necesitas una app o sistema a medida? Escríbeme al DM',
     defaultHashtags: ['#DesarrolloMovil', '#AppsAMedida', '#Automatizacion', '#Emprendedores', '#Software'],
   },
+  pulso_ad: {
+    id: 'pulso_ad',
+    label: 'Anuncio Pulso · 2pm',
+    weight: 0.33,
+    palette: {
+      bg: '#000000',
+      surface: '#1C1C1E',
+      primary: '#0A84FF',
+      accent: '#38BDF8',
+      warning: '#0A84FF',
+      danger: '#FF453A',
+      text: '#FFFFFF',
+      muted: '#8E8E93',
+    },
+    cta: 'Prueba 7 días gratis en PulsoPOS.web.app',
+    defaultHashtags: ['#PulsoPOS', '#AppParaNegocios', '#NegociosVenezuela', '#PagoMovil', '#BodegasVenezuela'],
+  },
+  sitcom_gemini: {
+    id: 'sitcom_gemini',
+    label: 'Sitcom Gemini · 7pm',
+    weight: 0.33,
+    palette: {
+      bg: '#060918',
+      surface: '#111936',
+      primary: '#4285F4',
+      accent: '#9B72CB',
+      warning: '#FACC15',
+      danger: '#FF453A',
+      text: '#FFFFFF',
+      muted: '#94A3B8',
+    },
+    cta: '¿Qué otro bug quieres en el próximo episodio? Comenta 👇',
+    defaultHashtags: ['#Programacion', '#GeminiAI', '#JavaScript', '#DevHumor', '#TechTikTok'],
+  },
 };
 
 export function pickPillarByRotation(index = 0) {

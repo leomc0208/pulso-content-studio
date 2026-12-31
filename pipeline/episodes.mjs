@@ -457,9 +457,11 @@ export const EPISODES = [
   },
 ];
 
+import { findSeriesEpisode } from './series-catalog.mjs';
+
 export function findEpisode(episodeId) {
   if (!episodeId) return null;
-  return EPISODES.find((e) => e.id === episodeId) || null;
+  return EPISODES.find((e) => e.id === episodeId) || findSeriesEpisode(episodeId) || null;
 }
 
 export function pickNextEpisode(rotationIndex = 0) {

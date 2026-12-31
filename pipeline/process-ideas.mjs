@@ -142,11 +142,19 @@ async function dispatchAutoProduction(db) {
   for (const item of readyIdeas) {
     if (dispatched >= 5) break; // Hasta 5 renders automáticos por corrida
     const epId = item.episode_id || item.id;
-    const hasLiveWebm = await fs
-      .access(path.resolve('video-assets/episodes', epId, 'demo-flow.webm'))
-      .then(() => true)
-      .catch(() => false);
-    if (!hasLiveWebm) continue;
+    const epObj = findEpisode(epId);
+    const seriesId = item.series || epObj?.series || 'pulso_demo';
+    const isSelfContained = seriesId === 'pulso_ad' || seriesId === 'sitcom_gemini';
+    if (!isSelfContained) {
+      const hasLiveWebm = await fs
+        .access(path.resolve('video-assets/episodes', epId, 'demo-flow.webm'))
+        .then(() => true)
+        .catch(() => false);
+      if (!hasLiveWebm) continue;
+    }
+
+    const pillarToSend =
+      seriesId === 'pulso_ad' ? 'pulso_ad' : seriesId === 'sitcom_gemini' ? 'sitcom_gemini' : 'pulso';
 
     const res = await fetch(
       `https://api.github.com/repos/${repo}/actions/workflows/generate-content.yml/dispatches`,
@@ -161,7 +169,7 @@ async function dispatchAutoProduction(db) {
           ref: 'main',
           inputs: {
             episode_id: epId,
-            pillar: 'pulso',
+            pillar: pillarToSend,
             skip_render: 'false',
             use_existing_script: 'true',
           },
