@@ -222,7 +222,7 @@
       data-composition-id="sitcom-gemini"
       data-width="1080"
       data-height="1920"
-      data-fps="30"
+      data-fps="24"
       data-duration="__TOTAL_DURATION__"
     >
       <canvas class="city-backdrop" id="cityCanvas" width="1080" height="1920"></canvas>
@@ -299,10 +299,10 @@
         });
       })();
 
-      // 2) Escena 3D Three.js (Dev low-poly + Gemini con colores REALES de Google Gemini)
+      // 2) Escena 3D Three.js optimizada para render rápido en CPU (540x960 WebGL escalado limpio a 1080x1920)
       const canvas = document.getElementById('stage3d');
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-      renderer.setSize(1080, 1920, false);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, preserveDrawingBuffer: true });
+      renderer.setSize(540, 960, false);
       renderer.setPixelRatio(1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -310,7 +310,7 @@
       const camera = new THREE.PerspectiveCamera(36, 1080 / 1920, 0.1, 80);
 
       // Luces cinematográficas
-      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.15);
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.2);
       scene.add(hemi);
 
       const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
@@ -321,23 +321,28 @@
       rimLight.position.set(-6, 5, -5);
       scene.add(rimLight);
 
-      // Piso de bloques / teclas 3D flotantes (icónico de Ep 01)
-      const floorBlocks = [];
-      const blockGeo = new THREE.BoxGeometry(0.9, 0.42, 0.9);
-      for (let gx = -5; gx <= 5; gx++) {
-        for (let gz = -4; gz <= 4; gz++) {
-          const shade = (Math.abs(gx) + Math.abs(gz)) % 2 === 0 ? 0x52609e : 0x45528a;
-          const mat = new THREE.MeshStandardMaterial({
-            color: shade,
-            roughness: 0.42,
-            metalness: 0.12,
-          });
-          const m = new THREE.Mesh(blockGeo, mat);
-          m.position.set(gx * 1.02, -1.65, gz * 1.02);
-          scene.add(m);
-          floorBlocks.push({ mesh: m, gx, gz, baseY: -1.65 });
+      // Piso de bloques 3D flotantes en un solo InstancedMesh (1 draw call!)
+      const floorCoords = [];
+      for (let gx = -4; gx <= 4; gx++) {
+        for (let gz = -3; gz <= 3; gz++) {
+          floorCoords.push({ gx, gz, baseY: -1.65 });
         }
       }
+      const blockGeo = new THREE.BoxGeometry(0.9, 0.42, 0.9);
+      const blockMat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
+      const floorInst = new THREE.InstancedMesh(blockGeo, blockMat, floorCoords.length);
+      const tmpObj = new THREE.Object3D();
+      const colA = new THREE.Color(0x52609e);
+      const colB = new THREE.Color(0x45528a);
+      floorCoords.forEach((fc, idx) => {
+        tmpObj.position.set(fc.gx * 1.02, fc.baseY, fc.gz * 1.02);
+        tmpObj.updateMatrix();
+        floorInst.setMatrixAt(idx, tmpObj.matrix);
+        floorInst.setColorAt(idx, (Math.abs(fc.gx) + Math.abs(fc.gz)) % 2 === 0 ? colA : colB);
+      });
+      floorInst.instanceMatrix.needsUpdate = true;
+      if (floorInst.instanceColor) floorInst.instanceColor.needsUpdate = true;
+      scene.add(floorInst);
 
       // ---- PERSONAJE 1: DEV LOW-POLY (Gorro coral + Hoodie menta) ----
       const devGroup = new THREE.Group();
@@ -516,14 +521,12 @@
       uvAttr.needsUpdate = true;
 
       const geminiTex = createRealGeminiTexture();
-      const geminiMat = new THREE.MeshPhysicalMaterial({
+      const geminiMat = new THREE.MeshStandardMaterial({
         map: geminiTex,
         emissive: new THREE.Color(0x0c1a38),
-        emissiveIntensity: 0.16,
-        roughness: 0.28,
-        metalness: 0.05,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.28,
+        emissiveIntensity: 0.18,
+        roughness: 0.25,
+        metalness: 0.06,
       });
 
       const geminiBody = new THREE.Mesh(starGeo, geminiMat);
@@ -591,7 +594,7 @@
         wide: { pos: [0, 0.95, 11.6], target: [0, 0.25, 0], macScale: 0.96, macY: -90, macOp: 1 },
         dev: { pos: [-1.05, 0.72, 6.6], target: [-1.05, 0.62, 0.35], macScale: 0.94, macY: -100, macOp: 0.88 },
         dev_shocked: { pos: [-1.05, 0.75, 6.3], target: [-1.05, 0.65, 0.35], macScale: 0.94, macY: -100, macOp: 0.85 },
-        gemini: { pos: [1.05, -0.15, 5.8], target: [1.05, -0.35, 0.45], macScale: 0.94, macY: -100, macOp: 0.85 },
+        gemini: { pos: [1.05, -0.15, 6.3], target: [1.05, -0.35, 0.45], macScale: 0.94, macY: -100, macOp: 0.85 },
         gemini_high: { pos: [1.95, 1.05, 5.7], target: [1.05, -0.4, 0.45], macScale: 0.92, macY: -110, macOp: 0.7 },
         screen: { pos: [0, 2.35, 9.6], target: [0, -1.85, 0], macScale: 1.0, macY: 90, macOp: 1 },
       };
@@ -649,11 +652,14 @@
         devGroup.visible = showChars;
         geminiGroup.visible = showChars;
 
-        // Animar bloques del piso
-        for (let i = 0; i < floorBlocks.length; i++) {
-          const b = floorBlocks[i];
-          b.mesh.position.y = b.baseY + Math.sin(t * 1.4 + b.gx * 0.7 + b.gz * 0.6) * 0.09;
+        // Animar bloques del piso (InstancedMesh)
+        for (let i = 0; i < floorCoords.length; i++) {
+          const b = floorCoords[i];
+          tmpObj.position.set(b.gx * 1.02, b.baseY + Math.sin(t * 1.4 + b.gx * 0.7 + b.gz * 0.6) * 0.09, b.gz * 1.02);
+          tmpObj.updateMatrix();
+          floorInst.setMatrixAt(i, tmpObj.matrix);
         }
+        floorInst.instanceMatrix.needsUpdate = true;
 
         // Animación del Dev
         const devTalking = isSpeaking && speaker === 'dev';
