@@ -1,0 +1,36 @@
+name: Cleanup Old Jobs (Firestore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      keep_job_ids:
+        description: 'IDs de jobs a conservar separados por coma (ej. RDTXAVTnQHXXr8N19BAc,yru5NyCltmBUtEt1vGp0)'
+        required: true
+        type: string
+      reset_old_ideas:
+        description: 'Reiniciar ideas viejas/pausadas para evitar que se auto-reproduzcan'
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar dependencias del pipeline
+        working-directory: pipeline
+        run: npm install
+
+      - name: Limpiar jobs antiguos en Firestore
+        env:
+          KEEP_JOB_IDS: ${{ inputs.keep_job_ids }}
+          RESET_OLD_IDEAS: ${{ inputs.reset_old_ideas == true && 'true' || 'false' }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node pipeline/cleanup-jobs.mjs

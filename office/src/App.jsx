@@ -47,16 +47,16 @@ import {
 const ACTIVE_AGENT_IDS = ['director', 'guionista', 'visual', 'qa', 'publicador'];
 
 const DEMO_AGENTS = [
-  { id: 'director', name: 'Planificador', role: 'Parrilla 9am · 2pm · 7pm', status: 'idle', current_task: 'En pausa · 3 series TikTok listas', progress: 100 },
-  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini', status: 'working', current_task: 'Escribiendo hook TikTok para 2pm Anuncio', progress: 78 },
-  { id: 'visual', name: 'Productor', role: 'HyperFrames + 3D', status: 'waiting_approval', current_task: '3 videos listos para revisión final', progress: 100 },
-  { id: 'qa', name: 'QA', role: 'Visual + Audio', status: 'idle', current_task: 'En pausa · Último QA OK (1080×1920, -21 dB)', progress: 100 },
-  { id: 'publicador', name: 'Publicador', role: 'Solo TikTok', status: 'waiting_approval', current_task: 'Por aprobar · Turnos 9am / 2pm / 7pm VE', progress: 100 },
+  { id: 'director', name: 'Planificador', role: 'Parrilla 9am · 7pm', status: 'idle', current_task: 'En pausa · 2 series TikTok (meta 5 c/u)', progress: 100 },
+  { id: 'guionista', name: 'Guionista', role: 'Guiones Gemini', status: 'idle', current_task: 'En pausa · Listo para 9am Pulso y 7pm Sitcom', progress: 100 },
+  { id: 'visual', name: 'Productor', role: 'HyperFrames + 3D', status: 'waiting_approval', current_task: '2 videos de anoche listos en biblioteca', progress: 100 },
+  { id: 'qa', name: 'QA', role: 'Visual + Audio', status: 'idle', current_task: 'En pausa · Último QA OK (1080×1920)', progress: 100 },
+  { id: 'publicador', name: 'Publicador', role: 'Solo TikTok', status: 'waiting_approval', current_task: 'Turnos activos: 9am / 7pm VE', progress: 100 },
 ];
 
-// En modo vista previa muestra el último render real (se actualiza tras cada piloto verificado)
+// En modo vista previa muestra el último render real verificado
 const LATEST_REAL_VIDEO =
-  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-Q5CDAVu3mAEkEuKPFbxc/render-Q5CDAVu3mAEkEuKPFbxc.mp4';
+  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-yru5NyCltmBUtEt1vGp0/render-yru5NyCltmBUtEt1vGp0.mp4';
 
 const DEMO_JOBS = [
   {
@@ -77,24 +77,6 @@ const DEMO_JOBS = [
     created_at: new Date().toISOString(),
   },
   {
-    id: 'demo-ad-2pm',
-    series: 'pulso_ad',
-    schedule_slot: '14:00',
-    pillar: 'pulso_ad',
-    episode_id: 'ad-cuaderno-no-mas',
-    topic: '¿Cuaderno? No más.',
-    hook: 'Tu bodega bajo control en 1 toque: fiados, Tasa BCV y WhatsApp.',
-    cover_title: '¿CUADERNO? NO MÁS',
-    caption_tiktok: '¿Todavía anotas fiados en cuaderno? 📒❌\nControla cobranza, Tasa BCV automática y recordatorios por WhatsApp en un solo lugar.\nPrueba 7 días gratis en PulsoPOS.web.app.',
-    hashtags: ['#PulsoPOS', '#AppParaNegocios', '#NegociosVenezuela', '#PagoMovil', '#BodegasVenezuela'],
-    video_url: LATEST_REAL_VIDEO,
-    status: 'waiting_approval',
-    qa_status: 'passed',
-    qa_metrics: { width: 1080, height: 1920, duration: 12.0, sizeMb: 4.8, meanVolumeDb: -16, visualQaPassed: true },
-    duration_seconds: 12.0,
-    created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
-  },
-  {
     id: 'demo-sitcom-7pm',
     series: 'sitcom_gemini',
     schedule_slot: '19:00',
@@ -108,14 +90,14 @@ const DEMO_JOBS = [
     video_url: LATEST_REAL_VIDEO,
     status: 'waiting_approval',
     qa_status: 'passed',
-    qa_metrics: { width: 1080, height: 1920, duration: 61.5, sizeMb: 14.2, meanVolumeDb: -19, visualQaPassed: true },
-    duration_seconds: 61.5,
+    qa_metrics: { width: 1080, height: 1920, duration: 67.5, sizeMb: 12.9, meanVolumeDb: -19, visualQaPassed: true },
+    duration_seconds: 67.5,
     created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
   },
 ];
 
 const DEMO_LOGS = [
-  { id: 1, agent_id: 'director', level: 'info', message: 'Parrilla TikTok activa: 9:00 AM Explicación Pulso · 2:00 PM Anuncio · 7:00 PM Sitcom Gemini', created_at: new Date().toISOString() },
+  { id: 1, agent_id: 'director', level: 'info', message: 'Parrilla TikTok activa: 9:00 AM Explicación Pulso · 7:00 PM Sitcom Gemini (2pm Anuncios en pausa)', created_at: new Date().toISOString() },
   { id: 2, agent_id: 'qa', level: 'success', message: 'QA Visual OK: 1080×1920 verificado, movimiento real y audio nivelado para TikTok', created_at: new Date().toISOString() },
 ];
 
@@ -123,12 +105,12 @@ const TEAM_DIRECTORY = [
   {
     id: 'director',
     name: 'Planificador',
-    role: 'Parrilla TikTok 3x/día',
-    does: 'Organiza los 3 turnos diarios de TikTok (9am Explicación Pulso, 2pm Anuncio Pulso y 7pm Sitcom Gemini).',
+    role: 'Parrilla TikTok 2x/día',
+    does: 'Organiza los 2 turnos diarios activos de TikTok (9am Explicación Pulso y 7pm Sitcom Gemini; anuncios 2pm en pausa).',
     subtasks: [
       { label: '9am · Pulso (26 áreas)', active: true },
-      { label: '2pm · Anuncios (8 spots)', active: true },
       { label: '7pm · Sitcom Gemini', active: true },
+      { label: '2pm · Anuncios (pausa)', active: false },
     ],
   },
   {
@@ -146,11 +128,11 @@ const TEAM_DIRECTORY = [
     id: 'visual',
     name: 'Productor',
     role: 'HyperFrames + 3D',
-    does: 'Renderiza las 3 líneas visuales: Demos iPhone de Pulso, Motion Graphics estilo Apple/Opal y Sitcom 3D Dev × Gemini.',
+    does: 'Renderiza las 2 líneas visuales activas: Demos iPhone de Pulso (9am) y Sitcom 3D Dev × Gemini (7pm).',
     subtasks: [
       { label: 'Demo iPhone 9:16', active: true },
-      { label: 'Motion Graphics 12s', active: true },
       { label: 'Sitcom 3D Gemini', active: true },
+      { label: 'Anuncios 2pm (pausa)', active: false },
     ],
   },
   {
@@ -168,9 +150,9 @@ const TEAM_DIRECTORY = [
     id: 'publicador',
     name: 'Publicador',
     role: 'Solo TikTok',
-    does: 'Prepara vista previa final, portada sugerida y CopyKit en 1 toque para publicar en TikTok a las 9am, 2pm y 7pm VE.',
+    does: 'Prepara vista previa final, portada sugerida y CopyKit en 1 toque para publicar en TikTok a las 9am y 7pm VE.',
     subtasks: [
-      { label: 'TikTok 9am / 2pm / 7pm', active: true },
+      { label: 'TikTok 9am / 7pm', active: true },
       { label: 'CopyKit 1-Tap', active: true },
       { label: 'Auto-limpieza MP4', active: true },
     ],
@@ -718,14 +700,26 @@ export default function App() {
   };
 
   const handleDiscard = async (job) => {
+    const matchingIds = new Set(
+      jobs
+        .filter((j) => j.status !== 'discarded' && (j.id === job.id || (job.episode_id && j.episode_id === job.episode_id)))
+        .map((j) => j.id)
+    );
+    matchingIds.add(job.id);
+    const now = new Date().toISOString();
+
     if (canWriteLive) {
-      await updateDoc(doc(db, 'jobs', job.id), {
-        status: 'discarded',
-        updated_at: new Date().toISOString(),
-      });
+      await Promise.all(
+        Array.from(matchingIds).map((id) =>
+          updateDoc(doc(db, 'jobs', id), {
+            status: 'discarded',
+            updated_at: now,
+          })
+        )
+      );
       return;
     }
-    setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'discarded' } : j)));
+    setJobs((prev) => prev.map((j) => (matchingIds.has(j.id) ? { ...j, status: 'discarded' } : j)));
   };
 
   const handleToggleIdea = async (idea) => {
@@ -923,7 +917,7 @@ export default function App() {
             <div className="login-logo">P</div>
             <h1>Pulso HQ</h1>
             <p className="login-subtitle">
-              Inicia sesión para entrar a tu estudio 3D de TikTok (9am · 2pm · 7pm).
+              Inicia sesión para entrar a tu estudio 3D de TikTok (9am · 7pm).
             </p>
 
             {toast && (
@@ -984,7 +978,7 @@ export default function App() {
           <span className="brand-mark">P</span>
           <span className="hud-brand-text">
             <span className="hud-title">Pulso HQ</span>
-            <span className="hud-subtitle">TikTok · 3 series</span>
+            <span className="hud-subtitle">TikTok · 9am / 7pm</span>
           </span>
           <span className={`conn-dot ${connClass}`} />
         </button>
@@ -1010,7 +1004,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* Selector diario de las 3 Series TikTok (9am · 2pm · 7pm) */}
+      {/* Selector diario de las 2 Series activas de TikTok (9am · 7pm) */}
       <div className="series-bar-wrap">
         <div className="series-segmented" role="tablist" aria-label="Series diarias de TikTok">
           <button
@@ -1020,7 +1014,7 @@ export default function App() {
             className={`series-seg-btn ${activeSeries === 'all' ? 'active' : ''}`}
             onClick={() => handleChangeSeries('all')}
           >
-            <span className="series-seg-slot">3x</span>
+            <span className="series-seg-slot">2x</span>
             <span className="series-seg-name">Todas</span>
           </button>
           {TIKTOK_SERIES.map((series) => (
@@ -1438,7 +1432,7 @@ export default function App() {
               <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
               <div>
                 <strong>Publicador · TikTok</strong>
-                <span>Revisión final · 9am / 2pm / 7pm VE</span>
+                <span>Revisión final · 9am / 7pm VE</span>
               </div>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1572,7 +1566,7 @@ export default function App() {
             <div className="drawer-head">
               <div>
                 <h2>Pulso HQ</h2>
-                <div className="drawer-head-sub">Estudio TikTok · 9am / 2pm / 7pm</div>
+                <div className="drawer-head-sub">Estudio TikTok · 9am / 7pm</div>
               </div>
               <button
                 type="button"

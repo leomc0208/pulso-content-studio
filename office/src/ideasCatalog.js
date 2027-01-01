@@ -1,9 +1,9 @@
-// Catálogo oficial de las 3 series diarias de TikTok (hora Venezuela VE):
+// Catálogo oficial de las series diarias activas de TikTok (hora Venezuela VE):
 // - 9:00 AM · Explicación Pulso (26 áreas reales de Pulso-POS)
-// - 2:00 PM · Anuncio Pulso (spots básicos motion graphics reusables 10–14s)
 // - 7:00 PM · Sitcom Dev × Gemini (comedia 3D tech con Gemini)
+// (2:00 PM · Anuncio Pulso pausado temporalmente — se conserva su catálogo para reactivarlo luego)
 
-export const TIKTOK_SERIES = [
+export const ALL_TIKTOK_SERIES = [
   {
     id: 'pulso_demo',
     slot: '9:00 AM',
@@ -23,9 +23,10 @@ export const TIKTOK_SERIES = [
     shortSlot: '2 PM',
     name: 'Anuncio Pulso',
     shortName: 'Anuncio',
-    format: 'Spot Motion Graphics · 10–14s',
-    description: 'Anuncios cortos y reusables con UI en negro + azul, dato rápido y CTA directo.',
+    format: 'Spot Motion Graphics · 12s',
+    description: 'Anuncios cortos en pausa temporal (listos para reactivar cuando quieras).',
     pillar: 'pulso_ad',
+    paused: true,
     defaultHashtags: ['#PulsoPOS', '#AppParaNegocios', '#NegociosVenezuela', '#PagoMovil', '#EmprendedoresVE'],
   },
   {
@@ -35,14 +36,16 @@ export const TIKTOK_SERIES = [
     shortSlot: '7 PM',
     name: 'Sitcom Gemini',
     shortName: 'Sitcom',
-    format: 'Sitcom 3D Dev × Gemini · ~50–60s',
+    format: 'Sitcom 3D Dev × Gemini · ~60s',
     description: 'Mini-episodios de comedia tech protagonizados por el Dev y Gemini en 3D.',
     pillar: 'sitcom_gemini',
     defaultHashtags: ['#Programacion', '#GeminiAI', '#DevHumor', '#JavaScript', '#TechTikTok'],
   },
 ];
 
-export const SERIES_BY_ID = Object.fromEntries(TIKTOK_SERIES.map((s) => [s.id, s]));
+export const TIKTOK_SERIES = ALL_TIKTOK_SERIES.filter((s) => !s.paused);
+
+export const SERIES_BY_ID = Object.fromEntries(ALL_TIKTOK_SERIES.map((s) => [s.id, s]));
 
 export const IDEA_MODULES = [
   'Clientes y Cobranza',
@@ -278,7 +281,6 @@ export const SITCOM_CATALOG = [
 
 export const ALL_IDEAS_CATALOG = [
   ...IDEAS_CATALOG,
-  ...ADS_CATALOG,
   ...SITCOM_CATALOG,
 ];
 

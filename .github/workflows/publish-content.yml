@@ -1,9 +1,9 @@
-name: Publish Approved Content (3x daily)
+name: Publish Approved Content (2x daily · 9am & 7pm VE)
 
 on:
   schedule:
-    # Publica en las horas acordadas (hora Venezuela UTC-4): 9am, 2pm, 7pm
-    - cron: '0 13,18,23 * * *'
+    # Publica en las horas activas (hora Venezuela UTC-4): 9am y 7pm (2pm anuncios en pausa)
+    - cron: '0 13,23 * * *'
   workflow_dispatch:
     inputs:
       job_id:

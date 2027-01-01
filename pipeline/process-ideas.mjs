@@ -130,7 +130,8 @@ async function dispatchAutoProduction(db) {
     .map((d) => ({ id: d.id, ...d.data() }))
     .filter((it) => {
       const epId = it.episode_id || it.id;
-      return epId && !busyEpisodes.has(epId);
+      const isPausedAd = it.series === 'pulso_ad' || String(epId || '').startsWith('ad-');
+      return epId && !isPausedAd && !busyEpisodes.has(epId);
     })
     .sort((a, b) => {
       const ea = findEpisode(a.episode_id || a.id)?.number ?? 99;
