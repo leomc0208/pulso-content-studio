@@ -2125,6 +2125,21 @@ body,
   color: var(--text-secondary);
 }
 
+.video-pill-schedule {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(48, 209, 88, 0.14);
+  border: 1px solid rgba(48, 209, 88, 0.36);
+  color: #4ade80;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 .video-pill-title {
   font-size: 13.5px;
   font-weight: 700;

@@ -44,6 +44,66 @@ import {
   signOutUser,
 } from './firebaseClient.js';
 
+const VE_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const VE_DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+function buildUploadScheduleMap(allJobs = []) {
+  const nowMs = Date.now();
+  const veNow = new Date(nowMs - 4 * 3600 * 1000);
+  const veYear = veNow.getUTCFullYear();
+  const veMonth = veNow.getUTCMonth();
+  const veDay = veNow.getUTCDate();
+  const veMinutesNow = veNow.getUTCHours() * 60 + veNow.getUTCMinutes();
+
+  const map = {};
+  for (const series of ALL_TIKTOK_SERIES) {
+    const [slotHStr, slotMStr] = String(series.slotCode || '09:00').split(':');
+    const slotHour = Number(slotHStr || 9);
+    const slotMin = Number(slotMStr || 0);
+    const slotPassedToday = veMinutesNow >= slotHour * 60 + slotMin;
+    const startDayOffset = slotPassedToday ? 1 : 0;
+
+    const seenEp = new Set();
+    const queue = allJobs
+      .filter((j) => {
+        if (j.status !== 'approved' || !j.video_url || j.qa_status !== 'passed') return false;
+        if (resolveSeriesId(j) !== series.id) return false;
+        if (j.episode_id) {
+          if (seenEp.has(j.episode_id)) return false;
+          seenEp.add(j.episode_id);
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ta = Date.parse(a.approved_at || a.created_at || 0);
+        const tb = Date.parse(b.approved_at || b.created_at || 0);
+        return ta - tb;
+      });
+
+    queue.forEach((job, idx) => {
+      const dayOffset = startDayOffset + idx;
+      const targetVe = new Date(Date.UTC(veYear, veMonth, veDay + dayOffset, slotHour, slotMin, 0));
+      const dayWord =
+        dayOffset === 0
+          ? 'Hoy'
+          : dayOffset === 1
+            ? 'Mañana'
+            : VE_DAYS[targetVe.getUTCDay()];
+      const dateStr = `${targetVe.getUTCDate()} ${VE_MONTHS[targetVe.getUTCMonth()]}`;
+      const shortDate = `${dayWord} ${dateStr}`;
+      map[job.id] = {
+        pos: idx + 1,
+        total: queue.length,
+        slot: series.slot,
+        shortDate,
+        label: `Cola #${idx + 1} · ${shortDate} · ${series.slot}`,
+        timestampMs: targetVe.getTime() + 4 * 3600 * 1000,
+      };
+    });
+  }
+  return map;
+}
+
 const ACTIVE_AGENT_IDS = ['director', 'guionista', 'visual', 'qa', 'publicador'];
 
 const DEMO_AGENTS = [
@@ -714,21 +774,33 @@ export default function App() {
 
   const handleApprove = async (job) => {
     const seriesInfo = SERIES_BY_ID[resolveSeriesId(job)];
+    const now = new Date().toISOString();
+    const previewMap = buildUploadScheduleMap(
+      jobs.map((j) => (j.id === job.id ? { ...j, status: 'approved', approved_at: now } : j))
+    );
+    const sched = previewMap[job.id];
+    const okMsg = sched
+      ? `Aprobado (${sched.label}): "${job.topic}".`
+      : `Aprobado para TikTok (${seriesInfo.slot}): "${job.topic}".`;
+
     if (canWriteLive) {
       try {
         await updateDoc(doc(db, 'jobs', job.id), {
           status: 'approved',
-          updated_at: new Date().toISOString(),
+          approved_at: now,
+          updated_at: now,
         });
-        setToast(`Aprobado para TikTok (${seriesInfo.slot}): "${job.topic}".`);
+        setToast(okMsg);
         setPublisherJobId(job.id);
       } catch (err) {
         setToast(err?.message || 'No se pudo aprobar el video.');
       }
       return;
     }
-    setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: 'approved' } : j)));
-    setToast(`Aprobado para TikTok (${seriesInfo.slot}): "${job.topic}".`);
+    setJobs((prev) =>
+      prev.map((j) => (j.id === job.id ? { ...j, status: 'approved', approved_at: now } : j))
+    );
+    setToast(okMsg);
   };
 
   const handleDiscard = async (job) => {
@@ -868,16 +940,27 @@ export default function App() {
     (j) => activeSeries === 'all' || resolveSeriesId(j) === activeSeries
   );
 
+  const uploadScheduleMap = buildUploadScheduleMap(allActiveJobs);
+
   const readyRaw = activeJobs.filter(
     (j) => ['waiting_approval', 'approved', 'publishing'].includes(j.status) && Boolean(j.video_url) && j.qa_status === 'passed'
   );
   const seenEpisodes = new Set();
-  const readyVideos = readyRaw.filter((j) => {
-    if (!j.episode_id) return true;
-    if (seenEpisodes.has(j.episode_id)) return false;
-    seenEpisodes.add(j.episode_id);
-    return true;
-  });
+  const readyVideos = readyRaw
+    .filter((j) => {
+      if (!j.episode_id) return true;
+      if (seenEpisodes.has(j.episode_id)) return false;
+      seenEpisodes.add(j.episode_id);
+      return true;
+    })
+    .sort((a, b) => {
+      const sa = uploadScheduleMap[a.id];
+      const sb = uploadScheduleMap[b.id];
+      if (!sa && !sb) return 0;
+      if (!sa) return -1;
+      if (!sb) return 1;
+      return sa.timestampMs - sb.timestampMs;
+    });
 
   const allReadyCountBySeries = Object.fromEntries(
     TIKTOK_SERIES.map((s) => [
@@ -1570,7 +1653,7 @@ export default function App() {
             )}
             {activePublisherJob?.status === 'approved' && (
               <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
-                ✓ Programado para TikTok
+                ✓ {uploadScheduleMap[activePublisherJob.id]?.label || 'Programado para TikTok'}
               </span>
             )}
             {activePublisherJob && (
@@ -1776,6 +1859,7 @@ export default function App() {
                       const sInfo = SERIES_BY_ID[resolveSeriesId(job)] || SERIES_BY_ID.pulso_demo;
                       const isExpanded = Boolean(expandedVideoIds[job.id]);
                       const durText = job.qa_metrics?.duration || job.duration_seconds;
+                      const sched = uploadScheduleMap[job.id];
                       return (
                         <div className={`video-pill-card ${isExpanded ? 'is-expanded' : ''}`} key={job.id}>
                           <button
@@ -1795,6 +1879,11 @@ export default function App() {
                                 {durText && <span className="video-pill-dur">{durText}s</span>}
                               </div>
                               <span className="video-pill-title">{job.topic}</span>
+                              {sched && (
+                                <span className="video-pill-schedule">
+                                  📅 {sched.label}
+                                </span>
+                              )}
                             </div>
                             <span className={`video-pill-toggle ${isExpanded ? 'open' : ''}`}>
                               <span>{isExpanded ? 'Ocultar' : 'Ver'}</span>
@@ -1836,7 +1925,7 @@ export default function App() {
                                 )}
                                 {job.status === 'approved' && (
                                   <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
-                                    ✓ Programado {sInfo.slot}
+                                    ✓ {sched ? sched.label : `Programado ${sInfo.slot}`}
                                   </span>
                                 )}
                                 <button

@@ -53,19 +53,31 @@ async function main() {
     }
 
     const nowMs = Date.now();
-    const due = snap.docs
+    const veHour = (new Date(nowMs).getUTCHours() - 4 + 24) % 24;
+    const preferredSlot = veHour < 13 ? '09:00' : veHour >= 17 ? '19:00' : null;
+
+    const allApproved = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
       .filter((j) => {
         if (!j.video_url) return false;
         if (!j.scheduled_for) return true;
         const t = Date.parse(j.scheduled_for);
         return Number.isNaN(t) || t <= nowMs;
-      })
-      .sort((a, b) => {
-        const ta = a.scheduled_for ? Date.parse(a.scheduled_for) : Date.parse(a.created_at || 0);
-        const tb = b.scheduled_for ? Date.parse(b.scheduled_for) : Date.parse(b.created_at || 0);
-        return ta - tb;
       });
+
+    const slotMatches = preferredSlot
+      ? allApproved.filter((j) => {
+          const slot = j.schedule_slot || (j.series === 'sitcom_gemini' ? '19:00' : j.series === 'pulso_ad' ? '14:00' : '09:00');
+          return slot === preferredSlot;
+        })
+      : allApproved;
+
+    const pool = slotMatches.length > 0 ? slotMatches : allApproved;
+    const due = pool.sort((a, b) => {
+      const ta = Date.parse(a.approved_at || a.created_at || 0);
+      const tb = Date.parse(b.approved_at || b.created_at || 0);
+      return ta - tb;
+    });
 
     if (due.length === 0) {
       console.log('[publish-next] Hay videos aprobados, pero todavía no llega su fecha/hora.');
