@@ -68,7 +68,10 @@ async function main() {
       progress: Math.round(((i + 0.3) / queued.length) * 100),
     });
 
-    const { script: generated, modelUsed } = await generateWithTopGemini(episode, pillar, episode.title);
+    const hasCuratedSeriesSpec = Boolean(episode.sitcom_spec || episode.ad_spec);
+    const { script: generated, modelUsed } = hasCuratedSeriesSpec
+      ? { script: null, modelUsed: 'curated-skill' }
+      : await generateWithTopGemini(episode, pillar, episode.title);
     const payload = mergeEpisodeWithGenerated(episode, pillar, generated, modelUsed);
 
     const hasDir = await fs.access(path.resolve('video-assets/episodes', episode.id)).then(() => true).catch(() => false);
@@ -145,7 +148,8 @@ async function dispatchAutoProduction(db) {
     const epId = item.episode_id || item.id;
     const epObj = findEpisode(epId);
     const seriesId = item.series || epObj?.series || 'pulso_demo';
-    const isSelfContained = seriesId === 'pulso_ad' || seriesId === 'sitcom_gemini';
+    const isSelfContained =
+      seriesId === 'pulso_demo' || seriesId === 'pulso_ad' || seriesId === 'sitcom_gemini';
     if (!isSelfContained) {
       const hasLiveWebm = await fs
         .access(path.resolve('video-assets/episodes', epId, 'demo-flow.webm'))

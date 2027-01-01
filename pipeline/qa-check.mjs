@@ -298,7 +298,7 @@ async function checkMp4(errors, warnings, expectedVoice, stepWindows) {
     errors.push(`Resolución incorrecta: ${video.width}x${video.height} (se esperaba 1080x1920)`);
   }
 
-  if (duration < 6 || duration > 90) {
+  if (duration < 6 || duration > 120) {
     errors.push(`Duración fuera de rango para Short/Reel: ${duration.toFixed(2)}s`);
   }
 

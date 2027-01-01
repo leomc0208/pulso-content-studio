@@ -4,11 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       keep_job_ids:
-        description: 'IDs de jobs a conservar separados por coma (ej. RDTXAVTnQHXXr8N19BAc,yru5NyCltmBUtEt1vGp0)'
-        required: true
+        description: 'IDs de jobs a conservar separados por coma (ej. UnHd3urLh33PSPQKnOQC,YkHWYKtEX6FhtLIGKKSX)'
+        required: false
+        default: ''
         type: string
       reset_old_ideas:
-        description: 'Reiniciar ideas viejas/pausadas para evitar que se auto-reproduzcan'
+        description: 'Compatibilidad: reiniciar/limpiar ideas viejas'
+        required: false
+        type: boolean
+        default: true
+      delete_old_ideas:
+        description: 'Eliminar documentos viejos de la colección ideas en Firestore'
         required: false
         type: boolean
         default: true
@@ -28,9 +34,10 @@ jobs:
         working-directory: pipeline
         run: npm install
 
-      - name: Limpiar jobs antiguos en Firestore
+      - name: Limpiar jobs e ideas antiguos en Firestore
         env:
-          KEEP_JOB_IDS: ${{ inputs.keep_job_ids }}
+          KEEP_JOB_IDS: ${{ inputs.keep_job_ids || '' }}
           RESET_OLD_IDEAS: ${{ inputs.reset_old_ideas == true && 'true' || 'false' }}
+          DELETE_OLD_IDEAS: ${{ inputs.delete_old_ideas == true && 'true' || 'false' }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node pipeline/cleanup-jobs.mjs

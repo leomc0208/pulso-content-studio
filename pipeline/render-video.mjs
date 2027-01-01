@@ -823,6 +823,7 @@ async function buildSitcomGemini(script, enableTts) {
   let html = await fs.readFile(indexPath, 'utf8');
   html = html
     .replaceAll('__TOTAL_DURATION__', String(totalDuration))
+    .replaceAll('__BGM_DURATION__', String(round2(Math.min(totalDuration, 65.5))))
     .replaceAll('__EPISODE_FOOTER__', escapeHtml(spec.footer || `DEV × GEMINI · EP ${String(script.episode_number || 1).padStart(2, '0')}`))
     .replace('__SITCOM_DATA_JSON__', JSON.stringify(payload))
     .replace('<!-- __AUDIO__ -->', audioTags.join('\n'));
@@ -886,6 +887,7 @@ async function buildKineticPulsoDemo(script, enableTts) {
   let html = await fs.readFile(indexPath, 'utf8');
   html = html
     .replaceAll('__TOTAL_DURATION__', String(totalDuration))
+    .replaceAll('__BGM_DURATION__', String(round2(Math.min(totalDuration, 94.5))))
     .replace('__KINETIC_DATA_JSON__', JSON.stringify(payload))
     .replace('<!-- __AUDIO__ -->', audioTags.join('\n'));
   await fs.writeFile(indexPath, html, 'utf8');

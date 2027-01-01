@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       episode_id:
-        description: 'Episodio exacto (ej. abono-parcial)'
+        description: 'Episodio exacto (ej. mod-01-clientes-cartera o sitcom-ep01-vibe-coding-db)'
         required: false
         type: string
       pillar:

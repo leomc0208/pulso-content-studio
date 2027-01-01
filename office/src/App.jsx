@@ -54,9 +54,11 @@ const DEMO_AGENTS = [
   { id: 'publicador', name: 'Publicador', role: 'Solo TikTok', status: 'waiting_approval', current_task: 'Turnos activos: 9am / 7pm VE', progress: 100 },
 ];
 
-// En modo vista previa muestra el último render real verificado
-const LATEST_REAL_VIDEO =
-  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-yru5NyCltmBUtEt1vGp0/render-yru5NyCltmBUtEt1vGp0.mp4';
+// En modo vista previa muestra los últimos videos de referencia aprobados
+const LATEST_DEMO_9AM =
+  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-UnHd3urLh33PSPQKnOQC/render-UnHd3urLh33PSPQKnOQC.mp4';
+const LATEST_SITCOM_7PM =
+  'https://github.com/leomc0208/pulso-content-studio/releases/download/render-YkHWYKtEX6FhtLIGKKSX/render-YkHWYKtEX6FhtLIGKKSX.mp4';
 
 const DEMO_JOBS = [
   {
@@ -64,16 +66,16 @@ const DEMO_JOBS = [
     series: 'pulso_demo',
     schedule_slot: '09:00',
     pillar: 'pulso',
-    episode_id: 'abono-parcial',
-    topic: 'Ep 01 · Cómo registrar un abono parcial',
-    hook: '¿Un cliente te pagó solo parte del fiado? Así lo anotas en 4 segundos.',
-    video_url: LATEST_REAL_VIDEO,
+    episode_id: 'mod-01-clientes-cartera',
+    topic: 'Cap 01 · Clientes y Cartera en Orden',
+    hook: '¿Aún anotas clientes en papeles sueltos y no sabes quién te vence hoy?',
+    video_url: LATEST_DEMO_9AM,
     status: 'waiting_approval',
     qa_status: 'passed',
-    qa_metrics: { width: 1080, height: 1920, duration: 33.2, sizeMb: 9.6, meanVolumeDb: -21, visualQaPassed: true },
+    qa_metrics: { width: 1080, height: 1920, duration: 64.6, sizeMb: 11.2, meanVolumeDb: -20, visualQaPassed: true },
     has_voice: true,
     voice: 'es-VE-SebastianNeural',
-    duration_seconds: 33.2,
+    duration_seconds: 64.6,
     created_at: new Date().toISOString(),
   },
   {
@@ -81,23 +83,23 @@ const DEMO_JOBS = [
     series: 'sitcom_gemini',
     schedule_slot: '19:00',
     pillar: 'sitcom_gemini',
-    episode_id: 'sitcom-ep01-ieee754',
-    topic: 'Ep 01 · 0.1 + 0.2 = 0.30000000000000004',
-    hook: 'Gemini… ¿por qué mi calculadora me está robando en JavaScript?',
-    cover_title: '0.1 + 0.2 EN JS',
-    caption_tiktok: 'Cuando descubres por qué 0.1 + 0.2 no es 0.3 en JavaScript 💀\nGemini explica IEEE 754 y por qué los seniors guardan dinero en centavos.\n¿Qué otro bug quieres en el Ep 02? Te leo 👇',
-    hashtags: ['#Programacion', '#GeminiAI', '#JavaScript', '#DevHumor', '#TechTikTok'],
-    video_url: LATEST_REAL_VIDEO,
+    episode_id: 'sitcom-ep16-cache-css',
+    topic: 'Ep 16 · 2 horas arreglando un botón (era caché)',
+    hook: 'Gemini… llevo dos horas peleando con un botón y se niega a ponerse azul.',
+    cover_title: '2 HORAS POR CACHÉ',
+    caption_tiktok: 'Dos horas reescribiendo CSS, borrando node_modules y culpando a Chrome… y era caché 💀\n¿A quién no le ha pasado? Comenta 👇',
+    hashtags: ['#Programacion', '#Frontend', '#CSS', '#GeminiAI', '#DevHumor'],
+    video_url: LATEST_SITCOM_7PM,
     status: 'waiting_approval',
     qa_status: 'passed',
-    qa_metrics: { width: 1080, height: 1920, duration: 67.5, sizeMb: 12.9, meanVolumeDb: -19, visualQaPassed: true },
-    duration_seconds: 67.5,
+    qa_metrics: { width: 1080, height: 1920, duration: 64.0, sizeMb: 12.1, meanVolumeDb: -19, visualQaPassed: true },
+    duration_seconds: 64.0,
     created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
   },
 ];
 
 const DEMO_LOGS = [
-  { id: 1, agent_id: 'director', level: 'info', message: 'Parrilla TikTok activa: 9:00 AM Explicación Pulso · 7:00 PM Sitcom Gemini (2pm Anuncios en pausa)', created_at: new Date().toISOString() },
+  { id: 1, agent_id: 'director', level: 'info', message: 'Parrilla TikTok activa: 9:00 AM Explicación Pulso (10 módulos) · 7:00 PM Sitcom Dev × IA (16 eps)', created_at: new Date().toISOString() },
   { id: 2, agent_id: 'qa', level: 'success', message: 'QA Visual OK: 1080×1920 verificado, movimiento real y audio nivelado para TikTok', created_at: new Date().toISOString() },
 ];
 
@@ -108,8 +110,8 @@ const TEAM_DIRECTORY = [
     role: 'Parrilla TikTok 2x/día',
     does: 'Organiza los 2 turnos diarios activos de TikTok (9am Explicación Pulso y 7pm Sitcom Gemini; anuncios 2pm en pausa).',
     subtasks: [
-      { label: '9am · Pulso (26 áreas)', active: true },
-      { label: '7pm · Sitcom Gemini', active: true },
+      { label: '9am · Pulso (10 módulos)', active: true },
+      { label: '7pm · Sitcom IA (16 eps)', active: true },
       { label: '2pm · Anuncios (pausa)', active: false },
     ],
   },
@@ -117,9 +119,9 @@ const TEAM_DIRECTORY = [
     id: 'guionista',
     name: 'Guionista',
     role: 'Guiones + Hooks',
-    does: 'Redacta guiones autocontenidos, ganchos de retención de 1 segundo, portadas y copies optimizados para TikTok.',
+    does: 'Redacta guiones autocontenidos siguiendo las skills pulso-9am-demo-style y sitcom-dev-gemini-style.',
     subtasks: [
-      { label: 'Gemini Prompts', active: true },
+      { label: 'Skills oficiales', active: true },
       { label: 'Hooks TikTok 1s', active: true },
       { label: 'Copy + 5 Hashtags', active: true },
     ],
@@ -128,10 +130,10 @@ const TEAM_DIRECTORY = [
     id: 'visual',
     name: 'Productor',
     role: 'HyperFrames + 3D',
-    does: 'Renderiza las 2 líneas visuales activas: Demos iPhone de Pulso (9am) y Sitcom 3D Dev × Gemini (7pm).',
+    does: 'Renderiza las 2 líneas visuales activas: Demos Cinéticos de Pulso (9am) y Sitcom 3D Dev × IA (7pm).',
     subtasks: [
-      { label: 'Demo iPhone 9:16', active: true },
-      { label: 'Sitcom 3D Gemini', active: true },
+      { label: 'Demo Cinético 9:16', active: true },
+      { label: 'Sitcom 3D · Dev × IA', active: true },
       { label: 'Anuncios 2pm (pausa)', active: false },
     ],
   },
@@ -171,45 +173,70 @@ const STATUS_LABEL = {
 };
 
 const MARKETING_FALLBACKS = {
-  'abono-parcial': {
-    cover_title: 'ABONO EN 4 SEG',
-    caption_tiktok: 'Cómo registrar un abono parcial con Pago Móvil y tasa BCV en segundos. 💸\nCalcula bolívares exactos, guarda el saldo y suma directo a Caja sin calculadora.\nComenta PULSO si quieres probarlo o entra a PulsoPOS.web.app.',
-    hashtags: ['#PulsoPOS', '#PagoMovil', '#TasaBCV', '#NegociosVenezuela', '#PuntoDeVenta'],
-  },
-  'nuevo-cliente': {
+  'mod-01-clientes-cartera': {
     cover_title: 'CLIENTES EN ORDEN',
-    caption_tiktok: 'Control de fiados en Venezuela: registra tus clientes con WhatsApp y cédula en segundos. 📇\nOlvídate de hojas sueltas o números perdidos.\nComenta PULSO o pruébalo gratis en PulsoPOS.web.app. ¿Dónde anotas tus clientes hoy?',
-    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#SistemaDeVentas', '#NegociosVenezuela', '#BodegasVenezuela'],
-  },
-  'recordatorios-whatsapp': {
-    cover_title: 'COBRA POR WHATSAPP',
-    caption_tiktok: 'Cobranza por WhatsApp para bodegas y comercios en Venezuela: manda el aviso en 1 toque. 📲\nFiltra quién venció o vence hoy y envía el mensaje listo sin pena.\nComenta PULSO o entra a PulsoPOS.web.app.',
-    hashtags: ['#PulsoPOS', '#Cobranza', '#WhatsAppBusiness', '#NegociosVenezuela', '#ComerciosVenezuela'],
-  },
-  'liquidar-deuda': {
-    cover_title: 'LIQUIDA EN 1 TOQUE',
-    caption_tiktok: 'Control de fiados: liquida una deuda completa en 1 toque y cuadra tu Caja al instante. ✅\nEl cliente pasa a Al Día y el monto suma directo en Cobrado Hoy.\nComenta PULSO o pruébalo en PulsoPOS.web.app.',
-    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#PuntoDeVenta'],
-  },
-  'historial-abonos': {
-    cover_title: 'HISTORIAL DE FIADOS',
-    caption_tiktok: 'Control de fiados en Venezuela: mira cada abono de un cliente sin buscar en cuadernos. 📒❌\nTotal abonado, fecha y saldo pendiente exacto al instante.\nPruébalo en PulsoPOS.web.app. ¿Todavía anotas en cuaderno o Excel? Te leo 👇',
+    caption_tiktok: 'Control de clientes y fiados en Venezuela: adiós a hojas sueltas y cuentas perdidas. 📇\nCrea fichas con WhatsApp +58, filtra Vencidos u Hoy y revisa saldos en $ y Bs. al instante.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
     hashtags: ['#PulsoPOS', '#ControlDeFiados', '#Cobranza', '#NegociosVenezuela', '#BodegasVenezuela'],
   },
-  'filtros-cobranza': {
-    cover_title: 'QUIÉN TE DEBE HOY',
-    caption_tiktok: 'Sistema de cobranza para comercios: mira en segundos quién venció y quién vence hoy. 🎯\nEmpieza tu día cobrando primero lo urgente sin revisar listas eternas.\nComenta PULSO o entra a PulsoPOS.web.app.',
-    hashtags: ['#PulsoPOS', '#Cobranza', '#ControlDeFiados', '#NegociosVenezuela', '#EmprendedoresVenezuela'],
+  'mod-02-fiados-abonos': {
+    cover_title: 'FIADOS Y ABONOS',
+    caption_tiktok: 'Control de fiados y Pago Móvil en Venezuela: registra abonos, historial y liquidaciones en segundos. 💸\nBs. exactos a tasa BCV, cero discusiones y cierre directo en tu caja.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#PagoMovil', '#NegociosVenezuela', '#PuntoDeVenta'],
+  },
+  'mod-03-cobranza-whatsapp': {
+    cover_title: 'COBRA POR WHATSAPP',
+    caption_tiktok: 'Cobranza por WhatsApp para bodegas en Venezuela: cobra a tiempo sin pena. 📲\nFiltra vencidos, dispara el mensaje con $/Bs. BCV en 1 toque y suma directo a caja.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#Cobranza', '#WhatsAppBusiness', '#NegociosVenezuela', '#ComerciosVenezuela'],
+  },
+  'mod-04-ventas-tickets': {
+    cover_title: 'VENTAS Y TICKETS',
+    caption_tiktok: 'Sistema de ventas POS en tu celular: cobra en hora pico sin calculadora ni impresora. 🧾\nTotal exacto en $ y Bs. BCV y ticket profesional directo a WhatsApp en 1 toque.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#PuntoDeVenta', '#TasaBCV', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'mod-05-fiado-entregas': {
+    cover_title: 'FIADOS Y ENTREGAS',
+    caption_tiktok: 'Ventas fiadas y entregas parciales para comercios en Venezuela: cero confusiones en el mostrador. 📦\nFecha acordada de pago, progreso 1/3 → 3/3 y comprobante directo por WhatsApp.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#ControlDeFiados', '#SistemaDeVentas', '#NegociosVenezuela', '#ComerciosVenezuela'],
+  },
+  'mod-06-bcv-pago-movil': {
+    cover_title: 'BCV Y PAGO MÓVIL',
+    caption_tiktok: 'Tasa BCV automática y datos de Pago Móvil en 1 toque para negocios en Venezuela. 🇻🇪\nNadie modifica tu tasa sin PIN y nunca más buscas tu cédula en el chat.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#TasaBCV', '#PagoMovil', '#NegociosVenezuela', '#EmprendedoresVenezuela'],
+  },
+  'mod-07-antifraude-conciliacion': {
+    cover_title: 'PAGO MÓVIL SEGURO',
+    caption_tiktok: 'Pago Móvil anti-estafa en Venezuela: bloquea capturas repetidas en milisegundos. 🛡️\nSube tu Excel o CSV del banco y concilia todo el día en segundos.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#PagoMovil', '#Cobranza', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'mod-08-inventario-rapido': {
+    cover_title: 'INVENTARIO RÁPIDO',
+    caption_tiktok: 'Control de inventario desde tu celular en Venezuela: foto, escáner de barras e importación Excel. 📦\nMira tu ganancia real y tus precios actualizados en $ y Bs. BCV.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#Inventario', '#PuntoDeVenta', '#NegociosVenezuela', '#LicoreriasVenezuela'],
+  },
+  'mod-09-reposicion-mermas': {
+    cover_title: 'STOCK Y PROVEEDORES',
+    caption_tiktok: 'Inventario inteligente para bodegas en Venezuela: Por Reponer, pedidos WA y mermas reales. 📊\nEvita quedarte sin aceite o harina y descubre qué producto deja más ganancia.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#Inventario', '#WhatsAppBusiness', '#NegociosVenezuela', '#BodegasVenezuela'],
+  },
+  'mod-10-caja-pulsi-negocio': {
+    cover_title: 'CAJA, PIN Y PULSI IA',
+    caption_tiktok: 'Cierre de caja e inteligencia artificial para tu negocio en Venezuela. 🤖\nRegistra gastos, protege con PIN, pregúntale a Pulsi cuánto vendiste y personaliza tus recibos.\nComenta PULSO o prueba 7 días gratis en PulsoPOS.web.app.',
+    hashtags: ['#PulsoPOS', '#CierreDeCaja', '#PuntoDeVenta', '#NegociosVenezuela', '#ComerciosVenezuela'],
   },
   'ad-cuaderno-no-mas': {
     cover_title: '¿CUADERNO? NO MÁS',
     caption_tiktok: '¿Todavía llevas los fiados en cuaderno? 📒❌\nFiados, Tasa BCV automática y recordatorios por WhatsApp en un solo toque.\nPrueba 7 días gratis en PulsoPOS.web.app.',
     hashtags: ['#PulsoPOS', '#AppParaNegocios', '#NegociosVenezuela', '#PagoMovil', '#BodegasVenezuela'],
   },
-  'sitcom-ep01-ieee754': {
-    cover_title: '0.1 + 0.2 EN JS',
-    caption_tiktok: '¿Por qué 0.1 + 0.2 da 0.30000000000000004 en JavaScript? 💀\nGemini lo explica en 60 segundos y te cuenta por qué los seniors guardan dinero en centavos.\n¿Qué bug quieres en el Ep 02? 👇',
-    hashtags: ['#Programacion', '#GeminiAI', '#JavaScript', '#DevHumor', '#TechTikTok'],
+  'sitcom-ep01-vibe-coding-db': {
+    cover_title: 'VIBE CODING = DROP DB',
+    caption_tiktok: 'Cuando haces vibe coding sin leer el diff y pides "solo centra este botón" 💀🔥\nSpoiler: la base de datos ya no existe.\n¿Qué es lo más loco que te hizo una IA programando? 👇',
+    hashtags: ['#Programacion', '#GeminiAI', '#InteligenciaArtificial', '#DevHumor', '#TechTikTok'],
+  },
+  'sitcom-ep16-cache-css': {
+    cover_title: '2 HORAS POR CACHÉ',
+    caption_tiktok: 'Dos horas reescribiendo CSS, borrando node_modules y culpando a Chrome… y era caché 💀\n¿A quién no le ha pasado? Comenta 👇',
+    hashtags: ['#Programacion', '#Frontend', '#CSS', '#GeminiAI', '#DevHumor'],
   },
 };
 
@@ -523,7 +550,7 @@ export default function App() {
   const [expandedVideoIds, setExpandedVideoIds] = useState({});
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newSeries, setNewSeries] = useState('pulso_demo');
-  const [newEpisode, setNewEpisode] = useState('abono-parcial');
+  const [newEpisode, setNewEpisode] = useState('mod-01-clientes-cartera');
   const [newTopic, setNewTopic] = useState('');
   const [isLiveSynced, setIsLiveSynced] = useState(false);
 
@@ -821,8 +848,8 @@ export default function App() {
           hashtags: seriesInfo.defaultHashtags,
           status: 'waiting_approval',
           qa_status: 'passed',
-          qa_metrics: { width: 1080, height: 1920, duration: seriesInfo.id === 'pulso_ad' ? 12 : 35, visualQaPassed: true },
-          video_url: LATEST_REAL_VIDEO,
+          qa_metrics: { width: 1080, height: 1920, duration: seriesInfo.id === 'pulso_ad' ? 12 : seriesInfo.id === 'sitcom_gemini' ? 60 : 65, visualQaPassed: true },
+          video_url: seriesInfo.id === 'sitcom_gemini' ? LATEST_SITCOM_7PM : LATEST_DEMO_9AM,
           created_at: new Date().toISOString(),
         },
         ...prev,

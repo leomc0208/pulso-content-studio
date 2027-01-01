@@ -93,14 +93,14 @@ PASOS VISUALES REALES EN PANTALLA:
 ${stepSummary || 'Hook -> Abrir pantalla -> Acción principal -> Resultado en vivo -> CTA'}
 
 OBJETIVO:
-- Formato por CAPÍTULOS (ej. "CAP 01 · Cómo liquidar una deuda").
-- Arranca en los primeros 2 segundos con un **ejemplo concreto de la vida cotidiana** en una bodega/abasto/licorería en Venezuela (ej: "Llega Carlos con $32.50 en efectivo para saldar toda su cuenta...", "Son las 8pm y Doña Rosa te pregunta cuánto te debe..."), y muestra **paso a paso cómo Pulso lo resuelve** en la pantalla real.
-- Que el video se entienda 100% SOLO (autocontenido), SIN detenerte a explicar funciones que tienen su propio video en la serie.
+- Formato de **10 CAPÍTULOS por módulo** (ej. "CAP 01 · Clientes y Cartera en Orden"): cada video es denso en valor y cubre TODO su módulo con fluidez.
+- Arranca en los primeros 2 segundos con un **ejemplo concreto de la vida cotidiana** en una bodega/abasto/licorería en Venezuela (ej: "Llega Carlos con $32.50 en efectivo para saldar toda su cuenta...", "Son las 6pm y Doña Rosa te pregunta cuánto te debe..."), y muestra **cómo Pulso resuelve todo el módulo paso a paso**.
+- Que el video se entienda 100% SOLO (autocontenido), SIN detenerte a explicar módulos que tienen su propio capítulo.
 - Cada paso debe sonar CONECTADO con el anterior usando transiciones naturales ("Mira lo que pasa...", "En un toque...", "Y listo, al instante...").
 - Subtítulo corto por paso (máx. 10 palabras) y palabra clave a resaltar.
-- CTA final hablado y escrito claro que mencione PulsoPOS.web.app (NO digas "link en bio" ni "modo demo 1-tap"). Usa: "${pillar.cta}".
+- Cierre obligatorio hablado y escrito: "Así de simple dominas <área> en Pulso. Tienes 7 días de prueba gratis en PulsoPOS.web.app, después eliges si pagas tu plan para seguir usándolo." (NO digas "link en bio" ni "modo demo 1-tap"). Usa: "${pillar.cta}".
 - "chapter_label": etiqueta corta de capítulo (ej: "CAP 01").
-- "cover_title": 3 o 4 palabras cortas en MAYÚSCULAS para la portada 3:4 de TikTok (ej: "CÓMO LIQUIDAR UNA DEUDA", "COBRA POR WHATSAPP").
+- "cover_title": 3 o 4 palabras cortas en MAYÚSCULAS para la portada 3:4 de TikTok (ej: "CLIENTES EN ORDEN", "COBRA POR WHATSAPP").
 - Copies nativos optimizados para marketing en Venezuela:
   * "caption_tiktok": 3 líneas cortas. Línea 1 (máx 90 chars) con keyword SEO real (control de fiados, tasa BCV, Pago Móvil, bodega, licorería o sistema de ventas). Línea 2 con resultado concreto. Línea 3 con CTA doble: comenta "PULSO" + menciona PulsoPOS.web.app (sin https://).
   * "caption_instagram": copy cercano con resultado claro + PulsoPOS.web.app (link en perfil).
@@ -231,7 +231,7 @@ async function main() {
   if (!episode && requestedPillar === 'pulso_ad') {
     episode = findEpisode('ad-cuaderno-no-mas');
   } else if (!episode && requestedPillar === 'sitcom_gemini') {
-    episode = findEpisode('sitcom-ep01-ieee754');
+    episode = findEpisode('sitcom-ep01-vibe-coding-db');
   }
   if (!episode) {
     episode = pickNextEpisode(new Date().getUTCDate() + new Date().getUTCHours());
