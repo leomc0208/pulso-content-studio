@@ -9,10 +9,13 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { logEvent, updateAgent, updateJob } from './firebase.mjs';
 import { uploadRenderToGitHubRelease } from './media-github.mjs';
+import { findEpisode } from './episodes.mjs';
+import { buildKineticSpecForEpisode } from './pulso-kinetic-catalog.mjs';
 
 const execFileAsync = promisify(execFile);
 
 const scriptPath = process.env.SCRIPT_IN || path.resolve('renders/script.json');
+const kineticTemplateDir = path.resolve('video-templates/pulso-demo-kinetic');
 const liveTemplateDir = path.resolve('video-templates/pulso-demo-live');
 const demoTemplateDir = path.resolve('video-templates/pulso-demo-iphone');
 const adOpalTemplateDir = path.resolve('video-templates/pulso-ad-opal');
@@ -827,6 +830,68 @@ async function buildSitcomGemini(script, enableTts) {
   return totalDuration;
 }
 
+async function buildKineticPulsoDemo(script, enableTts) {
+  await fs.rm(workDir, { recursive: true, force: true });
+  await fs.cp(kineticTemplateDir, workDir, { recursive: true });
+  const assetsDir = path.join(workDir, 'assets');
+  const episode = findEpisode(script.episode_id) || null;
+  const spec = buildKineticSpecForEpisode(episode, script);
+
+  let cursor = 0.25;
+  const timedScenes = [];
+  const audioTags = [];
+
+  for (let i = 0; i < (spec.scenes || []).length; i++) {
+    const sc = spec.scenes[i];
+    const id = `scene-${String(i + 1).padStart(2, '0')}`;
+    let sceneDur = Number(sc.duration || 8.0);
+    let words = [];
+
+    if (enableTts && sc.speech) {
+      const seg = await synthesizeSegmentWithVoice(id, sc.speech, assetsDir, sceneDur, ttsVoice, '+4%');
+      sceneDur = round2(Math.max(sc.type === 'outro' ? 7.8 : 6.0, seg.audioDuration + 0.55));
+      words = seg.words || [];
+      audioTags.push(
+        `      <audio id="${id}" class="clip" src="${seg.src}" data-start="${round2(cursor)}" data-duration="${seg.audioDuration}" data-volume="1.0" data-track-index="2"></audio>`
+      );
+    }
+
+    // SFX táctiles relativos al inicio de la escena
+    (sc.sfx || []).forEach((fx, fi) => {
+      const sfxStart = round2(cursor + Number(fx.at || 0));
+      if (sfxStart < cursor + sceneDur - 0.1) {
+        audioTags.push(
+          `      <audio id="${id}-sfx-${fi}" class="clip" src="assets/sfx/${escapeHtml(fx.file)}" data-start="${sfxStart}" data-duration="0.7" data-volume="${fx.volume ?? 0.4}" data-track-index="3"></audio>`
+        );
+      }
+    });
+
+    timedScenes.push({
+      ...sc,
+      start: round2(cursor),
+      duration: round2(sceneDur),
+      words,
+    });
+    cursor = round2(cursor + sceneDur + 0.12);
+  }
+
+  const totalDuration = round2(Math.max(20, cursor + 0.45));
+  const payload = {
+    chapterNum: spec.chapterNum || script.episode_number || 1,
+    sectionLabel: spec.sectionLabel || 'PULSO-POS',
+    scenes: timedScenes,
+  };
+
+  const indexPath = path.join(workDir, 'index.html');
+  let html = await fs.readFile(indexPath, 'utf8');
+  html = html
+    .replaceAll('__TOTAL_DURATION__', String(totalDuration))
+    .replace('__KINETIC_DATA_JSON__', JSON.stringify(payload))
+    .replace('<!-- __AUDIO__ -->', audioTags.join('\n'));
+  await fs.writeFile(indexPath, html, 'utf8');
+  return totalDuration;
+}
+
 async function main() {
   const script = JSON.parse(await fs.readFile(scriptPath, 'utf8'));
   const shouldRender = process.env.SKIP_RENDER !== 'true';
@@ -858,28 +923,9 @@ async function main() {
     renderMode = 'sitcom 3D Dev × Gemini (7pm)';
     totalDuration = await buildSitcomGemini(script, enableTts);
   } else {
-    const episodeAssets = path.resolve('video-assets/episodes', script.episode_id || '');
-    hasReal = await exists(episodeAssets);
-    let meta = null;
-    let liveVideoPath = null;
-    if (hasReal) {
-      const metaPath = path.join(episodeAssets, 'meta.json');
-      if (await exists(metaPath)) {
-        meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
-        const candidate = path.join(episodeAssets, meta.live_video_file || 'demo-flow.webm');
-        if (meta.has_live_video && (await exists(candidate))) {
-          liveVideoPath = candidate;
-        }
-      }
-    }
-    hasLiveVideo = Boolean(liveVideoPath);
-    renderMode = hasLiveVideo ? 'híbrida en vivo' : hasReal ? 'iPhone real' : 'plantilla base';
-
-    totalDuration = hasLiveVideo
-      ? await buildLiveHybridDemo(script, shouldRender, enableTts, meta, liveVideoPath)
-      : hasReal
-        ? await buildIphoneDemo(script, shouldRender, enableTts)
-        : await buildFallbackTemplate(script);
+    renderMode = 'demo cinético Pulso-POS (9am)';
+    hasReal = true;
+    totalDuration = await buildKineticPulsoDemo(script, enableTts);
   }
 
   if (!shouldRender) {

@@ -482,26 +482,26 @@ export const SITCOM_EPISODES = [
     pillar: 'sitcom_gemini',
     module: 'Temporada 1 · Bugs Clásicos',
     title: 'En mi máquina sí funciona',
-    context: 'Todo corre perfecto en local pero explota en el servidor; Gemini descubre el .env faltante.',
+    context: 'Todo corre perfecto en local pero explota en producción; Gemini destapa el .env y el localhost hardcodeado.',
     cover_title: 'EN MI PC SÍ CORRE',
-    hook: 'Gemini… en mi laptop funciona perfecto, pero en producción explotó.',
+    hook: 'Gemini… en mi laptop corre como Ferrari, pero en producción explotó.',
     cta: '¿Te ha pasado con el .env? Comenta 👇',
-    caption_tiktok: '"En mi máquina sí funciona" — el clásico que nunca falla en producción 💀\nGemini descubre por qué tronó el servidor en 3 segundos.\n¿Qué bug quieres en el Ep 03? 👇',
+    caption_tiktok: '"En mi máquina sí funciona" — el clásico que nunca falla en producción 💀\nGemini destapa en 5 segundos por qué tronó el servidor.\n¿Qué bug quieres ver en el Ep 03? Te leo 👇',
     hashtags: ['#Programacion', '#GeminiAI', '#DevOps', '#DevHumor', '#TechTikTok'],
     sitcom_spec: {
       footer: 'DEV × GEMINI · EP 02',
       screens: [
         {
-          id: 'code-1',
+          id: 'local-ok',
           title: 'localhost:3000',
           html: `
             <div class="console-big">GET /api/ventas</div>
-            <div class="alert-box success">200 OK · 14ms ✓</div>
-            <div class="console-sub">En mi laptop: perfecto.</div>
+            <div class="alert-box success">200 OK · 12ms ✓</div>
+            <div class="console-sub">En mi laptop: una joya.</div>
           `,
         },
         {
-          id: 'prod-err',
+          id: 'prod-boom',
           title: 'production.server.log',
           html: `
             <div class="console-big">POST /api/ventas</div>
@@ -510,72 +510,425 @@ export const SITCOM_EPISODES = [
           `,
         },
         {
-          id: 'env-fix',
-          title: '.env.production',
+          id: 'gitignore',
+          title: '.gitignore',
           html: `
-            <div class="code-line"><span class="code-ln">1</span><span><span class="kw">DB_URL</span>=<span class="str">"conectado ✓"</span></span></div>
-            <div class="code-line"><span class="code-ln">2</span><span><span class="kw">API_KEY</span>=<span class="str">"cargada ✓"</span></span></div>
-            <div class="alert-box success">Deploy 200 OK ✓</div>
+            <div class="code-line"><span class="code-ln">1</span><span>node_modules/</span></div>
+            <div class="code-line"><span class="code-ln">2</span><span><span class="num">.env</span>  <span class="str">// secreto ultra oculto</span></span></div>
+            <div class="code-line"><span class="code-ln">3</span><span><span class="fn">fetch</span>(<span class="str">"http://localhost:3000"</span>)</span></div>
+          `,
+        },
+        {
+          id: 'env-fix',
+          title: 'production · Deploy',
+          html: `
+            <div class="code-line"><span class="code-ln">1</span><span><span class="kw">API_KEY</span>=<span class="str">"cargada ✓"</span></span></div>
+            <div class="code-line"><span class="code-ln">2</span><span><span class="kw">API_URL</span>=<span class="str">"https://api.prod.app"</span></span></div>
+            <div class="alert-box success">200 OK · Producción viva ✓</div>
           `,
         },
       ],
       lines: [
-        { speaker: 'dev', camera: 'wide', screen: 'code-1', emotion: 'confused', text: 'Gemini… en mi laptop funciona perfecto.', speech: 'Yéminai, en mi laptop funciona perfecto.', duration: 2.8 },
-        { speaker: 'gemini', camera: 'gemini', screen: 'prod-err', emotion: 'smug', text: 'Qué bien. ¿Entonces mandamos tu laptop al cliente?', speech: 'Qué bien. ¿Entonces mandamos tu laptop por encomienda al cliente?', duration: 3.6 },
-        { speaker: 'dev', camera: 'dev_shocked', screen: 'prod-err', emotion: 'shocked', text: '¡Me dio error 500 en producción! ¡Yo no toqué nada!', speech: '¡Me dio error quinientos en producción! ¡Y yo no toqué nada!', duration: 3.5 },
-        { speaker: 'gemini', camera: 'screen', screen: 'prod-err', emotion: 'neutral', text: 'Mira la línea 3: API_KEY is undefined.', speech: 'Mira la consola: API KEY es undefined.', duration: 3.0 },
-        { speaker: 'dev', camera: 'dev', screen: 'prod-err', emotion: 'confused', text: 'Pero sí está en mi archivo .env…', speech: 'Pero si yo la puse en mi archivo punto env.', duration: 2.8 },
-        { speaker: 'gemini', camera: 'gemini_high', screen: 'prod-err', emotion: 'smug', text: 'Claro. El archivo que pusiste en .gitignore.', speech: 'Claro. El archivo que pusiste en punto git ignore.', duration: 3.2 },
-        { speaker: 'dev', camera: 'dev_shocked', screen: 'env-fix', emotion: 'shocked', text: 'Ah… olvidé subir las variables al servidor.', speech: 'Ah... olvidé cargar las variables en el servidor.', duration: 3.1 },
-        { speaker: 'gemini', camera: 'wide', screen: 'env-fix', emotion: 'happy', text: 'Ya está. Y para la próxima, usa Docker.', speech: 'Listo, ya levantó. Y para la próxima, usa Docker.', duration: 3.4 },
+        { speaker: 'dev', camera: 'wide', screen: 'local-ok', emotion: 'neutral', text: 'Gemini… en mi laptop la app vuela. Doce milisegundos.', speech: 'Yéminai, en mi laptop la app vuela. Doce milisegundos.', duration: 3.6 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'local-ok', emotion: 'smug', text: 'Espectacular. ¿Y en producción cómo va?', speech: 'Espectacular. ¿Y en producción cómo va?', duration: 2.8 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'prod-boom', emotion: 'shocked', text: '¡Explotó todo! Error 500. ¡Pero si yo no toqué nada!', speech: '¡Explotó todo! Error quinientos. ¡Pero si yo no toqué nada!', duration: 3.8 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'prod-boom', emotion: 'smug', text: 'Qué buena excusa. ¿Entonces le enviamos tu laptop al cliente por delivery?', speech: 'Qué buena excusa. ¿Entonces le enviamos tu laptop al cliente por delivery?', duration: 4.2 },
+        { speaker: 'dev', camera: 'dev', screen: 'prod-boom', emotion: 'confused', text: 'No te burles, mira: en mi PC funciona perfecto.', speech: 'No te burles, mira: en mi PC funciona perfecto.', duration: 3.1 },
+        { speaker: 'gemini', camera: 'screen', screen: 'prod-boom', emotion: 'neutral', text: 'A ver… línea 1 del log: API_KEY is undefined.', speech: 'A ver... línea uno del log: API KEY es undefined.', duration: 3.5 },
+        { speaker: 'dev', camera: 'dev', screen: 'gitignore', emotion: 'confused', text: '¡Imposible! Yo la guardé en mi archivo .env.', speech: '¡Imposible! Yo la guardé en mi archivo punto env.', duration: 3.2 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'gitignore', emotion: 'smug', text: 'Claro. El mismo .env que pusiste en .gitignore… y nunca subiste al servidor.', speech: 'Claro. El mismo punto env que pusiste en git ignore... y nunca subiste al servidor.', duration: 4.6 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'gitignore', emotion: 'shocked', text: 'Bueno… eso se arregla rápido. Ya la cargo.', speech: 'Bueno... eso se arregla rápido. Ya la cargo.', duration: 2.8 },
+        { speaker: 'gemini', camera: 'screen', screen: 'gitignore', emotion: 'smug', text: 'Espera. En la línea 3 llamaste a "http://localhost:3000" en producción.', speech: 'Espera. En la línea tres llamaste a localhost tres mil en producción.', duration: 4.4 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'gitignore', emotion: 'shocked', text: '¡¿Cómo?! ¡Eso era solo para probar ayer!', speech: '¡¿Cómo?! ¡Eso era solo para probar ayer!', duration: 2.8 },
+        { speaker: 'gemini', camera: 'screen', screen: 'env-fix', emotion: 'happy', text: 'Listo. Variables cargadas, URL real y producción viva.', speech: 'Listo. Variables cargadas, URL real y producción viva.', duration: 3.6 },
+        { speaker: 'dev', camera: 'wide', screen: 'env-fix', emotion: 'neutral', text: 'Uff, gracias Gemini. Casi pierdo el cliente.', speech: 'Uff, gracias Yéminai. Casi pierdo el cliente.', duration: 2.9 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'env-fix', emotion: 'happy', text: 'De nada. Igual ve empacando tu laptop… por si acaso.', speech: 'De nada. Igual ve empacando tu laptop... por si acaso.', duration: 3.6 },
+      ],
+    },
+  },
+  {
+    id: 'sitcom-ep03-null-undefined-nan',
+    number: 3,
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    module: 'Temporada 1 · Bugs Clásicos',
+    title: 'typeof NaN === "number"',
+    context: 'El Dev prueba locuras de JavaScript en vivo y Gemini intenta defenderlo hasta que se rinde.',
+    cover_title: 'JAVASCRIPT SIN LÓGICA',
+    hook: 'Gemini… JavaScript acaba de decirme que "No es un Número" SÍ es un número.',
+    cta: '¿Cuál es el bug más loco de JS? Comenta 👇',
+    caption_tiktok: 'Cuando JavaScript te dice que "Not a Number" es tipo number 💀\nY espera a ver qué pasa con "5" + 3 vs "5" - 3.\n¿Qué bug quieres en el próximo episodio? 👇',
+    hashtags: ['#Programacion', '#JavaScript', '#GeminiAI', '#DevHumor', '#TechTikTok'],
+    sitcom_spec: {
+      footer: 'DEV × GEMINI · EP 03',
+      screens: [
+        {
+          id: 'nan-1',
+          title: 'JavaScript Console',
+          html: `
+            <div class="console-big">&gt; <span class="kw">typeof</span> <span class="num">NaN</span></div>
+            <div class="alert-box error">"number" 🤔</div>
+            <div class="console-sub">NaN = Not a Number</div>
+          `,
+        },
+        {
+          id: 'nan-2',
+          title: 'JavaScript Console',
+          html: `
+            <div class="console-big"><span class="num">NaN</span> === <span class="num">NaN</span></div>
+            <div class="alert-box error">→ false 💀</div>
+            <div class="console-sub">Ni él mismo se reconoce.</div>
+          `,
+        },
+        {
+          id: 'str-math',
+          title: 'JavaScript Console',
+          html: `
+            <div class="code-line"><span class="code-ln">1</span><span><span class="str">"5"</span> + <span class="num">3</span>  →  <span class="str">"53"</span></span></div>
+            <div class="code-line"><span class="code-ln">2</span><span><span class="str">"5"</span> - <span class="num">3</span>  →  <span class="num">2</span></span></div>
+            <div class="console-sub">Suma pega texto. Resta hace matemáticas.</div>
+          `,
+        },
+        {
+          id: 'fix-ts',
+          title: 'Solución · Number.isNaN',
+          html: `
+            <div class="alert-box success">Number.isNaN(valor) → true ✓</div>
+            <div class="console-sub">Y usa TypeScript antes de perder la cordura.</div>
+          `,
+        },
+      ],
+      lines: [
+        { speaker: 'dev', camera: 'wide', screen: 'nan-1', emotion: 'confused', text: 'Gemini… necesito que llames a la policía de las matemáticas.', speech: 'Yéminai, necesito que llames a la policía de las matemáticas.', duration: 3.4 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'nan-1', emotion: 'neutral', text: '¿Ahora qué hiciste? ¿Otro loop infinito?', speech: '¿Ahora qué hiciste? ¿Otro loop infinito?', duration: 2.8 },
+        { speaker: 'dev', camera: 'screen', screen: 'nan-1', emotion: 'shocked', text: 'Pregunté el tipo de NaN… "Not a Number"… ¡y me dijo "number"!', speech: 'Pregunté el tipo de NaN, que significa No es un Número... ¡y me respondió number!', duration: 4.5 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'nan-1', emotion: 'smug', text: 'Técnicamente, NaN es un valor numérico especial que representa un número inválido.', speech: 'Técnicamente, NaN es un valor numérico especial que representa un número inválido.', duration: 4.4 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'nan-2', emotion: 'shocked', text: '¡Espera! Puse NaN igual igual igual NaN… ¡y me dio FALSO!', speech: '¡Espera! Puse NaN igual a NaN... ¡y me dio falso!', duration: 3.8 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'nan-2', emotion: 'smug', text: 'Bueno… dos errores distintos no tienen por qué ser iguales. Tiene sentido.', speech: 'Bueno... dos errores distintos no tienen por qué ser iguales. Tiene algo de sentido.', duration: 4.2 },
+        { speaker: 'dev', camera: 'screen', screen: 'str-math', emotion: 'confused', text: 'Ah, ¿sí? Defiéndeme esto: texto "5" más 3 da "53".', speech: 'Ah, ¿sí? Entonces defiéndeme esto: texto cinco más tres da cincuenta y tres.', duration: 4.2 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'str-math', emotion: 'shocked', text: '¡Pero texto "5" MENOS 3 da 2! ¿Quién programó esto, un mago?', speech: '¡Pero texto cinco menos tres da dos! ¿Quién programó esto, un mago?', duration: 4.1 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'str-math', emotion: 'neutral', text: 'Se creó en diez días en 1995… dale un respiro.', speech: 'JavaScript se creó en diez días en mil novecientos noventa y cinco... dale un respiro.', duration: 4.4 },
+        { speaker: 'dev', camera: 'dev', screen: 'fix-ts', emotion: 'confused', text: 'Entonces, ¿cómo valido si algo es NaN sin volverme loco?', speech: 'Entonces, ¿cómo valido si algo es NaN sin volverme loco?', duration: 3.4 },
+        { speaker: 'gemini', camera: 'screen', screen: 'fix-ts', emotion: 'happy', text: 'Usa Number.isNaN… y por salud mental, pásate a TypeScript.', speech: 'Usa Number punto isNaN... y por salud mental, pásate a TypeScript.', duration: 4.0 },
+        { speaker: 'dev', camera: 'wide', screen: 'fix-ts', emotion: 'neutral', text: 'Trato hecho. Hoy mismo migro el proyecto.', speech: 'Trato hecho. Hoy mismo migro el proyecto.', duration: 2.8 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'fix-ts', emotion: 'happy', text: 'Claro… como la vez que dijiste que ibas a escribir tests.', speech: 'Claro... igual que cuando dijiste que ibas a escribir tests.', duration: 3.6 },
+      ],
+    },
+  },
+  {
+    id: 'sitcom-ep04-cache-css',
+    number: 4,
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    module: 'Temporada 1 · Bugs Clásicos',
+    title: '2 horas arreglando un botón (era caché)',
+    context: 'El Dev reescribe todo el CSS y culpa a Chrome porque el botón no cambia de color; Gemini pulsa Cmd+Shift+R.',
+    cover_title: '2 HORAS POR CACHÉ',
+    hook: 'Gemini… llevo dos horas peleando con un botón y se niega a ponerse azul.',
+    cta: '¿Cuántas horas has perdido por caché? Comenta 👇',
+    caption_tiktok: 'Dos horas reescribiendo CSS, borrando node_modules y culpando a Chrome… y era caché 💀\n¿A quién no le ha pasado? Comenta 👇',
+    hashtags: ['#Programacion', '#Frontend', '#CSS', '#GeminiAI', '#DevHumor'],
+    sitcom_spec: {
+      footer: 'DEV × GEMINI · EP 04',
+      screens: [
+        {
+          id: 'css-1',
+          title: 'button.css',
+          html: `
+            <div class="code-line"><span class="code-ln">1</span><span>.btn-pagar {</span></div>
+            <div class="code-line"><span class="code-ln">2</span><span>  <span class="kw">background</span>: <span class="fn">#0A84FF</span> <span class="num">!important</span>;</span></div>
+            <div class="code-line"><span class="code-ln">3</span><span>}</span></div>
+          `,
+        },
+        {
+          id: 'css-2',
+          title: 'Terminal · Desesperación',
+          html: `
+            <div class="alert-box error">rm -rf node_modules</div>
+            <div class="console-sub">npm install (intento #4) · Reiniciar Wi-Fi…</div>
+          `,
+        },
+        {
+          id: 'cache-1',
+          title: 'Chrome DevTools · Network',
+          html: `
+            <div class="console-big">styles.css</div>
+            <div class="alert-box info">200 OK (from disk cache)</div>
+            <div class="console-sub">Guardado desde ayer a las 4:00 PM</div>
+          `,
+        },
+        {
+          id: 'cache-fix',
+          title: 'Hard Refresh',
+          html: `
+            <div class="console-big">Cmd + Shift + R</div>
+            <div class="alert-box success">Botón azul al instante ✓</div>
+            <div class="console-sub">Tiempo real del arreglo: 0.2 segundos</div>
+          `,
+        },
+      ],
+      lines: [
+        { speaker: 'dev', camera: 'wide', screen: 'css-1', emotion: 'confused', text: 'Gemini… creo que mi navegador está poseído.', speech: 'Yéminai, creo que mi navegador está poseído.', duration: 3.0 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'css-1', emotion: 'neutral', text: 'A ver, ¿qué le pasa ahora a tu obra maestra?', speech: 'A ver, ¿qué le pasa ahora a tu obra maestra?', duration: 2.8 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'css-1', emotion: 'shocked', text: 'Llevo DOS HORAS cambiando este botón a azul… ¡hasta le puse !important!', speech: 'Llevo dos horas cambiando este botón a azul... ¡hasta le puse important!', duration: 4.1 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'css-2', emotion: 'smug', text: '¿Y qué más intentaste? Dime que no borraste node_modules…', speech: '¿Y qué más intentaste? Dime que no borraste node modules...', duration: 3.6 },
+        { speaker: 'dev', camera: 'dev', screen: 'css-2', emotion: 'confused', text: 'Borré node_modules, reinstalé React… y reinicié el router de mi casa.', speech: 'Borré node modules, reinstalé React... y reinicié el router de mi casa.', duration: 4.2 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'cache-1', emotion: 'smug', text: 'Qué valiente. Mira la pestaña Network: styles.css dice "from disk cache".', speech: 'Qué valiente. Mira la pestaña Network: tu archivo CSS dice "from disk cache".', duration: 4.6 },
+        { speaker: 'dev', camera: 'dev', screen: 'cache-1', emotion: 'confused', text: '¿Caché? ¿De cuándo?', speech: '¿Caché? ¿De cuándo?', duration: 2.0 },
+        { speaker: 'gemini', camera: 'screen', screen: 'cache-1', emotion: 'neutral', text: 'Desde ayer a las cuatro de la tarde. Ni siquiera estaba cargando tu archivo nuevo.', speech: 'Desde ayer a las cuatro de la tarde. Ni siquiera estaba leyendo tus cambios.', duration: 4.3 },
+        { speaker: 'gemini', camera: 'screen', screen: 'cache-fix', emotion: 'happy', text: 'Pulsa Cmd + Shift + R… y haz magia.', speech: 'Pulsa Command Shift R... y mira la magia.', duration: 3.2 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'cache-fix', emotion: 'shocked', text: '¡Se puso azul en medio segundo! ¡Dos horas de mi vida!', speech: '¡Se puso azul en medio segundo! ¡Dos horas de mi vida!', duration: 3.8 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'cache-fix', emotion: 'smug', text: 'Tranquilo. Ah, y también estabas viendo la pestaña de producción, no localhost.', speech: 'Tranquilo. Ah, y además estabas mirando la pestaña de producción, no tu local.', duration: 4.5 },
+        { speaker: 'dev', camera: 'wide', screen: 'cache-fix', emotion: 'shocked', text: 'Me voy a dedicar a vender empanadas.', speech: 'Listo, me retiro. Me voy a vender empanadas.', duration: 2.8 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'cache-fix', emotion: 'happy', text: 'Guárdame una de queso… sin caché.', speech: 'Guárdame una de queso... pero sin caché.', duration: 2.9 },
+      ],
+    },
+  },
+  {
+    id: 'sitcom-ep05-deploy-viernes',
+    number: 5,
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    module: 'Temporada 1 · Producción & DevOps',
+    title: 'Deploy el viernes a las 5:59 PM',
+    context: '"Es solo un cambio de una línea" — Gemini activa las alarmas mientras cae producción entera.',
+    cover_title: 'DEPLOY EL VIERNES',
+    hook: 'Gemini… son las 5:59 del viernes. ¿Hago este deploy rapidito?',
+    cta: '¿Alguna vez hiciste deploy un viernes? Confiesa 👇',
+    caption_tiktok: 'Las últimas palabras más peligrosas de la programación: "es solo un cambio de una línea el viernes a las 5:59 PM" 💀🚨\n¿Te ha pasado? 👇',
+    hashtags: ['#Programacion', '#DevOps', '#Deploy', '#GeminiAI', '#DevHumor'],
+    sitcom_spec: {
+      footer: 'DEV × GEMINI · EP 05',
+      screens: [
+        {
+          id: 'fri-1',
+          title: 'git diff · Viernes 5:59 PM',
+          html: `
+            <div class="code-line"><span class="code-ln">1</span><span><span class="kw">-</span> title: <span class="str">"Bienvenidos"</span></span></div>
+            <div class="code-line"><span class="code-ln">2</span><span><span class="kw">+</span> title: <span class="str">"¡Bienvenidos!"</span></span></div>
+            <div class="console-sub">“Es solo un signo de exclamación…”</div>
+          `,
+        },
+        {
+          id: 'fri-boom',
+          title: 'ALERTA · Producción',
+          html: `
+            <div class="alert-box error">502 BAD GATEWAY 🚨</div>
+            <div class="console-sub">Slack: 47 mensajes · Jefe llamando 📞</div>
+          `,
+        },
+        {
+          id: 'fri-cause',
+          title: 'Build Log',
+          html: `
+            <div class="alert-box info">npm update corrió solo en el pipeline</div>
+            <div class="console-sub">Rompió 14 dependencias en 3 segundos.</div>
+          `,
+        },
+        {
+          id: 'fri-revert',
+          title: 'Rescate · Rollback',
+          html: `
+            <div class="alert-box success">git revert HEAD → 200 OK ✓</div>
+            <div class="console-sub">Regla #1: No se hace deploy los viernes.</div>
+          `,
+        },
+      ],
+      lines: [
+        { speaker: 'dev', camera: 'wide', screen: 'fri-1', emotion: 'neutral', text: 'Gemini… son las 5:59 del viernes. Voy a subir un cambio chiquito.', speech: 'Yéminai, son las cinco y cincuenta y nueve del viernes. Voy a subir un cambio chiquito.', duration: 4.3 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'fri-1', emotion: 'smug', text: 'Detente. Suelta el teclado y aléjate despacio de la computadora.', speech: 'Detente. Suelta el teclado y aléjate despacio de la computadora.', duration: 3.9 },
+        { speaker: 'dev', camera: 'dev', screen: 'fri-1', emotion: 'confused', text: '¡Exagerado! Solo agregué un signo de exclamación al título. ¿Qué puede pasar?', speech: '¡Exagerado! Solo agregué un signo de exclamación al título. ¿Qué puede pasar?', duration: 4.2 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'fri-1', emotion: 'neutral', text: 'Dijo todo programador antes de arruinar su fin de semana.', speech: 'Eso dijo todo programador antes de arruinar su fin de semana.', duration: 3.6 },
+        { speaker: 'dev', camera: 'dev', screen: 'fri-1', emotion: 'neutral', text: 'Confía en mí. Enter… ¡y listo!', speech: 'Confía en mí. Enter... ¡y listo!', duration: 2.6 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'fri-boom', emotion: 'shocked', text: '¡502 Bad Gateway! ¡47 mensajes en Slack y me está llamando el jefe!', speech: '¡Quinientos dos Bad Gateway! ¡Cuarenta y siete mensajes en Slack y me está llamando el jefe!', duration: 4.6 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'fri-boom', emotion: 'smug', text: 'Qué hermoso inicio de fin de semana. ¿Te pido una pizza para la madrugada?', speech: 'Qué hermoso inicio de fin de semana. ¿Te pido una pizza para la madrugada?', duration: 4.1 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'fri-cause', emotion: 'shocked', text: '¡Pero si solo cambié un texto! ¿Por qué se cayó todo?', speech: '¡Pero si solo cambié un texto! ¿Por qué se cayó todo?', duration: 3.4 },
+        { speaker: 'gemini', camera: 'screen', screen: 'fri-cause', emotion: 'neutral', text: 'Tu build actualizó una librería sin versión fija y rompió catorce módulos.', speech: 'Tu pipeline actualizó una librería sin versión fija y rompió catorce módulos.', duration: 4.3 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'fri-revert', emotion: 'shocked', text: '¡Sálvame! ¡Ya me están mirando feo!', speech: '¡Sálvame! ¡El jefe sigue llamando!', duration: 2.7 },
+        { speaker: 'gemini', camera: 'screen', screen: 'fri-revert', emotion: 'happy', text: 'Rollback al commit anterior ejecutado. Producción arriba otra vez.', speech: 'Rollback al commit anterior ejecutado. Producción está viva otra vez.', duration: 4.0 },
+        { speaker: 'dev', camera: 'wide', screen: 'fri-revert', emotion: 'neutral', text: 'Te juro que nunca más hago deploy un viernes.', speech: 'Te juro que nunca más hago deploy un viernes.', duration: 3.0 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'fri-revert', emotion: 'happy', text: 'Nos vemos el próximo viernes a las 5:58.', speech: 'Ajá... nos vemos el próximo viernes a las cinco y cincuenta y ocho.', duration: 3.8 },
+      ],
+    },
+  },
+  {
+    id: 'sitcom-ep06-git-force-push',
+    number: 6,
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    module: 'Temporada 1 · Producción & DevOps',
+    title: 'git push --force en main',
+    context: 'El Dev borra 2 semanas de commits del equipo usando --force y Gemini lo salva con git reflog.',
+    cover_title: 'FORCE PUSH EN MAIN',
+    hook: 'Gemini… creo que acabo de borrar dos semanas de trabajo del equipo.',
+    cta: '¿Conocías git reflog? Comenta 👇',
+    caption_tiktok: 'Cuando usas git push --force en main porque "sonaba más rápido" 💀\nPor suerte existe git reflog.\n¿Te ha salvado la vida? Comenta 👇',
+    hashtags: ['#Programacion', '#Git', '#GitHub', '#GeminiAI', '#DevHumor'],
+    sitcom_spec: {
+      footer: 'DEV × GEMINI · EP 06',
+      screens: [
+        {
+          id: 'git-1',
+          title: 'Terminal · zsh',
+          html: `
+            <div class="console-big">git push --force origin main</div>
+            <div class="alert-box error">42 commits sobrescritos 💀</div>
+          `,
+        },
+        {
+          id: 'git-2',
+          title: 'LinkedIn · Perfil',
+          html: `
+            <div class="console-big">Estado: Open to Work</div>
+            <div class="console-sub">Actualizando currículum en tiempo récord…</div>
+          `,
+        },
+        {
+          id: 'git-reflog',
+          title: 'Comando Salvavidas',
+          html: `
+            <div class="code-line"><span class="code-ln">1</span><span><span class="fn">git reflog</span></span></div>
+            <div class="code-line"><span class="code-ln">2</span><span><span class="fn">git reset --hard</span> <span class="num">HEAD@{1}</span></span></div>
+            <div class="alert-box success">42 commits recuperados ✓</div>
+          `,
+        },
+      ],
+      lines: [
+        { speaker: 'dev', camera: 'wide', screen: 'git-1', emotion: 'shocked', text: 'Gemini… necesito que me ayudes a actualizar mi currículum hoy mismo.', speech: 'Yéminai, necesito que me ayudes a actualizar mi currículum hoy mismo.', duration: 3.8 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'git-1', emotion: 'neutral', text: '¿Por qué? ¿Qué comando peligroso copiaste de internet?', speech: '¿Por qué? ¿Qué comando peligroso copiaste de internet?', duration: 3.3 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'git-1', emotion: 'shocked', text: 'Git no me dejaba subir mi cambio… ¡así que puse git push --force en main!', speech: 'Git no me dejaba subir mi cambio... ¡así que puse git push guion guion force en main!', duration: 4.5 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'git-1', emotion: 'smug', text: 'Felicidades. Acabas de borrar cuarenta y dos commits del equipo.', speech: 'Felicidades. Acabas de borrar cuarenta y dos commits del equipo.', duration: 3.9 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'git-2', emotion: 'shocked', text: '¡Se perdió todo! ¡Voy a poner "Open to Work" en LinkedIn!', speech: '¡Se perdió todo! ¡Voy a activar el letrero verde en LinkedIn!', duration: 3.7 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'git-2', emotion: 'neutral', text: 'Respira. En Git casi nada se borra de verdad al instante.', speech: 'Respira. En Git casi nada se borra de verdad al instante.', duration: 3.5 },
+        { speaker: 'dev', camera: 'dev', screen: 'git-reflog', emotion: 'confused', text: '¿Cómo? ¿Hay una máquina del tiempo en Git?', speech: '¿Cómo? ¿Hay una máquina del tiempo en Git?', duration: 2.9 },
+        { speaker: 'gemini', camera: 'screen', screen: 'git-reflog', emotion: 'happy', text: 'Se llama git reflog. Guarda cada movimiento local aunque hayas hecho force.', speech: 'Se llama git reflog. Guarda cada movimiento aunque hayas hecho force.', duration: 4.2 },
+        { speaker: 'gemini', camera: 'screen', screen: 'git-reflog', emotion: 'happy', text: 'Buscas el hash anterior, haces reset… y los cuarenta y dos commits vuelven vivos.', speech: 'Buscas el hash anterior, haces reset... y los cuarenta y dos commits regresan intactos.', duration: 4.5 },
+        { speaker: 'dev', camera: 'wide', screen: 'git-reflog', emotion: 'neutral', text: '¡Volvió todo! Nadie en el equipo se dio cuenta.', speech: '¡Volvió todo! Y nadie en el equipo se dio cuenta.', duration: 3.3 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'git-reflog', emotion: 'smug', text: 'Nadie… excepto el bot de Slack que ya mandó la notificación a todos.', speech: 'Nadie... excepto el bot de Slack que ya avisó en el canal general.', duration: 4.2 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'git-2', emotion: 'shocked', text: '¡Volvamos al currículum!', speech: '¡Volvamos al currículum!', duration: 2.1 },
+      ],
+    },
+  },
+  {
+    id: 'sitcom-ep07-zonas-horarias',
+    number: 7,
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    module: 'Temporada 1 · Producción & DevOps',
+    title: 'El bug de medianoche y UTC',
+    context: 'Las ventas de las 9 PM salen en "mañana" porque el servidor corre en UTC.',
+    cover_title: 'VIAJE EN EL TIEMPO UTC',
+    hook: 'Gemini… creo que acabo de inventar los viajes en el tiempo con mi base de datos.',
+    cta: '¿Has peleado con zonas horarias? Comenta 👇',
+    caption_tiktok: 'Cuando vendes a las 9 PM y tu servidor en UTC dice que ya es mañana 💀⏰\nEl enemigo silencioso de todo programador: las zonas horarias.\n¿Te ha pasado? 👇',
+    hashtags: ['#Programacion', '#Backend', '#UTC', '#GeminiAI', '#DevHumor'],
+    sitcom_spec: {
+      footer: 'DEV × GEMINI · EP 07',
+      screens: [
+        {
+          id: 'utc-1',
+          title: 'Reporte de Ventas',
+          html: `
+            <div class="console-big">Hoy · 9:15 PM</div>
+            <div class="alert-box error">Fecha guardada: MAÑANA 01:15 AM 🔮</div>
+          `,
+        },
+        {
+          id: 'utc-2',
+          title: 'Servidor vs. Tu Ciudad',
+          html: `
+            <div class="code-line"><span class="code-ln">1</span><span>Venezuela: <span class="str">21:15 (UTC-4)</span></span></div>
+            <div class="code-line"><span class="code-ln">2</span><span>Servidor:  <span class="num">01:15 (UTC+0)</span></span></div>
+          `,
+        },
+        {
+          id: 'utc-fix',
+          title: 'Solución Senior',
+          html: `
+            <div class="alert-box success">Guarda en UTC · Muestra en zona local ✓</div>
+            <div class="console-sub">America/Caracas (-04:00) · Cero viajes en el tiempo.</div>
+          `,
+        },
+      ],
+      lines: [
+        { speaker: 'dev', camera: 'wide', screen: 'utc-1', emotion: 'confused', text: 'Gemini… acabo de vender hoy a las 9 de la noche… y el sistema dice que vendí MAÑANA.', speech: 'Yéminai, acabo de registrar una venta a las nueve de la noche... y el sistema dice que fue mañana.', duration: 4.5 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'utc-1', emotion: 'smug', text: 'Increíble. Si ya ves el futuro, dime los números de la lotería.', speech: 'Increíble. Si ya ves el futuro, dime los números de la lotería.', duration: 3.7 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'utc-1', emotion: 'shocked', text: '¡Hablo en serio! ¡Mi cierre de caja hoy sale en cero y mañana ya tiene dinero!', speech: '¡Hablo en serio! ¡Mi cierre de caja hoy sale en cero y mañana ya tiene dinero!', duration: 4.2 },
+        { speaker: 'gemini', camera: 'screen', screen: 'utc-2', emotion: 'neutral', text: 'No inventaste una máquina del tiempo. Tu servidor vive en horario UTC.', speech: 'No inventaste una máquina del tiempo. Tu servidor vive en horario U T C.', duration: 4.1 },
+        { speaker: 'dev', camera: 'dev', screen: 'utc-2', emotion: 'confused', text: '¿Y eso qué significa en español?', speech: '¿Y eso qué significa en español?', duration: 2.5 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'utc-2', emotion: 'neutral', text: 'Que mientras para ti son las nueve de la noche, para el servidor ya es la una de la madrugada de mañana.', speech: 'Que mientras para ti son las nueve de la noche, para el servidor ya es la una de la madrugada del día siguiente.', duration: 5.0 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'utc-2', emotion: 'shocked', text: '¡¿Por qué el mundo no usa una sola hora y ya?!', speech: '¡¿Por qué el planeta no usa una sola hora y ya?!', duration: 3.2 },
+        { speaker: 'gemini', camera: 'screen', screen: 'utc-fix', emotion: 'happy', text: 'Regla de oro: guarda siempre en UTC… pero convierte a zona horaria local al calcular el día.', speech: 'Regla de oro: guarda siempre en U T C, pero convierte a la zona horaria local al mostrar y cerrar el día.', duration: 5.0 },
+        { speaker: 'dev', camera: 'wide', screen: 'utc-fix', emotion: 'neutral', text: 'Listo, arreglado. Ya mis ventas son de hoy.', speech: 'Listo, arreglado. Ya mis ventas por fin son de hoy.', duration: 3.2 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'utc-fix', emotion: 'happy', text: 'Qué lástima. Yo ya quería viajar al futuro para saltarme el lunes.', speech: 'Qué lástima. Yo ya quería viajar al futuro para saltarme el lunes.', duration: 3.8 },
+      ],
+    },
+  },
+  {
+    id: 'sitcom-ep08-regex-monstruo',
+    number: 8,
+    series: 'sitcom_gemini',
+    schedule_slot: '19:00',
+    pillar: 'sitcom_gemini',
+    module: 'Temporada 1 · Producción & DevOps',
+    title: 'Escribí un Regex y ya no lo entiendo',
+    context: 'Cinco minutos después de escribir un Regex, ni el propio Dev sabe qué valida.',
+    cover_title: 'EL HECHIZO REGEX',
+    hook: 'Gemini… ¿puedes traducirme este código? Lo escribí yo hace cinco minutos.',
+    cta: '¿Tú entiendes tus propios Regex? Comenta 👇',
+    caption_tiktok: 'Cuando escribes un Regex a las 2 AM y 5 minutos después parece un conjuro en latín 💀🔮\n¿Quién más le pide a la IA que le explique su propio Regex? 👇',
+    hashtags: ['#Programacion', '#Regex', '#GeminiAI', '#DevHumor', '#TechTikTok'],
+    sitcom_spec: {
+      footer: 'DEV × GEMINI · EP 08',
+      screens: [
+        {
+          id: 'rx-1',
+          title: 'validacion.js',
+          html: `
+            <div class="alert-box info">^(?=.*[a-z])(?=.*\\d)[\\w@.-]{8,}$</div>
+            <div class="console-sub">¿Código o conjuro antiguo?</div>
+          `,
+        },
+        {
+          id: 'rx-2',
+          title: 'Test de Seguridad',
+          html: `
+            <div class="console-big">validar("   ")</div>
+            <div class="alert-box error">→ true 🚨</div>
+            <div class="console-sub">Aceptaba 8 espacios como contraseña.</div>
+          `,
+        },
+        {
+          id: 'rx-fix',
+          title: 'Código Legible',
+          html: `
+            <div class="alert-box success">Funciones claras + tests ✓</div>
+            <div class="console-sub">Tu yo del futuro te lo agradece.</div>
+          `,
+        },
+      ],
+      lines: [
+        { speaker: 'dev', camera: 'wide', screen: 'rx-1', emotion: 'confused', text: 'Gemini… ayúdame a leer esto. No tengo idea de qué hace.', speech: 'Yéminai, ayúdame a leer esta línea. No tengo idea de qué hace.', duration: 3.6 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'rx-1', emotion: 'smug', text: '¿De qué repo antiguo sacaste ese jeroglífico?', speech: '¿De qué repositorio antiguo sacaste ese jeroglífico?', duration: 3.2 },
+        { speaker: 'dev', camera: 'dev', screen: 'rx-1', emotion: 'confused', text: 'Lo escribí yo mismo… hace exactamente cinco minutos.', speech: 'Lo escribí yo mismo... hace exactamente cinco minutos.', duration: 3.4 },
+        { speaker: 'gemini', camera: 'gemini_high', screen: 'rx-1', emotion: 'smug', text: 'Ah, clásico Regex: solo Dios y tú sabían qué hacía. Ahora solo Dios.', speech: 'Ah, clásico Regex: cuando lo escribiste solo Dios y tú sabían qué hacía. Ahora solo Dios.', duration: 4.8 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'rx-2', emotion: 'shocked', text: '¡Me dio miedo tocarlo! ¿Al menos valida bien las contraseñas?', speech: '¡Me da miedo tocarlo! ¿Al menos valida bien las contraseñas?', duration: 3.6 },
+        { speaker: 'gemini', camera: 'screen', screen: 'rx-2', emotion: 'smug', text: 'Acabo de probar con ocho espacios en blanco… y dijo que es una contraseña segura.', speech: 'Acabo de probar metiendo ocho espacios en blanco... y dijo que es una contraseña súper segura.', duration: 4.6 },
+        { speaker: 'dev', camera: 'dev_shocked', screen: 'rx-2', emotion: 'shocked', text: '¡¿Ocho espacios?! ¡Bórralo ya!', speech: '¡¿Ocho espacios?! ¡Bórralo ya!', duration: 2.5 },
+        { speaker: 'gemini', camera: 'screen', screen: 'rx-fix', emotion: 'happy', text: 'Mejor divide la validación en reglas simples y legibles. Menos ego, menos bugs.', speech: 'Mejor divide la validación en reglas claras y legibles. Menos ego y menos bugs.', duration: 4.3 },
+        { speaker: 'dev', camera: 'wide', screen: 'rx-fix', emotion: 'neutral', text: 'Tienes razón. Nunca más escribo Regex sin comentarios.', speech: 'Tienes razón. Nunca más escribo un Regex sin explicarlo.', duration: 3.3 },
+        { speaker: 'gemini', camera: 'gemini', screen: 'rx-fix', emotion: 'happy', text: 'Igual aquí estoy cuando vuelvas a invocar un demonio con paréntesis.', speech: 'Igual aquí estoy cuando vuelvas a invocar un demonio con paréntesis y asteriscos.', duration: 4.2 },
       ],
     },
   },
 ];
 
-// Episodios restantes de sitcom (#3-#8) generables dinámicamente con Gemini
-export const EXTRA_SITCOM_SEEDS = [
-  { id: 'sitcom-ep03-null-undefined-nan', number: 3, title: 'typeof NaN === "number"', context: 'El Dev enloquece cuando "Not a Number" dice ser un número y Gemini defiende a JavaScript.' },
-  { id: 'sitcom-ep04-cache-css', number: 4, title: '2 horas arreglando un botón (era caché)', context: 'El Dev reescribe medio frontend porque el botón no cambia de color hasta que Gemini pulsa Cmd+Shift+R.' },
-  { id: 'sitcom-ep05-deploy-viernes', number: 5, title: 'Deploy el viernes a las 5:59 PM', context: '"Es solo un cambio de una línea" — Gemini activa las alarmas mientras cae producción.' },
-  { id: 'sitcom-ep06-git-force-push', number: 6, title: 'git push --force en main', context: 'El Dev borra el historial del equipo por error y Gemini lo rescata con git reflog.' },
-  { id: 'sitcom-ep07-zonas-horarias', number: 7, title: 'El bug de medianoche y UTC', context: 'Las ventas de hoy salen en "mañana" porque el servidor corre en UTC.' },
-  { id: 'sitcom-ep08-regex-monstruo', number: 8, title: 'Escribí un Regex y ya no lo entiendo', context: 'Cinco minutos después de escribir un Regex, ni el propio Dev sabe qué valida.' },
-].map((seed) => ({
-  ...seed,
-  series: 'sitcom_gemini',
-  schedule_slot: '19:00',
-  pillar: 'sitcom_gemini',
-  module: seed.number <= 4 ? 'Temporada 1 · Bugs Clásicos' : 'Temporada 1 · Producción & DevOps',
-  cover_title: seed.title.toUpperCase().slice(0, 22),
-  hook: `Gemini… ${seed.title}`,
-  cta: `¿Te ha pasado? Comenta qué bug quieres en el Ep ${String(seed.number + 1).padStart(2, '0')} 👇`,
-  caption_tiktok: `${seed.title} 💀\n${seed.context}\n¿Qué bug quieres ver en el próximo episodio? 👇`,
-  hashtags: ['#Programacion', '#GeminiAI', '#JavaScript', '#DevHumor', '#TechTikTok'],
-  sitcom_spec: {
-    footer: `DEV × GEMINI · EP ${String(seed.number).padStart(2, '0')}`,
-    screens: [
-      {
-        id: 'code-1',
-        title: 'debug.js',
-        html: `<div class="console-big">${seed.title}</div><div class="console-sub">${seed.context}</div>`,
-      },
-      {
-        id: 'fix-1',
-        title: 'Solución de Gemini',
-        html: `<div class="alert-box success">Bug resuelto ✓</div><div class="console-sub">Producción a salvo.</div>`,
-      },
-    ],
-    lines: [
-      { speaker: 'dev', camera: 'wide', screen: 'code-1', emotion: 'confused', text: `Gemini… tenemos un problema con ${seed.title}.`, speech: `Yéminai, tenemos un problema grave.`, duration: 3.0 },
-      { speaker: 'gemini', camera: 'gemini', screen: 'code-1', emotion: 'smug', text: 'A ver… déjame adivinar sin mirar el código.', speech: 'A ver... déjame adivinar sin mirar el código.', duration: 3.0 },
-      { speaker: 'dev', camera: 'dev_shocked', screen: 'code-1', emotion: 'shocked', text: seed.context, speech: seed.context, duration: 4.0 },
-      { speaker: 'gemini', camera: 'screen', screen: 'fix-1', emotion: 'happy', text: 'Listo. Producción salvada otra vez.', speech: 'Listo. Producción salvada otra vez.', duration: 2.8 },
-    ],
-  },
-}));
-
-export const ALL_SITCOM_EPISODES = [...SITCOM_EPISODES, ...EXTRA_SITCOM_SEEDS];
+export const ALL_SITCOM_EPISODES = [...SITCOM_EPISODES];
 
 export function findSeriesEpisode(id) {
   if (!id) return null;

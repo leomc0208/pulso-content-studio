@@ -1,0 +1,1889 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+    <title>Pulso-POS — Demo Cinético 9:00 AM (9:16)</title>
+    <style>
+      :root {
+        --bg-black: #000000;
+        --bg-navy: #07142b;
+        --bg-navy-deep: #040b18;
+        --pulso-blue: #0a84ff;
+        --pulso-blue-bright: #38bdf8;
+        --pulso-blue-dark: #1d4ed8;
+        --emerald: #10b981;
+        --emerald-bright: #34d399;
+        --card-dark: #091326;
+        --card-white: #ffffff;
+        --ink-dark: #090f1d;
+        --ink-muted: #64748b;
+        --line-blue: rgba(56, 189, 248, 0.22);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #000000;
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 88% 52% at 50% 24%, rgba(16, 48, 108, 0.72) 0%, rgba(7, 20, 46, 0.85) 42%, #02060f 75%, #000000 100%);
+      }
+
+      /* Sutil halo azul Pulso detrás de la tarjeta activa */
+      .stage-glow {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 960px;
+        height: 760px;
+        transform: translate(-50%, -50%);
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(10, 132, 255, 0.22) 0%, rgba(29, 78, 216, 0.08) 45%, transparent 72%);
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Cabecera micro persistente (igual que la referencia, con acento azul Pulso) */
+      .top-microbar {
+        position: absolute;
+        top: 96px;
+        left: 68px;
+        right: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 25;
+        pointer-events: none;
+      }
+
+      .micro-brand {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        color: rgba(191, 219, 254, 0.62);
+        text-transform: uppercase;
+      }
+
+      .micro-section {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        color: rgba(191, 219, 254, 0.68);
+        text-transform: uppercase;
+      }
+
+      .micro-section .sec-num {
+        color: var(--pulso-blue-bright);
+      }
+
+      /* Escenario central para cada acto */
+      #sceneHost {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+      }
+
+      .scene-layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 170px 64px 360px;
+        opacity: 0;
+        pointer-events: none;
+        will-change: transform, opacity, filter;
+      }
+
+      /* ===== ACTO INTRO (Historia cotidiana) ===== */
+      .intro-logo {
+        height: 76px;
+        width: auto;
+        filter: brightness(0) invert(1) drop-shadow(0 0 22px rgba(56, 189, 248, 0.28));
+        margin-bottom: 18px;
+      }
+
+      .ekg-svg {
+        width: 440px;
+        height: 54px;
+        margin-bottom: 34px;
+        overflow: visible;
+      }
+
+      .intro-title {
+        text-align: center;
+        font-size: 74px;
+        font-weight: 800;
+        line-height: 1.07;
+        letter-spacing: -0.035em;
+        color: #ffffff;
+        margin-bottom: 50px;
+      }
+
+      .intro-title span {
+        display: block;
+        color: rgba(147, 197, 253, 0.72);
+      }
+
+      .intro-feed {
+        width: 100%;
+        max-width: 900px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .intro-row {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 24px 28px;
+        border-radius: 24px;
+        background: linear-gradient(180deg, rgba(11, 24, 52, 0.88) 0%, rgba(5, 11, 24, 0.94) 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.18);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      }
+
+      .intro-avatar {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: rgba(10, 132, 255, 0.18);
+        border: 1.5px solid rgba(56, 189, 248, 0.34);
+        color: #bfdbfe;
+        font-size: 26px;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .intro-row-mid {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .intro-row-name {
+        font-size: 28px;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+
+      .intro-row-sub {
+        font-size: 22px;
+        font-weight: 500;
+        color: #94a3b8;
+      }
+
+      .intro-row-val {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #e2e8f0;
+        flex-shrink: 0;
+      }
+
+      .intro-row-val.green {
+        color: var(--emerald-bright);
+      }
+
+      .intro-row-val.blue {
+        color: var(--pulso-blue-bright);
+      }
+
+      .intro-footer-pill {
+        margin-top: 38px;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        font-size: 23px;
+        font-weight: 600;
+        color: #dbeafe;
+      }
+
+      .intro-footer-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--pulso-blue-bright);
+        box-shadow: 0 0 12px var(--pulso-blue-bright);
+      }
+
+      /* ===== ENCABEZADOS DE PASOS INTERACTIVOS ===== */
+      .step-eyebrow {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--pulso-blue-bright);
+        margin-bottom: 14px;
+        text-align: center;
+      }
+
+      .step-headline {
+        font-size: 62px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        text-align: center;
+        color: #ffffff;
+        margin-bottom: 34px;
+      }
+
+      .step-headline span {
+        color: rgba(147, 197, 253, 0.72);
+      }
+
+      /* ===== TARJETA PULSO UI DE ALTO CONTRASTE ===== */
+      .ui-card-shell {
+        position: relative;
+        width: 100%;
+        max-width: 920px;
+      }
+
+      .ui-card {
+        position: relative;
+        width: 100%;
+        border-radius: 36px;
+        background: #ffffff;
+        color: var(--ink-dark);
+        padding: 36px 38px 40px;
+        box-shadow:
+          0 38px 96px rgba(0, 0, 0, 0.78),
+          0 0 0 2px rgba(56, 189, 248, 0.22),
+          0 0 60px rgba(10, 132, 255, 0.16);
+        overflow: hidden;
+      }
+
+      /* KPI split header (Negro + Azul oscuro Pulso) */
+      .kpi-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1.5px solid #e2e8f0;
+        margin-bottom: 26px;
+      }
+
+      .kpi-dark {
+        background: linear-gradient(145deg, #060d1f 0%, #0d2248 100%);
+        color: #ffffff;
+        padding: 28px 30px;
+      }
+
+      .kpi-light {
+        background: #f8fafc;
+        color: var(--ink-dark);
+        padding: 28px 30px;
+        border-left: 1px solid #e2e8f0;
+      }
+
+      .kpi-kicker {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #93c5fd;
+        margin-bottom: 10px;
+      }
+
+      .kpi-light .kpi-kicker {
+        color: #64748b;
+      }
+
+      .kpi-big {
+        font-size: 56px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        margin-bottom: 8px;
+      }
+
+      .kpi-big.green {
+        color: var(--emerald);
+      }
+
+      .kpi-sub {
+        font-size: 20px;
+        font-weight: 600;
+        color: rgba(191, 219, 254, 0.78);
+      }
+
+      .kpi-light .kpi-sub {
+        color: #64748b;
+      }
+
+      /* Filter tabs */
+      .filter-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 26px;
+      }
+
+      .filter-pill {
+        padding: 15px 12px;
+        border-radius: 16px;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 22px;
+        font-weight: 700;
+        text-align: center;
+        border: 2px solid transparent;
+      }
+
+      .filter-pill.active {
+        background: #0a84ff;
+        color: #ffffff;
+        box-shadow: 0 8px 20px rgba(10, 132, 255, 0.34);
+      }
+
+      /* Client / item rows inside white card */
+      .card-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 20px 22px;
+        border-radius: 20px;
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+      }
+
+      .row-badge {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: #0b1a36;
+        color: #ffffff;
+        font-size: 24px;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .row-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .row-name {
+        font-size: 28px;
+        font-weight: 800;
+        color: #090f1d;
+        margin-bottom: 3px;
+      }
+
+      .row-meta {
+        font-size: 21px;
+        font-weight: 600;
+        color: #64748b;
+      }
+
+      .row-meta.overdue {
+        color: #dc2626;
+      }
+
+      .row-meta.today {
+        color: #0a84ff;
+      }
+
+      .row-amt {
+        font-size: 30px;
+        font-weight: 800;
+        color: #090f1d;
+      }
+
+      .row-amt.green {
+        color: var(--emerald);
+      }
+
+      /* Form card */
+      .form-title {
+        font-size: 38px;
+        font-weight: 800;
+        color: #090f1d;
+        margin-bottom: 4px;
+      }
+
+      .form-sub {
+        font-size: 22px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 26px;
+      }
+
+      .form-field {
+        margin-bottom: 20px;
+      }
+
+      .form-label {
+        font-size: 20px;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 8px;
+      }
+
+      .form-input {
+        height: 76px;
+        border-radius: 18px;
+        background: #f1f5f9;
+        border: 2.5px solid #e2e8f0;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        font-size: 28px;
+        font-weight: 700;
+        color: #090f1d;
+      }
+
+      .form-input.active {
+        background: #ffffff;
+        border-color: #0a84ff;
+        box-shadow: 0 0 0 5px rgba(10, 132, 255, 0.14);
+      }
+
+      .caret {
+        display: inline-block;
+        width: 3px;
+        height: 32px;
+        background: #0a84ff;
+        margin-left: 4px;
+      }
+
+      /* Botón primario Pulso Blue */
+      .pulso-btn {
+        margin-top: 12px;
+        height: 82px;
+        border-radius: 20px;
+        background: linear-gradient(180deg, #0a84ff 0%, #0066e6 100%);
+        color: #ffffff;
+        font-size: 28px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        box-shadow: 0 14px 32px rgba(10, 132, 255, 0.36);
+      }
+
+      .pulso-btn.dark {
+        background: linear-gradient(180deg, #0a162c 0%, #050a14 100%);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+      }
+
+      .pulso-btn.green {
+        background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+        box-shadow: 0 14px 32px rgba(16, 185, 129, 0.36);
+      }
+
+      /* Modal flotante de confirmación (sobre tarjeta desenfocada) */
+      .confirm-pop {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) scale(0.86);
+        width: 780px;
+        padding: 46px 40px;
+        border-radius: 34px;
+        background: #ffffff;
+        color: #090f1d;
+        text-align: center;
+        box-shadow: 0 40px 100px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(56, 189, 248, 0.35);
+        opacity: 0;
+        z-index: 16;
+      }
+
+      .confirm-icon {
+        width: 96px;
+        height: 96px;
+        margin: 0 auto 20px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.14);
+        border: 3px solid #10b981;
+        display: grid;
+        place-items: center;
+      }
+
+      .confirm-title {
+        font-size: 40px;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+
+      .confirm-sub {
+        font-size: 24px;
+        font-weight: 600;
+        color: #64748b;
+      }
+
+      /* Top live KPI strip above white card (Calculator & Liquidate) */
+      .top-kpis-wrap {
+        width: 100%;
+        max-width: 920px;
+        margin-bottom: 24px;
+      }
+
+      .calc-live-bar {
+        display: grid;
+        grid-template-columns: 1fr 220px 1fr;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+
+      .calc-big-val {
+        font-size: 54px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+      }
+
+      .calc-big-val.green {
+        color: var(--emerald-bright);
+        text-align: right;
+      }
+
+      .calc-big-sub {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #93c5fd;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+
+      .calc-big-sub.right {
+        text-align: right;
+      }
+
+      .bcv-slider-box {
+        text-align: center;
+      }
+
+      .bcv-label {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: #93c5fd;
+        margin-bottom: 10px;
+      }
+
+      .bcv-track {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.25);
+        overflow: hidden;
+      }
+
+      .bcv-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #0a84ff, #38bdf8);
+        box-shadow: 0 0 14px #38bdf8;
+      }
+
+      .dual-kpi-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 6px;
+      }
+
+      .dual-kpi-label {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: #94a3b8;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+
+      .dual-kpi-num {
+        font-size: 46px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+      }
+
+      .dual-kpi-num.green {
+        color: var(--emerald-bright);
+      }
+
+      .method-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 22px 0 18px;
+      }
+
+      .method-tab {
+        height: 64px;
+        border-radius: 16px;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 22px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+
+      .method-tab.active {
+        background: #08152e;
+        color: #ffffff;
+        box-shadow: 0 8px 20px rgba(8, 21, 46, 0.32);
+      }
+
+      .bs-box {
+        margin-top: 18px;
+        padding: 20px 24px;
+        border-radius: 18px;
+        background: #f1f5f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .bs-box-left {
+        font-size: 20px;
+        font-weight: 700;
+        color: #334155;
+      }
+
+      .bs-box-sub {
+        font-size: 17px;
+        color: #64748b;
+        margin-top: 2px;
+      }
+
+      .bs-box-val {
+        font-size: 32px;
+        font-weight: 800;
+        color: #090f1d;
+      }
+
+      .ref-strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 20px;
+        border-radius: 14px;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1.5px solid rgba(16, 185, 129, 0.3);
+        margin-bottom: 14px;
+        font-size: 21px;
+        font-weight: 700;
+        color: #334155;
+      }
+
+      .ref-strip strong {
+        color: #059669;
+      }
+
+      /* History dark totals bar */
+      .hist-totals {
+        margin-top: 24px;
+        padding: 24px 28px;
+        border-radius: 22px;
+        background: linear-gradient(145deg, #060d1f 0%, #0d2248 100%);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #ffffff;
+      }
+
+      .hist-trust {
+        margin-top: 26px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.14);
+        border: 1.5px solid rgba(56, 189, 248, 0.32);
+        font-size: 22px;
+        font-weight: 700;
+        color: #bae6fd;
+      }
+
+      /* WhatsApp Toast overlay */
+      .wa-pop {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%) scale(0.88);
+        width: 830px;
+        padding: 34px 36px;
+        border-radius: 28px;
+        background: linear-gradient(145deg, #07191f 0%, #06131c 100%);
+        border: 2px solid rgba(16, 185, 129, 0.58);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.85), 0 0 40px rgba(16, 185, 129, 0.22);
+        opacity: 0;
+        z-index: 16;
+      }
+
+      .wa-pop-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--emerald-bright);
+      }
+
+      .wa-pop-msg {
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1.38;
+        color: #f8fafc;
+      }
+
+      /* Stepper 3 pasos */
+      .stepper-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        margin-bottom: 30px;
+      }
+
+      .step-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .step-circle {
+        width: 64px;
+        height: 64px;
+        border-radius: 999px;
+        background: #0b1830;
+        border: 2px solid rgba(148, 163, 184, 0.35);
+        color: #94a3b8;
+        font-size: 24px;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+      }
+
+      .step-circle.done {
+        background: #0a84ff;
+        border-color: #38bdf8;
+        color: #ffffff;
+        box-shadow: 0 0 22px rgba(10, 132, 255, 0.55);
+      }
+
+      .step-circle.complete {
+        background: #10b981;
+        border-color: #34d399;
+        color: #ffffff;
+        box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
+      }
+
+      .step-node-lbl {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        color: #94a3b8;
+        text-transform: uppercase;
+      }
+
+      .step-line {
+        width: 96px;
+        height: 3px;
+        background: rgba(148, 163, 184, 0.25);
+        margin-bottom: 24px;
+        border-radius: 999px;
+      }
+
+      .step-line.done {
+        background: linear-gradient(90deg, #0a84ff, #38bdf8);
+      }
+
+      .prog-bar-track {
+        height: 12px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: hidden;
+        margin: 22px 0 24px;
+      }
+
+      .prog-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #0a84ff, #10b981);
+      }
+
+      .pm-strip {
+        margin-top: 22px;
+        width: 100%;
+        max-width: 920px;
+        padding: 22px 28px;
+        border-radius: 22px;
+        background: linear-gradient(145deg, #08152e 0%, #050c1b 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.26);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        opacity: 0;
+      }
+
+      /* Liquidate ring morph */
+      .liq-ring-box {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        opacity: 0;
+      }
+
+      .liq-ring-title {
+        font-size: 48px;
+        font-weight: 800;
+        color: #ffffff;
+        margin-top: 20px;
+        margin-bottom: 10px;
+      }
+
+      .liq-ring-sub {
+        font-size: 24px;
+        font-weight: 600;
+        color: #93c5fd;
+      }
+
+      .liq-ring-sub strong {
+        color: var(--emerald-bright);
+      }
+
+      /* Cursor animado interactivo */
+      .ui-cursor {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        z-index: 22;
+        pointer-events: none;
+        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+        transform-origin: 6px 4px;
+      }
+
+      .tap-ring {
+        position: absolute;
+        width: 56px;
+        height: 56px;
+        border-radius: 999px;
+        border: 4px solid #0a84ff;
+        left: -20px;
+        top: -20px;
+        opacity: 0;
+        transform: scale(0.3);
+      }
+
+      /* ===== ACTO OUTRO OBLIGATORIO (7 DÍAS GRATIS + PulsoPOS.web.app) ===== */
+      .outro-logo {
+        height: 82px;
+        width: auto;
+        filter: brightness(0) invert(1) drop-shadow(0 0 28px rgba(56, 189, 248, 0.32));
+        margin-bottom: 20px;
+      }
+
+      .outro-cap {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        color: #93c5fd;
+        text-transform: uppercase;
+        margin-bottom: 34px;
+      }
+
+      .outro-offer-box {
+        width: 100%;
+        max-width: 880px;
+        padding: 36px 40px;
+        border-radius: 28px;
+        background: linear-gradient(160deg, rgba(10, 26, 58, 0.85) 0%, rgba(4, 10, 22, 0.94) 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.28);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(10, 132, 255, 0.14);
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 24px;
+        margin-bottom: 42px;
+      }
+
+      .offer-kicker {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--pulso-blue-bright);
+        margin-bottom: 10px;
+      }
+
+      .offer-kicker.muted {
+        color: #94a3b8;
+      }
+
+      .offer-title {
+        font-size: 40px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        margin-bottom: 6px;
+      }
+
+      .offer-sub {
+        font-size: 22px;
+        font-weight: 500;
+        color: #94a3b8;
+      }
+
+      .offer-arrow {
+        font-size: 38px;
+        font-weight: 700;
+        color: var(--pulso-blue-bright);
+      }
+
+      .outro-url-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px 36px;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.14);
+        border: 1.5px solid rgba(56, 189, 248, 0.42);
+        box-shadow: 0 0 36px rgba(10, 132, 255, 0.25);
+      }
+
+      .outro-url-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--pulso-blue-bright);
+        box-shadow: 0 0 14px var(--pulso-blue-bright);
+      }
+
+      .outro-url-text {
+        font-size: 42px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      /* ===== SUBTÍTULOS MINIMALISTAS SINCRONIZADOS POR PALABRA (ESTILO REFERENCIA) ===== */
+      .caption-bar {
+        position: absolute;
+        bottom: 245px;
+        left: 72px;
+        right: 72px;
+        z-index: 30;
+        text-align: center;
+        pointer-events: none;
+        min-height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .caption-line {
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1.24;
+        letter-spacing: -0.02em;
+        color: rgba(148, 163, 184, 0.72);
+        text-shadow: 0 4px 22px rgba(0, 0, 0, 0.92);
+      }
+
+      .caption-line .cw {
+        transition: none;
+      }
+
+      .caption-line .cw.active {
+        color: #ffffff;
+        font-weight: 800;
+      }
+
+      .caption-line .cw.spoken {
+        color: rgba(203, 213, 225, 0.82);
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="pulso-demo-kinetic"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+      data-duration="__TOTAL_DURATION__"
+    >
+      <div class="stage-glow"></div>
+
+      <header class="top-microbar">
+        <div class="micro-brand">PULSO</div>
+        <div class="micro-section">
+          <span class="sec-num" id="secNum">01</span>
+          <span id="secLabel">CLIENTES</span>
+        </div>
+      </header>
+
+      <main id="sceneHost"></main>
+
+      <div class="caption-bar">
+        <div class="caption-line" id="captionLine"></div>
+      </div>
+
+      <!-- Cama musical ambiental oscura + narración venezolana + SFX táctiles -->
+      <audio
+        id="bgm-demo"
+        class="clip"
+        src="assets/audio/pulso-demo-ambient-95s.mp3"
+        data-start="0"
+        data-duration="__TOTAL_DURATION__"
+        data-volume="0.18"
+        data-track-index="1"
+      ></audio>
+      <!-- __AUDIO__ -->
+    </div>
+
+    <script>
+      const DEMO_DATA = __KINETIC_DATA_JSON__;
+      const totalDur = Number(document.getElementById('root').getAttribute('data-duration') || 48);
+
+      document.getElementById('secNum').textContent = String(DEMO_DATA.chapterNum || '01').padStart(2, '0');
+      document.getElementById('secLabel').textContent = String(DEMO_DATA.sectionLabel || 'PULSO-POS').toUpperCase();
+
+      const sceneHost = document.getElementById('sceneHost');
+      const captionLine = document.getElementById('captionLine');
+      const scenes = DEMO_DATA.scenes || [];
+
+      const CURSOR_SVG = `
+        <div class="tap-ring"></div>
+        <svg viewBox="0 0 36 36" fill="none" width="44" height="44">
+          <path d="M7 4L28 18.5L18.2 20.6L13.5 30L7 4Z" fill="#FFFFFF" stroke="#090F1D" stroke-width="2.6" stroke-linejoin="round"/>
+        </svg>
+      `;
+
+      const EKG_PATH = 'M 0 27 L 155 27 L 175 27 L 190 7 L 208 48 L 226 11 L 240 33 L 254 27 L 440 27';
+
+      function esc(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function clamp(v, a = 0, b = 1) {
+        return Math.max(a, Math.min(b, v));
+      }
+
+      function easeOutCubic(x) {
+        const t = clamp(x);
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function fmtBs(val) {
+        return 'Bs. ' + Number(val || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      // Construye el DOM de cada escena una sola vez
+      const sceneRefs = scenes.map((sc, idx) => {
+        const el = document.createElement('section');
+        el.className = 'scene-layer';
+        el.id = `scene-${idx}`;
+
+        if (sc.type === 'intro') {
+          const itemsHtml = (sc.items || [])
+            .map(
+              (it, i) => `
+              <div class="intro-row" data-role="intro-row-${i}">
+                <div class="intro-avatar">${esc(it.avatar || 'P')}</div>
+                <div class="intro-row-mid">
+                  <div class="intro-row-name">${esc(it.title)}</div>
+                  <div class="intro-row-sub">${esc(it.sub)}</div>
+                </div>
+                <div class="intro-row-val ${esc(it.tone || '')}">${esc(it.value)}</div>
+              </div>
+            `
+            )
+            .join('');
+          el.innerHTML = `
+            <img class="intro-logo" src="assets/brand/pulso-logo.png" alt="Pulso" />
+            <svg class="ekg-svg" viewBox="0 0 440 54">
+              <defs>
+                <linearGradient id="ekgBlue-${idx}" x1="0" y1="0" x2="440" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.2" />
+                  <stop offset="45%" stop-color="#38BDF8" />
+                  <stop offset="55%" stop-color="#60A5FA" />
+                  <stop offset="100%" stop-color="#0A84FF" stop-opacity="0.2" />
+                </linearGradient>
+              </defs>
+              <path d="${EKG_PATH}" fill="none" stroke="rgba(56,189,248,0.18)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path data-role="ekg-draw" d="${EKG_PATH}" fill="none" stroke="url(#ekgBlue-${idx})" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="600" stroke-dashoffset="600" style="filter:drop-shadow(0 0 10px rgba(56,189,248,0.75))" />
+            </svg>
+            <h1 class="intro-title">${esc(sc.titleTop)}<span>${esc(sc.titleBottom)}</span></h1>
+            <div class="intro-feed">${itemsHtml}</div>
+            <div class="intro-footer-pill" data-role="intro-foot">
+              <span class="intro-footer-dot"></span>
+              <span>${esc(sc.footerTag || 'Ordenado en Pulso-POS')}</span>
+            </div>
+          `;
+        } else if (sc.type === 'summary_filter') {
+          const tabs = sc.tabs || ['Todos', '• Hoy', '• Vencidos', '• Al día'];
+          const rows = (sc.rows || [])
+            .map(
+              (r, i) => `
+              <div class="card-row" data-role="sf-row-${i}" data-tab="${esc(r.tabIndex ?? 0)}">
+                <div class="row-badge">${esc(r.avatar || r.name?.[0] || 'C')}</div>
+                <div class="row-info">
+                  <div class="row-name">${esc(r.name)}</div>
+                  <div class="row-meta ${esc(r.metaTone || '')}">${esc(r.meta)}</div>
+                </div>
+                <div class="row-amt ${esc(r.amtTone || '')}">${esc(r.amount)}</div>
+              </div>
+            `
+            )
+            .join('');
+          el.innerHTML = `
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="step-headline">${esc(sc.headlineTop)} <span>${esc(sc.headlineMuted)}</span></div>
+            <div class="ui-card-shell">
+              <div class="ui-card">
+                <div class="kpi-split">
+                  <div class="kpi-dark">
+                    <div class="kpi-kicker">${esc(sc.kpiLeftLabel || 'POR COBRAR')}</div>
+                    <div class="kpi-big">${esc(sc.kpiLeftValue || '$216.50')}</div>
+                    <div class="kpi-sub">${esc(sc.kpiLeftSub || 'Bs. 13.721,77 BCV')}</div>
+                  </div>
+                  <div class="kpi-light">
+                    <div class="kpi-kicker">${esc(sc.kpiRightLabel || 'COBRADO HOY')}</div>
+                    <div class="kpi-big green">${esc(sc.kpiRightValue || '+$0.00')}</div>
+                    <div class="kpi-sub">${esc(sc.kpiRightSub || 'Cierre en tiempo real')}</div>
+                  </div>
+                </div>
+                <div class="filter-row">
+                  ${tabs.map((tb, ti) => `<div class="filter-pill ${ti === 0 ? 'active' : ''}" data-role="sf-tab-${ti}">${esc(tb)}</div>`).join('')}
+                </div>
+                <div class="card-rows">${rows}</div>
+                <div class="ui-cursor" data-role="cursor">${CURSOR_SVG}</div>
+              </div>
+            </div>
+          `;
+        } else if (sc.type === 'form_type') {
+          const fields = sc.fields || [
+            { label: 'Nombre completo o apodo', value: 'María Gómez' },
+            { label: 'WhatsApp', value: '+58 414 555 9988' },
+            { label: 'Cédula (opcional)', value: 'V-24.567.890' },
+          ];
+          el.innerHTML = `
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="step-headline">${esc(sc.headlineTop)} <span>${esc(sc.headlineMuted)}</span></div>
+            <div class="ui-card-shell">
+              <div class="ui-card" data-role="form-card">
+                <div class="form-title">${esc(sc.cardTitle || 'Nuevo Cliente')}</div>
+                <div class="form-sub">${esc(sc.cardSub || 'Fiados, abonos y WhatsApp')}</div>
+                ${fields
+                  .map(
+                    (f, fi) => `
+                  <div class="form-field">
+                    <div class="form-label">${esc(f.label)}</div>
+                    <div class="form-input" data-role="f-inp-${fi}"><span data-role="f-txt-${fi}"></span><span class="caret" data-role="f-car-${fi}" style="display:none"></span></div>
+                  </div>
+                `
+                  )
+                  .join('')}
+                <div class="pulso-btn" data-role="form-btn">${esc(sc.buttonText || 'Guardar cliente')}</div>
+                <div class="ui-cursor" data-role="cursor">${CURSOR_SVG}</div>
+              </div>
+              <div class="confirm-pop" data-role="confirm-pop">
+                <div class="confirm-icon">
+                  <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="confirm-title">${esc(sc.confirmTitle || 'Cliente guardado')}</div>
+                <div class="confirm-sub">${esc(sc.confirmSub || 'Listo en tu cartera sin perder papeles')}</div>
+              </div>
+            </div>
+          `;
+        } else if (sc.type === 'live_calculator') {
+          const methods = sc.methods || ['Efectivo $', 'Pago Móvil', 'Punto'];
+          el.innerHTML = `
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="top-kpis-wrap">
+              <div class="calc-live-bar">
+                <div>
+                  <div class="calc-big-val" data-role="calc-usd">$0.00</div>
+                  <div class="calc-big-sub">DÓLARES</div>
+                </div>
+                <div class="bcv-slider-box">
+                  <div class="bcv-label">TASA BCV · ${esc(sc.rateLabel || '63,38')}</div>
+                  <div class="bcv-track"><div class="bcv-fill" data-role="bcv-fill"></div></div>
+                </div>
+                <div>
+                  <div class="calc-big-val green" data-role="calc-bs">Bs. 0</div>
+                  <div class="calc-big-sub right">BOLÍVARES</div>
+                </div>
+              </div>
+              <div class="dual-kpi-row">
+                <div>
+                  <div class="dual-kpi-label">${esc(sc.leftKpiLabel || 'POR COBRAR')}</div>
+                  <div class="dual-kpi-num" data-role="calc-debt">$${Number(sc.debtStart || 216.5).toFixed(2)}</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="dual-kpi-label">${esc(sc.rightKpiLabel || 'COBRADO HOY')}</div>
+                  <div class="dual-kpi-num green" data-role="calc-today">+$0.00</div>
+                </div>
+              </div>
+            </div>
+            <div class="ui-card-shell">
+              <div class="ui-card">
+                <div class="form-title">${esc(sc.cardTitle || 'Registrar abono')}</div>
+                <div class="form-sub">${esc(sc.cardSub || 'Carlos Benítez · Saldo actual $32.50')}</div>
+                <div class="form-label">Monto a abonar (USD)</div>
+                <div class="form-input active" style="font-size:38px" data-role="calc-input">$0.00</div>
+                <div class="bs-box">
+                  <div>
+                    <div class="bs-box-left">Total en Bolívares</div>
+                    <div class="bs-box-sub">Tasa BCV · Bs. ${esc(sc.rateLabel || '63,38')} / $1</div>
+                  </div>
+                  <div class="bs-box-val" data-role="calc-bs-box">Bs. 0,00</div>
+                </div>
+                <div class="method-tabs">
+                  ${methods.map((m, mi) => `<div class="method-tab" data-role="m-tab-${mi}">${esc(m)}</div>`).join('')}
+                </div>
+                <div class="ref-strip" data-role="ref-strip" style="opacity:0">
+                  <span>Referencia Pago Móvil</span>
+                  <strong>${esc(sc.refCode || '#482913 ✓')}</strong>
+                </div>
+                <div class="pulso-btn" data-role="calc-btn">${esc(sc.buttonText || 'Registrar abono $15.00')}</div>
+                <div class="ui-cursor" data-role="cursor">${CURSOR_SVG}</div>
+              </div>
+            </div>
+          `;
+        } else if (sc.type === 'history_list') {
+          const rows = (sc.rows || [])
+            .map(
+              (r, i) => `
+              <div class="card-row" data-role="h-row-${i}" style="opacity:0">
+                <div class="row-info">
+                  <div class="row-name">${esc(r.date)}</div>
+                  <div class="row-meta">${esc(r.detail)}</div>
+                </div>
+                <div class="row-amt green">${esc(r.amount)}</div>
+              </div>
+            `
+            )
+            .join('');
+          el.innerHTML = `
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="step-headline">${esc(sc.headlineTop)} <span>${esc(sc.headlineMuted || '')}</span></div>
+            <div class="ui-card-shell">
+              <div class="ui-card">
+                <div class="form-title">${esc(sc.clientName || 'Doña Rosa Méndez')}</div>
+                <div class="form-sub">${esc(sc.clientMeta || '+58 412 987 6543 · Historial')}</div>
+                <div class="card-rows">${rows}</div>
+                <div class="hist-totals">
+                  <div>
+                    <div class="kpi-kicker">${esc(sc.totalLabel || 'TOTAL ABONADO')}</div>
+                    <div class="kpi-big green" data-role="hist-total">+$0.00</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="kpi-kicker" style="color:#94a3b8">${esc(sc.pendingLabel || 'SALDO PENDIENTE')}</div>
+                    <div class="kpi-big" style="color:#ffffff">${esc(sc.pendingValue || '$45.00')}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="hist-trust" data-role="hist-trust" style="opacity:0">
+              <span>${esc(sc.trustPill || '✓ Cero discusiones · Todo con fecha')}</span>
+            </div>
+          `;
+        } else if (sc.type === 'whatsapp_send') {
+          const rows = (sc.rows || [])
+            .map(
+              (r, i) => `
+              <div class="card-row" style="${i === 0 ? 'border-color:#0a84ff;background:#eff6ff' : ''}">
+                <div class="row-info">
+                  <div class="row-name">${esc(r.name)}</div>
+                  <div class="row-meta ${i === 0 ? 'overdue' : ''}">${esc(r.meta)}</div>
+                </div>
+                <div class="row-amt">${esc(r.amount)}</div>
+              </div>
+            `
+            )
+            .join('');
+          el.innerHTML = `
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="step-headline">${esc(sc.headlineTop)} <span>${esc(sc.headlineMuted)}</span></div>
+            <div class="ui-card-shell">
+              <div class="ui-card" data-role="wa-card">
+                <div class="form-title">${esc(sc.cardTitle || 'Recordatorios')}</div>
+                <div class="form-sub">${esc(sc.cardSub || '3 mensajes listos para enviar')}</div>
+                <div class="card-rows" style="margin-bottom:20px">${rows}</div>
+                <div class="pulso-btn" data-role="wa-btn">${esc(sc.buttonText || 'Enviar aviso por WhatsApp')}</div>
+                <div class="ui-cursor" data-role="cursor">${CURSOR_SVG}</div>
+              </div>
+              <div class="wa-pop" data-role="wa-pop">
+                <div class="wa-pop-top">
+                  <span>${esc(sc.waSender || 'Bodega Don Pulso · WhatsApp')}</span>
+                  <span>✓✓</span>
+                </div>
+                <div class="wa-pop-msg">${esc(sc.waMessage || 'Hola Doña Rosa, le recordamos amablemente su saldo pendiente a tasa BCV. ¡Gracias!')}</div>
+              </div>
+            </div>
+          `;
+        } else if (sc.type === 'stepper_delivery') {
+          const steps = sc.steps || ['RETIRO 1', 'RETIRO 2', 'COMPLETO'];
+          el.innerHTML = `
+            <div class="stepper-row">
+              ${steps
+                .map(
+                  (st, si) => `
+                  ${si > 0 ? `<div class="step-line" data-role="st-line-${si}"></div>` : ''}
+                  <div class="step-node">
+                    <div class="step-circle ${si === 0 ? 'done' : ''}" data-role="st-cir-${si}">${si + 1}</div>
+                    <div class="step-node-lbl">${esc(st)}</div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="step-headline">${esc(sc.headlineTop)} <span>${esc(sc.headlineMuted)}</span></div>
+            <div class="ui-card-shell">
+              <div class="ui-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                  <div>
+                    <div class="form-title">${esc(sc.cardTitle || 'Leito · Contado')}</div>
+                    <div class="form-sub" style="margin-bottom:0">${esc(sc.cardSub || 'Mercancía paga ($60)')}</div>
+                  </div>
+                  <div class="form-title" style="color:#0a84ff" data-role="st-frac">${esc(sc.startFrac || '1 / 3')}</div>
+                </div>
+                <div class="prog-bar-track"><div class="prog-bar-fill" data-role="st-bar" style="width:33%"></div></div>
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div style="font-size:24px;font-weight:700;color:#475569" data-role="st-status">${esc(sc.startStatus || 'Quedan 2 por entregar')}</div>
+                  <div class="pulso-btn" style="margin:0;height:66px;padding:0 28px;font-size:24px" data-role="st-btn">${esc(sc.buttonText || 'Marcar entrega')}</div>
+                </div>
+                <div class="ui-cursor" data-role="cursor">${CURSOR_SVG}</div>
+              </div>
+            </div>
+            <div class="pm-strip" data-role="pm-strip">
+              <div>
+                <div style="font-size:16px;font-weight:800;letter-spacing:0.16em;color:#93c5fd">${esc(sc.bottomLabel || 'TUS DATOS PAGO MÓVIL')}</div>
+                <div style="font-size:24px;font-weight:800;color:#ffffff;margin-top:4px">${esc(sc.bottomValue || '0102 · V-24.567.890 · 0414-5559988')}</div>
+              </div>
+              <div style="font-size:22px;font-weight:800;color:#34d399">${esc(sc.bottomAction || 'Copiar ✓')}</div>
+            </div>
+          `;
+        } else if (sc.type === 'liquidate_confirm') {
+          el.innerHTML = `
+            <div class="step-eyebrow">${esc(sc.eyebrow)}</div>
+            <div class="step-headline">${esc(sc.headlineTop)} <span>${esc(sc.headlineMuted)}</span></div>
+            <div class="top-kpis-wrap">
+              <div class="dual-kpi-row">
+                <div>
+                  <div class="dual-kpi-label">${esc(sc.leftKpiLabel || 'POR COBRAR')}</div>
+                  <div class="dual-kpi-num" data-role="liq-debt">$${Number(sc.debtStart || 201.5).toFixed(2)}</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="dual-kpi-label">${esc(sc.rightKpiLabel || 'COBRADO HOY')}</div>
+                  <div class="dual-kpi-num green" data-role="liq-today">+$${Number(sc.todayStart || 15).toFixed(2)}</div>
+                </div>
+              </div>
+            </div>
+            <div class="ui-card-shell" style="min-height:360px">
+              <div class="ui-card" data-role="liq-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:26px">
+                  <div>
+                    <div class="form-title">${esc(sc.clientName || 'Lucía Morales')}</div>
+                    <div class="form-sub" style="margin-bottom:0">${esc(sc.clientSub || 'Saldo total · Bs. 2.725,34 BCV')}</div>
+                  </div>
+                  <div class="form-title" style="font-size:44px">${esc(sc.amountLabel || '$43.00')}</div>
+                </div>
+                <div class="pulso-btn" data-role="liq-btn">${esc(sc.buttonText || 'Liquidar cuenta completa')}</div>
+                <div class="ui-cursor" data-role="cursor">${CURSOR_SVG}</div>
+              </div>
+              <div class="liq-ring-box" data-role="liq-ring-box">
+                <svg width="160" height="160" viewBox="0 0 160 160">
+                  <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(56,189,248,0.18)" stroke-width="8" />
+                  <circle data-role="liq-circle" cx="80" cy="80" r="66" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="415" stroke-dashoffset="415" transform="rotate(-90 80 80)" style="filter:drop-shadow(0 0 14px rgba(16,185,129,0.75))" />
+                  <path data-role="liq-check" d="M54 82 L72 100 L108 62" fill="none" stroke="#34D399" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0" />
+                </svg>
+                <div class="liq-ring-title">${esc(sc.doneTitle || 'Cuenta liquidada')}</div>
+                <div class="liq-ring-sub">${esc(sc.doneSubPrefix || '+$43.00 en caja · ')}<strong>${esc(sc.doneSubHighlight || 'Solvencia lista por WhatsApp')}</strong></div>
+              </div>
+            </div>
+          `;
+        } else if (sc.type === 'outro') {
+          el.innerHTML = `
+            <img class="outro-logo" src="assets/brand/pulso-logo.png" alt="Pulso" />
+            <svg class="ekg-svg" viewBox="0 0 440 54">
+              <defs>
+                <linearGradient id="ekgOut-${idx}" x1="0" y1="0" x2="440" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.2" />
+                  <stop offset="50%" stop-color="#38BDF8" />
+                  <stop offset="100%" stop-color="#0A84FF" stop-opacity="0.2" />
+                </linearGradient>
+              </defs>
+              <path d="${EKG_PATH}" fill="none" stroke="rgba(56,189,248,0.18)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path data-role="ekg-out" d="${EKG_PATH}" fill="none" stroke="url(#ekgOut-${idx})" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="600" stroke-dashoffset="600" style="filter:drop-shadow(0 0 12px rgba(56,189,248,0.8))" />
+            </svg>
+            <div class="outro-cap">${esc(sc.chapterLine || 'CAP 01 · PULSO-POS')}</div>
+            <div class="outro-offer-box" data-role="outro-box">
+              <div>
+                <div class="offer-kicker">• PASO 01</div>
+                <div class="offer-title">7 días gratis</div>
+                <div class="offer-sub">Prueba la app completa</div>
+              </div>
+              <div class="offer-arrow">→</div>
+              <div data-role="offer-right" style="opacity:0.35">
+                <div class="offer-kicker muted">LUEGO</div>
+                <div class="offer-title">Eliges tu plan</div>
+                <div class="offer-sub">Para seguir usándola</div>
+              </div>
+            </div>
+            <div class="outro-url-pill" data-role="outro-url">
+              <span class="outro-url-dot"></span>
+              <span class="outro-url-text">PulsoPOS.web.app</span>
+            </div>
+          `;
+        }
+
+        sceneHost.appendChild(el);
+        return { sc, el };
+      });
+
+      function placeCursor(cursorEl, xPct, yPct, clicking = false) {
+        if (!cursorEl) return;
+        cursorEl.style.left = `${xPct}%`;
+        cursorEl.style.top = `${yPct}%`;
+        cursorEl.style.transform = `translate(-6px, -4px) scale(${clicking ? 0.84 : 1})`;
+        const ring = cursorEl.querySelector('.tap-ring');
+        if (ring) {
+          ring.style.opacity = clicking ? '0.9' : '0';
+          ring.style.transform = clicking ? 'scale(1.25)' : 'scale(0.3)';
+        }
+      }
+
+      // Renderiza subtítulos minimalistas sincronizados por palabra (estilo ref_9am_pulso.mp4)
+      function renderCaption(activeScene, t) {
+        if (!activeScene) {
+          captionLine.innerHTML = '';
+          return;
+        }
+        const localT = t - Number(activeScene.start || 0);
+        const words = activeScene.words || [];
+        if (words.length > 0) {
+          // Agrupar en bloques de 3-4 palabras cortas
+          const chunks = [];
+          let cur = [];
+          let chars = 0;
+          for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            const txt = String(w.w || '').trim();
+            if (!txt) continue;
+            if (cur.length >= 4 || (cur.length >= 2 && chars + txt.length > 22)) {
+              chunks.push(cur);
+              cur = [];
+              chars = 0;
+            }
+            cur.push(w);
+            chars += txt.length + 1;
+          }
+          if (cur.length) chunks.push(cur);
+
+          let activeChunk = null;
+          for (let ci = 0; ci < chunks.length; ci++) {
+            const c = chunks[ci];
+            const cStart = Number(c[0].t || 0) - 0.06;
+            const nextStart = chunks[ci + 1] ? Number(chunks[ci + 1][0].t || 0) - 0.04 : Number(c[c.length - 1].t || 0) + Number(c[c.length - 1].d || 0.3) + 0.55;
+            if (localT >= cStart && localT <= nextStart) {
+              activeChunk = c;
+              break;
+            }
+          }
+          if (!activeChunk) {
+            captionLine.innerHTML = '';
+            return;
+          }
+          captionLine.innerHTML = activeChunk
+            .map((w) => {
+              const ws = Number(w.t || 0);
+              const we = ws + Math.max(0.08, Number(w.d || 0.22));
+              const cls = localT >= ws && localT <= we + 0.08 ? 'active' : localT > we ? 'spoken' : '';
+              return `<span class="cw ${cls}">${esc(w.w)}</span>`;
+            })
+            .join(' ');
+          return;
+        }
+
+        // Fallback limpio para preview sin TTS
+        const fallbackWords = String(activeScene.speech || '').trim().split(/\s+/).filter(Boolean);
+        if (!fallbackWords.length) {
+          captionLine.innerHTML = '';
+          return;
+        }
+        const dur = Math.max(1, Number(activeScene.duration || 4));
+        const p = clamp(localT / dur);
+        const wIdx = Math.min(fallbackWords.length - 1, Math.floor(p * fallbackWords.length));
+        const startIdx = Math.floor(wIdx / 3) * 3;
+        const slice = fallbackWords.slice(startIdx, startIdx + 3);
+        captionLine.innerHTML = slice
+          .map((w, i) => `<span class="cw ${startIdx + i === wIdx ? 'active' : ''}">${esc(w)}</span>`)
+          .join(' ');
+      }
+
+      function renderSceneContent(ref, p) {
+        const { sc, el } = ref;
+        if (sc.type === 'intro') {
+          const ekg = el.querySelector('[data-role="ekg-draw"]');
+          if (ekg) ekg.style.strokeDashoffset = String(600 * (1 - easeOutCubic(clamp(p / 0.35))));
+          (sc.items || []).forEach((_, i) => {
+            const row = el.querySelector(`[data-role="intro-row-${i}"]`);
+            if (!row) return;
+            const rp = easeOutCubic(clamp((p - (0.14 + i * 0.16)) / 0.16));
+            row.style.opacity = String(rp);
+            row.style.transform = `translate3d(0, ${(1 - rp) * 36}px, 0)`;
+          });
+          const foot = el.querySelector('[data-role="intro-foot"]');
+          if (foot) {
+            const fp = easeOutCubic(clamp((p - 0.66) / 0.16));
+            foot.style.opacity = String(fp);
+            foot.style.transform = `translate3d(0, ${(1 - fp) * 20}px, 0)`;
+          }
+        } else if (sc.type === 'summary_filter') {
+          const tabs = sc.tabs || ['Todos', '• Hoy', '• Vencidos', '• Al día'];
+          const activeTab = p < 0.38 ? 0 : p < 0.58 ? 2 : p < 0.78 ? 1 : 3;
+          tabs.forEach((_, ti) => {
+            const tabEl = el.querySelector(`[data-role="sf-tab-${ti}"]`);
+            if (tabEl) tabEl.classList.toggle('active', ti === activeTab);
+          });
+          (sc.rows || []).forEach((r, ri) => {
+            const rowEl = el.querySelector(`[data-role="sf-row-${ri}"]`);
+            if (!rowEl) return;
+            const match = activeTab === 0 || Number(r.tabIndex) === activeTab;
+            rowEl.style.opacity = match ? '1' : '0.22';
+            rowEl.style.filter = match ? 'none' : 'blur(2px)';
+          });
+          const cursor = el.querySelector('[data-role="cursor"]');
+          if (cursor) {
+            const tabXs = [15, 39, 63, 86];
+            const curX = p < 0.32 ? 18 : p < 0.55 ? tabXs[2] : p < 0.75 ? tabXs[1] : tabXs[3];
+            const clicking = (p > 0.36 && p < 0.42) || (p > 0.56 && p < 0.62) || (p > 0.76 && p < 0.82);
+            cursor.style.opacity = p > 0.2 ? '1' : '0';
+            placeCursor(cursor, curX, 45, clicking);
+          }
+        } else if (sc.type === 'form_type') {
+          const fields = sc.fields || [];
+          const formCard = el.querySelector('[data-role="form-card"]');
+          const confirmPop = el.querySelector('[data-role="confirm-pop"]');
+          const cursor = el.querySelector('[data-role="cursor"]');
+
+          fields.forEach((f, fi) => {
+            const inp = el.querySelector(`[data-role="f-inp-${fi}"]`);
+            const txt = el.querySelector(`[data-role="f-txt-${fi}"]`);
+            const car = el.querySelector(`[data-role="f-car-${fi}"]`);
+            const segStart = 0.08 + fi * 0.18;
+            const segEnd = segStart + 0.16;
+            const fp = clamp((p - segStart) / (segEnd - segStart));
+            const val = String(f.value || '');
+            const chars = Math.round(val.length * fp);
+            if (txt) txt.textContent = val.slice(0, chars);
+            const active = p >= segStart && p < segEnd;
+            if (inp) inp.classList.toggle('active', active);
+            if (car) car.style.display = active ? 'inline-block' : 'none';
+          });
+
+          const btn = el.querySelector('[data-role="form-btn"]');
+          const clicked = p >= 0.72;
+          if (btn) btn.style.transform = p > 0.68 && p < 0.74 ? 'scale(0.96)' : 'scale(1)';
+          if (cursor) {
+            cursor.style.opacity = p > 0.56 && p < 0.76 ? '1' : '0';
+            placeCursor(cursor, 52, p < 0.66 ? 78 : 88, p > 0.68 && p < 0.74);
+          }
+          const popP = easeOutCubic(clamp((p - 0.74) / 0.12));
+          if (formCard) {
+            formCard.style.filter = clicked ? `blur(${popP * 8}px)` : 'none';
+            formCard.style.opacity = String(1 - popP * 0.55);
+          }
+          if (confirmPop) {
+            confirmPop.style.opacity = String(popP);
+            confirmPop.style.transform = `translate(-50%, -50%) scale(${0.86 + popP * 0.14})`;
+          }
+        } else if (sc.type === 'live_calculator') {
+          const usdTarget = Number(sc.usdTarget || 15);
+          const rate = Number(sc.rate || 63.38);
+          const debtStart = Number(sc.debtStart || 216.5);
+          const rollP = easeOutCubic(clamp((p - 0.14) / 0.3));
+          const curUsd = usdTarget * rollP;
+          const curBs = curUsd * rate;
+          const methodPicked = p >= 0.58;
+          const confirmed = p >= 0.76;
+          const confP = easeOutCubic(clamp((p - 0.76) / 0.14));
+
+          const usdEl = el.querySelector('[data-role="calc-usd"]');
+          const bsEl = el.querySelector('[data-role="calc-bs"]');
+          const fillEl = el.querySelector('[data-role="bcv-fill"]');
+          const inpEl = el.querySelector('[data-role="calc-input"]');
+          const bsBoxEl = el.querySelector('[data-role="calc-bs-box"]');
+          const debtEl = el.querySelector('[data-role="calc-debt"]');
+          const todayEl = el.querySelector('[data-role="calc-today"]');
+          const refEl = el.querySelector('[data-role="ref-strip"]');
+          const btnEl = el.querySelector('[data-role="calc-btn"]');
+          const cursor = el.querySelector('[data-role="cursor"]');
+
+          if (usdEl) usdEl.textContent = `$${curUsd.toFixed(2)}`;
+          if (inpEl) inpEl.textContent = `$${curUsd.toFixed(2)}`;
+          if (bsEl) bsEl.textContent = `Bs. ${Math.round(curBs).toLocaleString('es-VE')}`;
+          if (bsBoxEl) bsBoxEl.textContent = fmtBs(curBs);
+          if (fillEl) fillEl.style.width = `${Math.round(rollP * 100)}%`;
+
+          const m1 = el.querySelector('[data-role="m-tab-1"]');
+          if (m1) m1.classList.toggle('active', methodPicked);
+          if (refEl) refEl.style.opacity = methodPicked ? '1' : '0';
+
+          if (debtEl) debtEl.textContent = `$${(debtStart - usdTarget * confP).toFixed(2)}`;
+          if (todayEl) todayEl.textContent = `+$${(usdTarget * confP).toFixed(2)}`;
+          if (btnEl) {
+            btnEl.classList.toggle('green', confirmed);
+            btnEl.style.transform = p > 0.72 && p < 0.78 ? 'scale(0.96)' : 'scale(1)';
+          }
+          if (cursor) {
+            cursor.style.opacity = p > 0.44 && p < 0.85 ? '1' : '0';
+            const cy = p < 0.64 ? 66 : 89;
+            const clicking = (p > 0.56 && p < 0.62) || (p > 0.73 && p < 0.79);
+            placeCursor(cursor, 50, cy, clicking);
+          }
+        } else if (sc.type === 'history_list') {
+          const rows = sc.rows || [];
+          rows.forEach((_, i) => {
+            const rEl = el.querySelector(`[data-role="h-row-${i}"]`);
+            if (!rEl) return;
+            const rp = easeOutCubic(clamp((p - (0.18 + i * 0.22)) / 0.16));
+            rEl.style.opacity = String(rp);
+            rEl.style.transform = `translate3d(0, ${(1 - rp) * 26}px, 0)`;
+          });
+          const totalTarget = Number(sc.totalTarget || 20);
+          const tp = easeOutCubic(clamp((p - 0.35) / 0.35));
+          const totEl = el.querySelector('[data-role="hist-total"]');
+          if (totEl) totEl.textContent = `+$${(totalTarget * tp).toFixed(2)}`;
+          const trustEl = el.querySelector('[data-role="hist-trust"]');
+          if (trustEl) {
+            const trP = easeOutCubic(clamp((p - 0.68) / 0.16));
+            trustEl.style.opacity = String(trP);
+            trustEl.style.transform = `translate3d(0, ${(1 - trP) * 18}px, 0)`;
+          }
+        } else if (sc.type === 'whatsapp_send') {
+          const waCard = el.querySelector('[data-role="wa-card"]');
+          const waPop = el.querySelector('[data-role="wa-pop"]');
+          const waBtn = el.querySelector('[data-role="wa-btn"]');
+          const cursor = el.querySelector('[data-role="cursor"]');
+          const sent = p >= 0.52;
+          const popP = easeOutCubic(clamp((p - 0.54) / 0.14));
+          if (waBtn) {
+            waBtn.classList.toggle('green', sent);
+            waBtn.style.transform = p > 0.48 && p < 0.54 ? 'scale(0.96)' : 'scale(1)';
+          }
+          if (cursor) {
+            cursor.style.opacity = p > 0.32 && p < 0.58 ? '1' : '0';
+            placeCursor(cursor, 52, 86, p > 0.48 && p < 0.54);
+          }
+          if (waCard) {
+            waCard.style.filter = sent ? `blur(${popP * 8}px)` : 'none';
+            waCard.style.opacity = String(1 - popP * 0.55);
+          }
+          if (waPop) {
+            waPop.style.opacity = String(popP);
+            waPop.style.transform = `translate(-50%, -50%) scale(${0.88 + popP * 0.12})`;
+          }
+        } else if (sc.type === 'stepper_delivery') {
+          const step2 = p >= 0.38;
+          const step3 = p >= 0.62;
+          const c1 = el.querySelector('[data-role="st-cir-1"]');
+          const c2 = el.querySelector('[data-role="st-cir-2"]');
+          const l1 = el.querySelector('[data-role="st-line-1"]');
+          const l2 = el.querySelector('[data-role="st-line-2"]');
+          if (c1) { c1.classList.toggle('done', step2); c1.textContent = step2 ? '✓' : '2'; }
+          if (c2) { c2.classList.toggle('complete', step3); c2.textContent = step3 ? '✓' : '3'; }
+          if (l1) l1.classList.toggle('done', step2);
+          if (l2) l2.classList.toggle('done', step3);
+
+          const bar = el.querySelector('[data-role="st-bar"]');
+          const frac = el.querySelector('[data-role="st-frac"]');
+          const stTxt = el.querySelector('[data-role="st-status"]');
+          const btn = el.querySelector('[data-role="st-btn"]');
+          const pm = el.querySelector('[data-role="pm-strip"]');
+          const cursor = el.querySelector('[data-role="cursor"]');
+
+          if (bar) bar.style.width = step3 ? '100%' : step2 ? '66%' : '33%';
+          if (frac) frac.textContent = step3 ? (sc.endFrac || '3 / 3 ✓') : step2 ? '2 / 3' : (sc.startFrac || '1 / 3');
+          if (stTxt) stTxt.textContent = step3 ? (sc.endStatus || 'Todo entregado · Al día') : (sc.startStatus || 'Quedan 2 por entregar');
+          if (btn) {
+            btn.classList.toggle('green', step3);
+            btn.textContent = step3 ? '✓ Listo' : (sc.buttonText || 'Marcar entrega');
+          }
+          if (cursor) {
+            cursor.style.opacity = p > 0.25 && p < 0.68 ? '1' : '0';
+            placeCursor(cursor, 78, 76, (p > 0.35 && p < 0.41) || (p > 0.59 && p < 0.65));
+          }
+          if (pm) {
+            const pmp = easeOutCubic(clamp((p - 0.68) / 0.16));
+            pm.style.opacity = String(pmp);
+            pm.style.transform = `translate3d(0, ${(1 - pmp) * 20}px, 0)`;
+          }
+        } else if (sc.type === 'liquidate_confirm') {
+          const card = el.querySelector('[data-role="liq-card"]');
+          const ringBox = el.querySelector('[data-role="liq-ring-box"]');
+          const circle = el.querySelector('[data-role="liq-circle"]');
+          const check = el.querySelector('[data-role="liq-check"]');
+          const btn = el.querySelector('[data-role="liq-btn"]');
+          const cursor = el.querySelector('[data-role="cursor"]');
+          const debtEl = el.querySelector('[data-role="liq-debt"]');
+          const todayEl = el.querySelector('[data-role="liq-today"]');
+
+          const debtStart = Number(sc.debtStart || 201.5);
+          const todayStart = Number(sc.todayStart || 15);
+          const delta = Number(sc.delta || 43);
+
+          const clicked = p >= 0.36;
+          const morphP = easeOutCubic(clamp((p - 0.38) / 0.18));
+          const ringP = easeOutCubic(clamp((p - 0.46) / 0.24));
+          const rollP = easeOutCubic(clamp((p - 0.52) / 0.26));
+
+          if (btn) {
+            btn.classList.toggle('green', clicked);
+            btn.style.transform = p > 0.33 && p < 0.39 ? 'scale(0.96)' : 'scale(1)';
+          }
+          if (cursor) {
+            cursor.style.opacity = p > 0.16 && p < 0.42 ? '1' : '0';
+            placeCursor(cursor, 52, 76, p > 0.33 && p < 0.39);
+          }
+          if (card) {
+            card.style.opacity = String(1 - morphP);
+            card.style.transform = `scale(${1 - morphP * 0.1})`;
+          }
+          if (ringBox) ringBox.style.opacity = String(morphP);
+          if (circle) circle.style.strokeDashoffset = String(415 * (1 - ringP));
+          if (check) check.style.opacity = String(easeOutCubic(clamp((p - 0.64) / 0.12)));
+
+          if (debtEl) debtEl.textContent = `$${(debtStart - delta * rollP).toFixed(2)}`;
+          if (todayEl) todayEl.textContent = `+$${(todayStart + delta * rollP).toFixed(2)}`;
+        } else if (sc.type === 'outro') {
+          const ekg = el.querySelector('[data-role="ekg-out"]');
+          const box = el.querySelector('[data-role="outro-box"]');
+          const right = el.querySelector('[data-role="offer-right"]');
+          const url = el.querySelector('[data-role="outro-url"]');
+          if (ekg) ekg.style.strokeDashoffset = String(600 * (1 - easeOutCubic(clamp(p / 0.3))));
+          if (box) {
+            const bp = easeOutCubic(clamp((p - 0.16) / 0.18));
+            box.style.opacity = String(bp);
+            box.style.transform = `translate3d(0, ${(1 - bp) * 28}px, 0)`;
+          }
+          if (right) right.style.opacity = String(0.35 + 0.65 * easeOutCubic(clamp((p - 0.56) / 0.18)));
+          if (url) {
+            const up = easeOutCubic(clamp((p - 0.36) / 0.18));
+            url.style.opacity = String(up);
+            url.style.transform = `scale(${0.92 + up * 0.08})`;
+          }
+        }
+      }
+
+      function renderAt(t) {
+        let activeScene = null;
+        for (let i = 0; i < sceneRefs.length; i++) {
+          const ref = sceneRefs[i];
+          const sStart = Number(ref.sc.start || 0);
+          const sDur = Math.max(0.5, Number(ref.sc.duration || 5));
+          const sEnd = sStart + sDur;
+          const isLast = i === sceneRefs.length - 1;
+
+          if (t >= sStart - 0.15 && (t <= sEnd + 0.15 || (isLast && t >= sStart))) {
+            const localT = t - sStart;
+            const p = clamp(localT / sDur);
+            const inP = i === 0 ? easeOutCubic(clamp(localT / 0.32)) : easeOutCubic(clamp((localT + 0.1) / 0.38));
+            const outP = isLast ? 1 : easeOutCubic(clamp((sEnd - t) / 0.34));
+            const alpha = clamp(Math.min(inP, outP));
+            const scale = 0.94 + inP * 0.06 - (1 - outP) * 0.04;
+            const blurPx = (1 - outP) * 8;
+
+            ref.el.style.opacity = String(alpha);
+            ref.el.style.transform = `translate3d(0, ${(1 - inP) * 28}px, 0) scale(${scale.toFixed(4)})`;
+            ref.el.style.filter = blurPx > 0.3 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
+            renderSceneContent(ref, p);
+
+            if (t >= sStart && (t <= sEnd || isLast)) {
+              activeScene = ref.sc;
+            }
+          } else {
+            ref.el.style.opacity = '0';
+          }
+        }
+        renderCaption(activeScene, t);
+      }
+
+      // Render inicial (?t= para QA visual)
+      const initT = Number(new URLSearchParams(window.location.search).get('t') || 0);
+      renderAt(Number.isFinite(initT) ? initT : 0);
+
+      // Registro determinista HyperFrames + GSAP
+      window.__timelines = window.__timelines || {};
+      if (window.gsap) {
+        const tl = window.gsap.timeline({ paused: true });
+        const proxy = { t: 0 };
+        tl.to(proxy, { t: totalDur, duration: totalDur, ease: 'none', onUpdate: () => renderAt(proxy.t) }, 0);
+        window.__timelines['pulso-demo-kinetic'] = tl;
+      } else {
+        let curT = 0;
+        window.__timelines['pulso-demo-kinetic'] = {
+          seek(t) { curT = Number(t) || 0; renderAt(curT); return this; },
+          time(t) { if (t === undefined) return curT; curT = Number(t) || 0; renderAt(curT); return this; },
+          progress(p) { if (p === undefined) return curT / totalDur; curT = Number(p) * totalDur; renderAt(curT); return this; },
+          duration() { return totalDur; },
+          totalDuration() { return totalDur; },
+          pause() { return this; },
+        };
+      }
+      window.__renderAt = renderAt;
+    </script>
+  </body>
+</html>
