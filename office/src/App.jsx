@@ -520,11 +520,16 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState('queue'); // queue | team | logs
   const [videosFilter, setVideosFilter] = useState('ready'); // ready | in_progress | published
+  const [expandedVideoIds, setExpandedVideoIds] = useState({});
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newSeries, setNewSeries] = useState('pulso_demo');
   const [newEpisode, setNewEpisode] = useState('abono-parcial');
   const [newTopic, setNewTopic] = useState('');
   const [isLiveSynced, setIsLiveSynced] = useState(false);
+
+  const toggleVideoCard = (id) => {
+    setExpandedVideoIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const handleChangeSeries = (seriesId) => {
     setActiveSeries(seriesId);
@@ -1056,7 +1061,7 @@ export default function App() {
               <div className="inspector-title">
                 <span className={`bubble-3d-dot state-${selectedState}`} style={{ width: 9, height: 9 }} />
                 <div>
-                  <strong>Guionista · {currentSeriesInfo.slot}</strong>
+                  <strong>2. Guionista · {currentSeriesInfo.slot}</strong>
                   <span>{queuedIdeas.length} en cola · {readyIdeas.length} listos</span>
                 </div>
               </div>
@@ -1086,8 +1091,21 @@ export default function App() {
             </div>
 
             {activeBanner && (
-              <div className="guionista-active-banner">
-                <strong>{scriptingIdea ? 'Escribiendo ahora:' : 'Siguiente en cola:'}</strong> {activeBanner.title}
+              <div className={`guionista-active-banner ${scriptingIdea ? 'is-live' : ''}`}>
+                <div style={{ flex: 1 }}>
+                  <strong>{scriptingIdea ? '🟢 Escribiendo ahora:' : '⏳ En cola (cron automático):'}</strong>{' '}
+                  {activeBanner.title}
+                </div>
+                {!scriptingIdea && (
+                  <a
+                    className="banner-mini-link"
+                    href="https://github.com/leomc0208/pulso-content-studio/actions/workflows/process-ideas.yml"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Actions ↗
+                  </a>
+                )}
               </div>
             )}
 
@@ -1728,57 +1746,86 @@ export default function App() {
                     </div>
                   ) : (
                     visibleJobs.map((job) => {
-                      const sInfo = SERIES_BY_ID[resolveSeriesId(job)];
+                      const sInfo = SERIES_BY_ID[resolveSeriesId(job)] || SERIES_BY_ID.pulso_demo;
+                      const isExpanded = Boolean(expandedVideoIds[job.id]);
+                      const durText = job.qa_metrics?.duration || job.duration_seconds;
                       return (
-                        <div className="job-item" key={job.id}>
-                          <div className="job-top">
-                            <span className={`badge series-${sInfo.id}`}>
-                              {sInfo.slot} · {sInfo.name}
+                        <div className={`video-pill-card ${isExpanded ? 'is-expanded' : ''}`} key={job.id}>
+                          <button
+                            type="button"
+                            className="video-pill-head"
+                            onClick={() => toggleVideoCard(job.id)}
+                            aria-expanded={isExpanded}
+                          >
+                            <div className="video-pill-main">
+                              <div className="video-pill-tags">
+                                <span className={`badge series-${sInfo.id}`}>
+                                  {sInfo.shortSlot} · {sInfo.shortName}
+                                </span>
+                                <span className={`badge ${job.status}`}>
+                                  {STATUS_LABEL[job.status] || job.status}
+                                </span>
+                                {durText && <span className="video-pill-dur">{durText}s</span>}
+                              </div>
+                              <span className="video-pill-title">{job.topic}</span>
+                            </div>
+                            <span className={`video-pill-toggle ${isExpanded ? 'open' : ''}`}>
+                              <span>{isExpanded ? 'Ocultar' : 'Ver'}</span>
+                              {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                             </span>
-                            <span className={`badge ${job.status}`}>
-                              {STATUS_LABEL[job.status] || job.status}
-                            </span>
-                          </div>
-                          <p className="job-title">{job.topic}</p>
-                          {job.hook && <p className="job-hook">{job.hook}</p>}
-                          {job.qa_metrics && (
-                            <div className="qa-meta-row">
-                              <span className="qa-chip ok">
-                                {job.qa_metrics.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
-                              </span>
-                              {job.qa_metrics.width && (
-                                <span className="qa-chip">{job.qa_metrics.width}×{job.qa_metrics.height}</span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="video-pill-body">
+                              {job.hook && <p className="job-hook">{job.hook}</p>}
+                              {job.qa_metrics && (
+                                <div className="qa-meta-row">
+                                  <span className="qa-chip ok">
+                                    {job.qa_metrics.visualQaPassed ? 'QA Visual OK' : 'QA OK'}
+                                  </span>
+                                  {job.qa_metrics.width && (
+                                    <span className="qa-chip">{job.qa_metrics.width}×{job.qa_metrics.height}</span>
+                                  )}
+                                  {job.qa_metrics.duration && (
+                                    <span className="qa-chip">{job.qa_metrics.duration}s</span>
+                                  )}
+                                  {job.qa_metrics.sizeMb && (
+                                    <span className="qa-chip">{job.qa_metrics.sizeMb} MB</span>
+                                  )}
+                                </div>
                               )}
-                              {job.qa_metrics.duration && (
-                                <span className="qa-chip">{job.qa_metrics.duration}s</span>
-                              )}
-                              {job.qa_metrics.sizeMb && (
-                                <span className="qa-chip">{job.qa_metrics.sizeMb} MB</span>
-                              )}
+                              {job.video_url && <SmartVideo url={job.video_url} className="job-video" />}
+                              <CopyKit job={job} onCopied={setToast} />
+                              <div className="job-actions" style={{ marginTop: 10 }}>
+                                {job.video_url && (
+                                  <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
+                                    <ExternalLink size={12} /> MP4
+                                  </a>
+                                )}
+                                {job.status === 'waiting_approval' && (
+                                  <button className="btn btn-primary" onClick={() => handleApprove(job)}>
+                                    <Check size={14} /> Aprobar TikTok
+                                  </button>
+                                )}
+                                {job.status === 'approved' && (
+                                  <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
+                                    ✓ Programado {sInfo.slot}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() => toggleVideoCard(job.id)}
+                                  aria-label="Ocultar video"
+                                >
+                                  <ChevronUp size={13} /> Ocultar
+                                </button>
+                                <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
                             </div>
                           )}
-                          {job.video_url && <SmartVideo url={job.video_url} className="job-video" />}
-                          <CopyKit job={job} onCopied={setToast} />
-                          <div className="job-actions" style={{ marginTop: 10 }}>
-                            {job.video_url && (
-                              <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
-                                <ExternalLink size={12} /> MP4
-                              </a>
-                            )}
-                            {job.status === 'waiting_approval' && (
-                              <button className="btn btn-primary" onClick={() => handleApprove(job)}>
-                                <Check size={14} /> Aprobar TikTok
-                              </button>
-                            )}
-                            {job.status === 'approved' && (
-                              <span className="qa-chip ok" style={{ flex: 1, textAlign: 'center', padding: '8px 10px' }}>
-                                ✓ Programado {sInfo.slot}
-                              </span>
-                            )}
-                            <button className="btn btn-danger" onClick={() => handleDiscard(job)} aria-label="Descartar">
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
                         </div>
                       );
                     })
@@ -1797,12 +1844,12 @@ export default function App() {
               )}
 
               {tab === 'team' &&
-                TEAM_DIRECTORY.map((member) => {
+                TEAM_DIRECTORY.map((member, idx) => {
                   const live = agents.find((a) => a.id === member.id);
                   return (
                     <div className="team-card" key={member.id}>
                       <div className="team-card-head">
-                        <strong>{member.name}</strong>
+                        <strong>{idx + 1}. {member.name}</strong>
                         <span className="team-role">{member.role}</span>
                       </div>
                       <p className="team-desc">

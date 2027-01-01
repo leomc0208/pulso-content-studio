@@ -1,27 +1,27 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// Paleta Apple Dark Mode: Negro puro + Azul Apple (#0A84FF) + Verde iOS (#30D158)
+// Paleta Apple Dark Mode: Negro puro + Azul Apple (#0A84FF) + Verde iOS brillante (#30D158)
 export const STATUS_COLORS = {
   working: {
     hex: 0x30d158,
-    emissive: 0x16a34a,
-    rug: 0x134e2e,
+    emissive: 0x22c55e,
+    rug: 0x166534,
     css: '#30d158',
-    lightIntensity: 7.4,
-    lampIntensity: 1.45,
-    coveIntensity: 1.2,
-    washOpacity: 0.3,
+    lightIntensity: 12.5,
+    lampIntensity: 2.6,
+    coveIntensity: 2.4,
+    washOpacity: 0.48,
   },
   paused: {
     hex: 0x2563eb,
     emissive: 0x1d4ed8,
     rug: 0x162235,
     css: '#0a84ff',
-    lightIntensity: 3.4,
-    lampIntensity: 0.72,
-    coveIntensity: 0.62,
-    washOpacity: 0.14,
+    lightIntensity: 3.2,
+    lampIntensity: 0.68,
+    coveIntensity: 0.58,
+    washOpacity: 0.13,
   },
   waiting_approval: {
     hex: 0x0a84ff,

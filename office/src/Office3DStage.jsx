@@ -24,6 +24,7 @@ import { resolveSeriesId } from './ideasCatalog.js';
 const ROOM_SPECS = [
   {
     id: 'director',
+    step: 1,
     name: 'Planificador',
     x: -3.0,
     z: -1.95,
@@ -38,6 +39,7 @@ const ROOM_SPECS = [
   },
   {
     id: 'guionista',
+    step: 2,
     name: 'Guionista',
     x: 3.0,
     z: -1.95,
@@ -52,6 +54,7 @@ const ROOM_SPECS = [
   },
   {
     id: 'visual',
+    step: 3,
     name: 'Productor',
     x: 0,
     z: -0.05,
@@ -67,6 +70,7 @@ const ROOM_SPECS = [
   },
   {
     id: 'qa',
+    step: 4,
     name: 'QA',
     x: -2.85,
     z: 1.85,
@@ -81,6 +85,7 @@ const ROOM_SPECS = [
   },
   {
     id: 'publicador',
+    step: 5,
     name: 'Publicador',
     x: 2.85,
     z: 1.85,
@@ -95,6 +100,25 @@ const ROOM_SPECS = [
   },
 ];
 
+function resolveLiveRoomState(specId, agent, jobs = [], ideasMap = {}) {
+  const base = resolveRoomState(agent);
+  if (base === 'working' || base === 'error') return base;
+
+  const activeJobs = (jobs || []).filter((j) => j.status !== 'discarded');
+  const ideasList = Object.values(ideasMap || {});
+
+  if (specId === 'guionista') {
+    if (ideasList.some((i) => i?.status === 'scripting')) return 'working';
+  }
+  if (specId === 'visual') {
+    if (activeJobs.some((j) => j.status === 'rendering' || j.status === 'scripting')) return 'working';
+  }
+  if (specId === 'publicador') {
+    if (activeJobs.some((j) => j.status === 'publishing')) return 'working';
+  }
+  return base;
+}
+
 function shortLabel(text, max = 16) {
   const clean = String(text || '')
     .replace(/^Ep\s*\d+\s*·\s*/i, '')
@@ -107,7 +131,7 @@ function shortLabel(text, max = 16) {
 }
 
 function getAgentNotif(specId, agent, jobs = [], ideasMap = {}, activeSeries = 'all') {
-  const state = resolveRoomState(agent);
+  const state = resolveLiveRoomState(specId, agent, jobs, ideasMap);
   const activeJobs = jobs
     .filter((j) => j.status !== 'discarded')
     .filter((j) => activeSeries === 'all' || resolveSeriesId(j) === activeSeries);
@@ -120,11 +144,11 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}, activeSeries = '
 
   if (specId === 'director') {
     const queued = activeJobs.filter((j) => j.status === 'queued');
+    if (state === 'working') {
+      return { text: shortLabel(agent?.current_task || 'Planificando…'), badge: '●', tone: 'green' };
+    }
     if (queued.length > 0) {
       return { text: shortLabel(queued[0].topic), badge: String(queued.length), tone: 'blue' };
-    }
-    if (state === 'working') {
-      return { text: shortLabel(agent?.current_task || 'Planificando'), badge: '●', tone: 'green' };
     }
     const nextReadyIdea = ideasList.filter((i) => i?.status === 'script_ready').length;
     return {
@@ -138,8 +162,12 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}, activeSeries = '
     const scripting = ideasList.find((i) => i?.status === 'scripting');
     const queuedCount = ideasList.filter((i) => i?.status === 'queued_script').length;
     const readyCount = ideasList.filter((i) => i?.status === 'script_ready').length;
-    if (scripting) {
-      return { text: shortLabel(scripting.title), badge: String(queuedCount + 1), tone: 'green' };
+    if (scripting || state === 'working') {
+      return {
+        text: scripting ? `Escribiendo: ${shortLabel(scripting.title, 11)}` : 'Escribiendo…',
+        badge: String(Math.max(1, queuedCount + (scripting ? 1 : 0))),
+        tone: 'green',
+      };
     }
     if (queuedCount > 0) {
       return { text: `${queuedCount} en cola`, badge: String(queuedCount), tone: 'blue' };
@@ -151,9 +179,13 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}, activeSeries = '
   }
 
   if (specId === 'visual') {
-    const rendering = activeJobs.filter((j) => j.status === 'rendering');
-    if (rendering.length > 0) {
-      return { text: shortLabel(rendering[0].topic), badge: String(rendering.length), tone: 'green' };
+    const rendering = activeJobs.filter((j) => j.status === 'rendering' || j.status === 'scripting');
+    if (rendering.length > 0 || state === 'working') {
+      return {
+        text: rendering[0] ? `Render: ${shortLabel(rendering[0].topic, 10)}` : 'Renderizando…',
+        badge: String(Math.max(1, rendering.length)),
+        tone: 'green',
+      };
     }
     if (readyPassed.length > 0) {
       return { text: shortLabel(readyPassed[0].topic), badge: String(readyPassed.length), tone: 'blue' };
@@ -181,6 +213,9 @@ function getAgentNotif(specId, agent, jobs = [], ideasMap = {}, activeSeries = '
 
   if (specId === 'publicador') {
     const publishing = activeJobs.filter((j) => j.status === 'approved' || j.status === 'publishing');
+    if (state === 'working') {
+      return { text: 'Publicando…', badge: '●', tone: 'green' };
+    }
     if (publishing.length > 0) {
       return { text: shortLabel(publishing[0].topic), badge: String(publishing.length), tone: 'green' };
     }
@@ -224,6 +259,8 @@ function getIdealCameraPos(width, height) {
 export default function Office3DStage({ agents, jobs = [], ideasMap = {}, activeSeries = 'all', selectedId, onSelectAgent }) {
   const mountRef = useRef(null);
   const agentsRef = useRef(agents);
+  const jobsRef = useRef(jobs);
+  const ideasMapRef = useRef(ideasMap);
   const selectedIdRef = useRef(selectedId);
   const onSelectRef = useRef(onSelectAgent);
   const bubbleRefs = useRef({});
@@ -233,6 +270,14 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, active
   useEffect(() => {
     agentsRef.current = agents;
   }, [agents]);
+
+  useEffect(() => {
+    jobsRef.current = jobs;
+  }, [jobs]);
+
+  useEffect(() => {
+    ideasMapRef.current = ideasMap;
+  }, [ideasMap]);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -778,6 +823,8 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, active
       controls.update();
 
       const curAgents = agentsRef.current || [];
+      const curJobs = jobsRef.current || [];
+      const curIdeas = ideasMapRef.current || {};
       const activeId = selectedIdRef.current;
       const canvasW = renderer.domElement.clientWidth || 1;
       const canvasH = renderer.domElement.clientHeight || 1;
@@ -785,11 +832,11 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, active
       ROOM_SPECS.forEach((spec, idx) => {
         const ref = roomRefs[spec.id];
         const agent = curAgents.find((a) => a.id === spec.id);
-        const stateKey = resolveRoomState(agent);
+        const stateKey = resolveLiveRoomState(spec.id, agent, curJobs, curIdeas);
         const palette = STATUS_COLORS[stateKey];
         const pulse =
           stateKey === 'working'
-            ? 0.88 + Math.sin(t * 3.6 + idx) * 0.16
+            ? 0.92 + Math.sin(t * 4.4 + idx) * 0.24
             : stateKey === 'waiting_approval'
             ? 0.9 + Math.sin(t * 2.8 + idx) * 0.14
             : stateKey === 'error'
@@ -910,15 +957,20 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, active
     );
   }
 
+  const workingSpecs = ROOM_SPECS.filter((spec) => {
+    const agent = agents.find((a) => a.id === spec.id);
+    return resolveLiveRoomState(spec.id, agent, jobs, ideasMap) === 'working';
+  });
+
   return (
     <div className="stage-3d-root">
       <div ref={mountRef} className="stage-3d-canvas" />
 
-      {/* Etiquetas Apple Dark Mode flotando encima de cada sala */}
+      {/* Etiquetas Apple Dark Mode numeradas (1→5) flotando encima de cada sala */}
       <div className="bubbles-3d-layer">
         {ROOM_SPECS.map((spec) => {
           const agent = agents.find((a) => a.id === spec.id);
-          const stateKey = resolveRoomState(agent);
+          const stateKey = resolveLiveRoomState(spec.id, agent, jobs, ideasMap);
           const isSelected = selectedId === spec.id;
           const notif = getAgentNotif(spec.id, agent, jobs, ideasMap, activeSeries);
           return (
@@ -930,8 +982,11 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, active
               }}
               className={`bubble-3d state-${stateKey} ${isSelected ? 'selected' : ''}`}
               onClick={() => onSelectAgent(spec.id)}
-              aria-label={`Abrir panel de ${spec.name}`}
+              aria-label={`Abrir panel de ${spec.step}. ${spec.name}`}
             >
+              <span className={`bubble-step-num state-${stateKey}`} aria-hidden="true">
+                {spec.step}
+              </span>
               {notif.badge && (
                 <span className={`bubble-notif-badge tone-${notif.tone}`}>
                   {notif.badge}
@@ -947,10 +1002,20 @@ export default function Office3DStage({ agents, jobs = [], ideasMap = {}, active
         })}
       </div>
 
-      {/* Leyenda minimalista Apple Dark Mode */}
-      <div className="legend-pill" aria-hidden="true">
-        <span><i className="leg-dot green" /> Trabajando</span>
-        <span><i className="leg-dot blue" /> En pausa</span>
+      {/* Leyenda minimalista + estado en vivo */}
+      <div className="legend-row">
+        <div className="legend-pill" aria-hidden="true">
+          <span><i className="leg-dot green" /> Trabajando</span>
+          <span><i className="leg-dot blue" /> En pausa</span>
+        </div>
+        {workingSpecs.length > 0 && (
+          <div className="legend-live-pill">
+            <span className="live-pulse-dot" />
+            <span>
+              {workingSpecs.map((s) => `${s.step}. ${s.name}`).join(' · ')}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Controles de cámara 3D */}
