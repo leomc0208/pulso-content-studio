@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Copy,
   ExternalLink,
+  Image as ImageIcon,
   LogIn,
   LogOut,
   Menu,
@@ -302,6 +303,7 @@ const MARKETING_FALLBACKS = {
   },
   'sitcom-ep01-vibe-coding-db': {
     cover_title: 'VIBE CODING = DROP DB',
+    cover_url: 'https://raw.githubusercontent.com/leomc0208/pulso-content-studio/main/covers/ep01-vibe-coding.jpg',
     caption_tiktok: 'Cuando haces vibe coding sin leer el diff y pides "solo centra este botón" 💀🔥\nSpoiler: la base de datos ya no existe.\n¿Qué es lo más loco que te hizo una IA programando? 👇',
     hashtags: ['#Programacion', '#GeminiAI', '#InteligenciaArtificial', '#DevHumor', '#TechTikTok'],
   },
@@ -379,6 +381,7 @@ function CopyKit({ job, onCopied }) {
   const hasNewSeo = Boolean(job.cover_title);
 
   const coverTitle = job.cover_title || fb?.cover_title || '';
+  const coverUrl = job.cover_url || fb?.cover_url || '';
   const tagsRaw =
     hasNewSeo && Array.isArray(job.hashtags) && job.hashtags.length
       ? job.hashtags
@@ -418,12 +421,23 @@ function CopyKit({ job, onCopied }) {
           {copied ? 'Copiado' : 'Copiar'}
         </button>
       </div>
-      {coverTitle && (
+      {coverUrl ? (
+        <div className="copy-cover-preview">
+          <img className="copy-cover-thumb" src={coverUrl} alt={coverTitle || 'Portada TikTok 3:4'} loading="lazy" />
+          <div className="copy-cover-meta">
+            <span>Portada TikTok 3:4</span>
+            <strong>{coverTitle || job.topic}</strong>
+          </div>
+          <a className="copy-cover-dl" href={coverUrl} target="_blank" rel="noreferrer">
+            <ImageIcon size={12} /> Abrir 3:4
+          </a>
+        </div>
+      ) : coverTitle ? (
         <div className="copy-cover-row">
           <span>Portada TikTok:</span>
           <strong>{coverTitle}</strong>
         </div>
-      )}
+      ) : null}
       <p className="copy-preview">{fullText}</p>
     </div>
   );
@@ -1654,6 +1668,16 @@ export default function App() {
                 <ExternalLink size={12} /> MP4
               </a>
             )}
+            {(activePublisherJob?.cover_url || MARKETING_FALLBACKS[activePublisherJob?.episode_id]?.cover_url) && (
+              <a
+                className="btn btn-sm"
+                href={activePublisherJob?.cover_url || MARKETING_FALLBACKS[activePublisherJob?.episode_id]?.cover_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ImageIcon size={12} /> Portada
+              </a>
+            )}
             {activePublisherJob?.status === 'waiting_approval' && (
               <button
                 type="button"
@@ -1928,6 +1952,16 @@ export default function App() {
                                 {job.video_url && (
                                   <a className="btn btn-sm" href={job.video_url} target="_blank" rel="noreferrer">
                                     <ExternalLink size={12} /> MP4
+                                  </a>
+                                )}
+                                {(job.cover_url || MARKETING_FALLBACKS[job.episode_id]?.cover_url) && (
+                                  <a
+                                    className="btn btn-sm"
+                                    href={job.cover_url || MARKETING_FALLBACKS[job.episode_id]?.cover_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    <ImageIcon size={12} /> Portada
                                   </a>
                                 )}
                                 {job.status === 'waiting_approval' && (

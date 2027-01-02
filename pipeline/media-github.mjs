@@ -18,10 +18,10 @@ function ghHeaders(extra = {}) {
   };
 }
 
-export async function uploadRenderToGitHubRelease(jobId, buffer) {
+export async function uploadRenderToGitHubRelease(jobId, buffer, coverBuffer = null, coverExt = 'jpg') {
   if (!isGitHubMediaConfigured()) {
     console.warn('[media-github] MEDIA_GITHUB_TOKEN no configurado; se omite subida a GitHub Releases.');
-    return { videoUrl: null, releaseId: null, tagName: null };
+    return { videoUrl: null, coverUrl: null, releaseId: null, tagName: null };
   }
 
   const tagName = `render-${String(jobId).replace(/[^a-zA-Z0-9._-]/g, '-')}`;
@@ -34,7 +34,7 @@ export async function uploadRenderToGitHubRelease(jobId, buffer) {
     body: JSON.stringify({
       tag_name: tagName,
       name: `Render ${tagName}`,
-      body: 'Asset MP4 temporal para Instagram Reels / Oficina Virtual. Se borra automáticamente al publicar.',
+      body: 'Asset MP4 temporal y portada 3:4 para TikTok / Oficina Virtual. Se borra automáticamente al publicar.',
       draft: false,
       prerelease: true,
     }),
@@ -63,8 +63,31 @@ export async function uploadRenderToGitHubRelease(jobId, buffer) {
   }
 
   const asset = await uploadRes.json();
+  let coverUrl = null;
+
+  // 3. Subir portada 3:4 opcional junto al MP4
+  if (coverBuffer && coverBuffer.length > 0) {
+    const safeExt = coverExt === 'png' ? 'png' : 'jpg';
+    const coverName = `${tagName}-cover.${safeExt}`;
+    const coverRes = await fetch(`${uploadBase}?name=${encodeURIComponent(coverName)}`, {
+      method: 'POST',
+      headers: ghHeaders({
+        'Content-Type': safeExt === 'png' ? 'image/png' : 'image/jpeg',
+        'Content-Length': String(coverBuffer.length),
+      }),
+      body: coverBuffer,
+    });
+    if (coverRes.ok) {
+      const coverAsset = await coverRes.json();
+      coverUrl = coverAsset.browser_download_url || null;
+    } else {
+      console.warn(`[media-github] Cover upload warning: ${coverRes.status}`);
+    }
+  }
+
   return {
     videoUrl: asset.browser_download_url,
+    coverUrl,
     releaseId: release.id,
     tagName,
   };

@@ -98,6 +98,10 @@ jobs:
           MEDIA_GITHUB_TOKEN: ${{ github.token }}
         run: node pipeline/render-video.mjs
 
+      - name: 3b. Generar Portada 3:4 TikTok (1080×1440)
+        if: ${{ !inputs.skip_render }}
+        run: node pipeline/render-cover.mjs
+
       - name: 4. Control de Calidad / Corrector (QA + auto-reintento)
         env:
           SKIP_RENDER: ${{ inputs.skip_render == true && 'true' || 'false' }}
@@ -116,7 +120,7 @@ jobs:
             fi
           fi
 
-      - name: Subir MP4 verificado a GitHub Releases y avisar Telegram
+      - name: Subir MP4 y Portada 3:4 verificados a GitHub Releases y avisar Telegram
         if: ${{ !inputs.skip_render }}
         env:
           TTS_VOICE: es-VE-SebastianNeural
@@ -135,16 +139,18 @@ jobs:
             const execFileAsync = promisify(execFile);
             const script = JSON.parse(await fs.readFile("renders/script.json", "utf8"));
             const buf = await fs.readFile("renders/output.mp4");
+            const coverBuf = await fs.readFile("renders/cover.jpg").catch(() => null);
             let durationSeconds = null;
             try {
               const { stdout } = await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", "renders/output.mp4"]);
               const parsed = parseFloat(stdout.trim());
               if (Number.isFinite(parsed)) durationSeconds = Math.round(parsed * 10) / 10;
             } catch {}
-            const up = await uploadRenderToGitHubRelease(script.job_id, buf);
+            const up = await uploadRenderToGitHubRelease(script.job_id, buf, coverBuf, "jpg");
             await updateJob(script.job_id, {
               status: "waiting_approval",
               video_url: up.videoUrl,
+              cover_url: up.coverUrl || null,
               release_id: up.releaseId,
               release_tag: up.tagName,
               has_voice: true,
@@ -153,7 +159,7 @@ jobs:
               duration_seconds: durationSeconds,
             });
             await updateAgent("visual", { status: "waiting_approval", current_task: `Listo: ${script.topic}`, progress: 100 });
-            await logEvent("visual", `MP4 verificado subido (${Math.round(buf.length/1024/1024*10)/10} MB${durationSeconds ? `, ${durationSeconds}s` : ""}, voz=${process.env.TTS_VOICE || "es-VE-SebastianNeural"})`, { jobId: script.job_id, level: "success" });
+            await logEvent("visual", `MP4 verificado subido (${Math.round(buf.length/1024/1024*10)/10} MB${durationSeconds ? `, ${durationSeconds}s` : ""}, voz=${process.env.TTS_VOICE || "es-VE-SebastianNeural"}${up.coverUrl ? ", portada 3:4 OK" : ""})`, { jobId: script.job_id, level: "success" });
             const token = process.env.TELEGRAM_BOT_TOKEN;
             const chatId = process.env.TELEGRAM_CHAT_ID;
             if (token && chatId && up.videoUrl) {
@@ -162,12 +168,13 @@ jobs:
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   chat_id: chatId,
-                  text: `🎬 *Nuevo video real listo (QA OK)*\n• ${script.topic}\n[Ver video](${up.videoUrl})`,
+                  text: `🎬 *Nuevo video real listo (QA OK)*\n• ${script.topic}\n[Ver video](${up.videoUrl})${up.coverUrl ? `\n[Portada 3:4](${up.coverUrl})` : ""}`,
                   parse_mode: "Markdown",
                 }),
               });
             }
             console.log("SUBIDO:", up.videoUrl);
+            if (up.coverUrl) console.log("PORTADA:", up.coverUrl);
           '
 
       - name: Guardar artifact temporal de respaldo
