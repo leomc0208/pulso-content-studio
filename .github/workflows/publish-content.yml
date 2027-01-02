@@ -2,12 +2,16 @@ name: Publish Approved Content (2x daily · 9am & 7pm VE)
 
 on:
   schedule:
-    # Publica en las horas activas (hora Venezuela UTC-4): 9am y 7pm (2pm anuncios en pausa)
-    - cron: '0 13,23 * * *'
+    # Respaldo automático (hora Venezuela UTC-4): 9:05am y 7:05pm (evita congestión en :00 y es idempotente)
+    - cron: '5 13,23 * * *'
   workflow_dispatch:
     inputs:
       job_id:
         description: 'ID opcional en Firestore (si se deja vacío, toma el siguiente video aprobado)'
+        required: false
+        type: string
+      slot:
+        description: 'Turno exacto VE (09:00 o 19:00; vacío = automático por hora VE)'
         required: false
         type: string
 
@@ -32,6 +36,7 @@ jobs:
       - name: Publicar siguiente video aprobado (YT Shorts, IG Reels, TikTok)
         env:
           JOB_ID: ${{ inputs.job_id || '' }}
+          SLOT: ${{ inputs.slot || '' }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           MEDIA_REPO: ${{ github.repository }}
           MEDIA_GITHUB_TOKEN: ${{ github.token }}

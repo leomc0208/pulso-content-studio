@@ -61,7 +61,19 @@ function buildUploadScheduleMap(allJobs = []) {
     const slotHour = Number(slotHStr || 9);
     const slotMin = Number(slotMStr || 0);
     const slotPassedToday = veMinutesNow >= slotHour * 60 + slotMin;
-    const startDayOffset = slotPassedToday ? 1 : 0;
+    const publishedToday = allJobs.some((j) => {
+      if (j.status !== 'published' || !j.published_at) return false;
+      if (resolveSeriesId(j) !== series.id) return false;
+      const pubMs = Date.parse(j.published_at);
+      if (!Number.isFinite(pubMs)) return false;
+      const pubVe = new Date(pubMs - 4 * 3600 * 1000);
+      return (
+        pubVe.getUTCFullYear() === veYear &&
+        pubVe.getUTCMonth() === veMonth &&
+        pubVe.getUTCDate() === veDay
+      );
+    });
+    const startDayOffset = slotPassedToday || publishedToday ? 1 : 0;
 
     const seenEp = new Set();
     const queue = allJobs

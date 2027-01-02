@@ -35,6 +35,21 @@ function hasAnySocialToken() {
   );
 }
 
+function getVeParts(ms = Date.now()) {
+  const ve = new Date(ms - 4 * 3600 * 1000);
+  const y = ve.getUTCFullYear();
+  const m = String(ve.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(ve.getUTCDate()).padStart(2, '0');
+  return { dateStr: `${y}-${m}-${d}`, hour: ve.getUTCHours() };
+}
+
+function getJobSlot(j) {
+  return (
+    j.schedule_slot ||
+    (j.series === 'sitcom_gemini' ? '19:00' : j.series === 'pulso_ad' ? '14:00' : '09:00')
+  );
+}
+
 async function main() {
   if (!isFirebaseConfigured()) {
     console.log('[publish-next] Firebase no configurado.');
@@ -42,45 +57,66 @@ async function main() {
   }
 
   const db = getDb();
-  const explicitJobId = process.env.JOB_ID || '';
+  const explicitJobId = (process.env.JOB_ID || '').trim();
+  const requestedSlot = (process.env.SLOT || '').trim();
 
   let targetJobId = explicitJobId;
   if (!targetJobId) {
-    const snap = await db.collection('jobs').where('status', '==', 'approved').get();
-    if (snap.empty) {
-      console.log('[publish-next] No hay videos aprobados en cola para publicar.');
+    const nowMs = Date.now();
+    const veNow = getVeParts(nowMs);
+
+    let targetSlot = null;
+    if (requestedSlot === '09:00' || requestedSlot === '19:00') {
+      targetSlot = requestedSlot;
+    } else if (veNow.hour >= 8 && veNow.hour <= 15) {
+      targetSlot = '09:00';
+    } else if (veNow.hour >= 18 || veNow.hour <= 1) {
+      targetSlot = '19:00';
+    } else {
+      console.log(`[publish-next] Fuera de ventana de publicación VE (hora=${veNow.hour}); omitido.`);
       return;
     }
 
-    const nowMs = Date.now();
-    const veHour = (new Date(nowMs).getUTCHours() - 4 + 24) % 24;
-    const preferredSlot = veHour < 13 ? '09:00' : veHour >= 17 ? '19:00' : null;
+    const slotVeDate =
+      targetSlot === '19:00' && veNow.hour <= 1
+        ? getVeParts(nowMs - 12 * 3600 * 1000).dateStr
+        : veNow.dateStr;
 
-    const allApproved = snap.docs
+    const pubSnap = await db.collection('jobs').where('status', '==', 'published').get();
+    const alreadyPublishedToday = pubSnap.docs.some((doc) => {
+      const data = doc.data();
+      if (getJobSlot(data) !== targetSlot || !data.published_at) return false;
+      const pubMs = Date.parse(data.published_at);
+      return Number.isFinite(pubMs) && getVeParts(pubMs).dateStr === slotVeDate;
+    });
+    if (alreadyPublishedToday) {
+      console.log(`[publish-next] Turno ${targetSlot} ya publicado para ${slotVeDate}; se omite para no duplicar.`);
+      return;
+    }
+
+    const snap = await db.collection('jobs').where('status', '==', 'approved').get();
+    if (snap.empty) {
+      console.log(`[publish-next] No hay videos aprobados en cola para el turno ${targetSlot}.`);
+      return;
+    }
+
+    const due = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
       .filter((j) => {
         if (!j.video_url) return false;
+        if (getJobSlot(j) !== targetSlot) return false;
         if (!j.scheduled_for) return true;
         const t = Date.parse(j.scheduled_for);
         return Number.isNaN(t) || t <= nowMs;
+      })
+      .sort((a, b) => {
+        const ta = Date.parse(a.approved_at || a.created_at || 0);
+        const tb = Date.parse(b.approved_at || b.created_at || 0);
+        return ta - tb;
       });
 
-    const slotMatches = preferredSlot
-      ? allApproved.filter((j) => {
-          const slot = j.schedule_slot || (j.series === 'sitcom_gemini' ? '19:00' : j.series === 'pulso_ad' ? '14:00' : '09:00');
-          return slot === preferredSlot;
-        })
-      : allApproved;
-
-    const pool = slotMatches.length > 0 ? slotMatches : allApproved;
-    const due = pool.sort((a, b) => {
-      const ta = Date.parse(a.approved_at || a.created_at || 0);
-      const tb = Date.parse(b.approved_at || b.created_at || 0);
-      return ta - tb;
-    });
-
     if (due.length === 0) {
-      console.log('[publish-next] Hay videos aprobados, pero todavía no llega su fecha/hora.');
+      console.log(`[publish-next] No hay videos aprobados en cola para el turno ${targetSlot}.`);
       return;
     }
     targetJobId = due[0].id;
