@@ -1,7 +1,8 @@
 // Agente Publicador: YouTube Shorts (Data API v3), Instagram Reels (Graph API),
 // TikTok (upload-to-inbox borrador gratis) y limpieza automática de GitHub Releases.
 
-import { getJob, logEvent, updateAgent, updateJob } from './firebase.mjs';
+import crypto from 'node:crypto';
+import { getJob, getPrivateDoc, logEvent, setPrivateDoc, updateAgent, updateJob } from './firebase.mjs';
 import { deleteRenderGitHubRelease } from './media-github.mjs';
 
 const jobId = process.env.JOB_ID;
@@ -127,29 +128,72 @@ async function publishInstagramReel(job) {
 }
 
 async function getTikTokAccessToken() {
-  const clientKey = process.env.TIKTOK_CLIENT_KEY;
-  const clientSecret = process.env.TIKTOK_CLIENT_SECRET;
-  const refreshToken = process.env.TIKTOK_REFRESH_TOKEN;
+  const clientKey = (process.env.TIKTOK_CLIENT_KEY || '').trim();
+  const clientSecret = (process.env.TIKTOK_CLIENT_SECRET || '').trim();
+  const envRefresh = (process.env.TIKTOK_REFRESH_TOKEN || '').trim();
+  const envAccess = (process.env.TIKTOK_ACCESS_TOKEN || '').trim();
 
-  if (clientKey && clientSecret && refreshToken) {
+  const seedHash = envRefresh
+    ? crypto.createHash('sha256').update(envRefresh).digest('hex').slice(0, 16)
+    : '';
+  const stored = await getPrivateDoc('tiktok');
+  const secretUpdated = Boolean(envRefresh) && stored?.seed_hash !== seedHash;
+
+  if (
+    !secretUpdated &&
+    stored?.access_token &&
+    stored?.expires_at &&
+    Date.parse(stored.expires_at) > Date.now() + 10 * 60 * 1000
+  ) {
+    console.log('[tiktok] Reutilizando access_token vigente guardado en Firestore.');
+    return stored.access_token;
+  }
+
+  const activeRefresh = secretUpdated ? envRefresh : (stored?.refresh_token || envRefresh);
+
+  if (clientKey && clientSecret && activeRefresh) {
     const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Cache-Control': 'no-cache',
+      },
       body: new URLSearchParams({
         client_key: clientKey,
         client_secret: clientSecret,
         grant_type: 'refresh_token',
-        refresh_token: refreshToken,
+        refresh_token: activeRefresh,
       }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.access_token) return data.access_token;
-    } else {
-      console.warn(`[tiktok] Refresh token falló (${res.status}), usando TIKTOK_ACCESS_TOKEN si existe.`);
+
+    const data = await res.json().catch(() => ({}));
+    const newAccess = data?.access_token || data?.data?.access_token || '';
+    const newRefresh = data?.refresh_token || data?.data?.refresh_token || '';
+    const expiresIn = Number(data?.expires_in || data?.data?.expires_in || 7200);
+    const refreshExpiresIn = Number(data?.refresh_expires_in || data?.data?.refresh_expires_in || 15552000);
+
+    if (res.ok && newAccess) {
+      await setPrivateDoc('tiktok', {
+        access_token: newAccess,
+        refresh_token: newRefresh || activeRefresh,
+        seed_hash: seedHash,
+        expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+        refresh_expires_at: new Date(Date.now() + refreshExpiresIn * 1000).toISOString(),
+      });
+      const rotated = Boolean(newRefresh && newRefresh !== activeRefresh);
+      console.log(`[tiktok] Token refrescado OK (rotado=${rotated}, expira en ${Math.round(expiresIn / 60)} min).`);
+      return newAccess;
     }
+
+    const errCode = data?.error || data?.data?.error_code || 'no_access_token';
+    const errDesc = data?.error_description || data?.message || '';
+    console.error(`[tiktok] Refresh falló (HTTP ${res.status}): ${errCode} ${errDesc}`);
+    throw new Error(
+      `TikTok OAuth refresh falló (${errCode}): ${errDesc || 'refresh_token expirado o rotado — requiere reconectar TikTok OAuth'}`
+    );
   }
-  return process.env.TIKTOK_ACCESS_TOKEN || '';
+
+  return envAccess;
 }
 
 async function sendTikTokDraft(job) {
@@ -239,8 +283,20 @@ async function main() {
 
 main().catch(async (err) => {
   console.error(err);
-  await updateJob(jobId, { status: 'error', error_message: err.message });
-  await updateAgent('publicador', { status: 'error', current_task: err.message, progress: 0 });
+  const isAuthError = /access_token_invalid|invalid_grant|TikTok OAuth refresh|scope_not_authorized/i.test(
+    err.message
+  );
+  if (isAuthError) {
+    await updateJob(jobId, { status: 'approved', last_publish_error: err.message });
+    await updateAgent('publicador', {
+      status: 'error',
+      current_task: 'Token TikTok vencido · Reconectar OAuth',
+      progress: 0,
+    });
+  } else {
+    await updateJob(jobId, { status: 'error', error_message: err.message });
+    await updateAgent('publicador', { status: 'error', current_task: err.message, progress: 0 });
+  }
   await logEvent('publicador', `Error publicando: ${err.message}`, { jobId, level: 'error' });
   process.exit(1);
 });

@@ -91,3 +91,16 @@ export async function updateJob(jobId, patch) {
   await db.collection('jobs').doc(jobId).set({ ...patch, updated_at: now }, { merge: true });
   return { id: jobId, ...patch, updated_at: now };
 }
+
+export async function getPrivateDoc(docId) {
+  if (!ensureInit()) return null;
+  const snap = await db.collection('private_tokens').doc(docId).get();
+  return snap.exists ? snap.data() : null;
+}
+
+export async function setPrivateDoc(docId, data) {
+  const now = new Date().toISOString();
+  if (!ensureInit()) return null;
+  await db.collection('private_tokens').doc(docId).set({ ...data, updated_at: now }, { merge: true });
+  return { id: docId, ...data, updated_at: now };
+}
